@@ -12662,7 +12662,7 @@
    "website": "www.rmtlabs.ai"
   }
  },
- "credit": "Broker list: California Privacy Protection Agency data broker registry; Oregon Division of Financial Regulation data broker registry; Texas Secretary of State data broker registry.",
+ "credit": "Official registries: California Privacy Protection Agency data broker registry; Oregon Division of Financial Regulation data broker registry; Texas Secretary of State data broker registry.\nAdditional sources: reviewed international broker reports and platforms checked against their own pages.",
  "sources": {
   "ca": {
    "brokers": 625,
@@ -12688,7 +12688,7 @@
    "etag": "",
    "last_modified": "",
    "name": "Texas Secretary of State data broker registry",
-   "page": "https://www.sos.state.tx.us/statdoc/data-brokers.shtml",
+   "page": "https://texas-sos.appianportalsgov.com/data-broker-registry",
    "url": ""
   }
  }
