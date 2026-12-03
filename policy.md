@@ -27,7 +27,7 @@ In short:
 
 This policy covers the whole project:
 
-- the program `fuck_data_brokers.py`, in every way it can run: the menu, every command, `auto`, and the MCP server that AI assistants use;
+- the program, `fuck_data_brokers.py` and the code it runs in `src/fuck_data_brokers`, in every way it can run: the menu, every command, `auto`, and the MCP server that AI assistants use;
 - every letter, page and file the program writes, such as `send.html`, `forms.html`, the `outbox` folder and `state.json`;
 - the broker and company lists (`brokers.json`, `more_brokers.json`, `platforms.json`) and the reply rules (`learned.json`);
 - the README, this policy, the tests, the issue forms and the automated jobs in `.github`;

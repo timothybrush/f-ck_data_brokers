@@ -1,7 +1,7 @@
 name: Publish to PyPI
 
 # Puts the tool on PyPI, so `pip install fuck-data-brokers`, `pipx install fuck-data-brokers` or
-# `uvx fuck-data-brokers` gets the same file and lists as this repository.
+# `uvx fuck-data-brokers` gets the same code and lists as this repository.
 #
 # A pip copy fetches California's registry live, but Oregon, Texas, the reported companies and the platforms come
 # from the lists inside the package. So once a week this job compares what would ship with the newest release on
@@ -16,7 +16,7 @@ on:
     - cron: '29 7 * * 1'
   push:
     branches: [main]
-    paths: [fuck_data_brokers.py]
+    paths: ['src/**/*.py', fuck_data_brokers.py]
   workflow_dispatch:
 
 permissions:
@@ -43,11 +43,11 @@ jobs:
         id: pick
         run: |
           python - <<'EOF' >> "$GITHUB_OUTPUT"
-          import datetime, io, json, re, urllib.error, urllib.request, zipfile
+          import datetime, io, json, pathlib, re, urllib.error, urllib.request, zipfile
 
           PROJECT = 'https://pypi.org/pypi/fuck-data-brokers/json'
-          SHIPPED = {'fuck_data_brokers.py': '__init__.py', 'brokers.json': 'brokers.json', 'more_brokers.json': 'more_brokers.json',
-                     'platforms.json': 'platforms.json', 'learned.json': 'learned.json'}
+          PACKAGE = pathlib.Path('src/fuck_data_brokers')
+          VERSION_FILE = PACKAGE / '__init__.py'
           VERSION_LINE = re.compile(rb"(?m)^VERSION = '([^']+)'")
 
 
@@ -63,19 +63,20 @@ jobs:
 
 
           def changed(project):
-              """True when a file that ships differs from the newest release. Its VERSION line is set at build time, so it is left out."""
+              """True when the package that would ship differs from the newest release: a file added, gone or changed.
+              The VERSION line is set at build time, so it is left out."""
               wheel = next(file['url'] for file in project['urls'] if file['packagetype'] == 'bdist_wheel')
               with urllib.request.urlopen(wheel, timeout=60) as response:  # nosec B310
                   released = zipfile.ZipFile(io.BytesIO(response.read()))
-              for here, inside in SHIPPED.items():
-                  with open(here, 'rb') as file:
-                      if VERSION_LINE.sub(b'', file.read()) != VERSION_LINE.sub(b'', released.read('fuck_data_brokers/' + inside)):
-                          return True
-              return False
+              inside = {name for name in released.namelist() if name.startswith('fuck_data_brokers/')}
+              here = {path.relative_to(PACKAGE.parent).as_posix(): path for path in PACKAGE.rglob('*') if path.is_file() and '__pycache__' not in path.parts}
+              if set(here) != inside:
+                  return True
+              return any(VERSION_LINE.sub(b'', path.read_bytes()) != VERSION_LINE.sub(b'', released.read(name)) for name, path in here.items())
 
 
           def pick(version, released, changed, now):
-              """version: VERSION in the script. released: every version already on PyPI. changed: a shipped file differs
+              """version: VERSION in the package. released: every version already on PyPI. changed: a shipped file differs
               from the newest release. now: the UTC time as YYYYMMDDHHMM. Returns the version to publish, or '' for nothing.
               A raised VERSION is published as it is. A list update is a post-release stamped with the time it was taken:
               1.0.0 < 1.0.0.post202612081930 < 1.0.1, so raising VERSION always outranks list updates."""
@@ -84,8 +85,7 @@ jobs:
               return version + '.post' + now if changed else ''
 
 
-          with open('fuck_data_brokers.py', 'rb') as file:
-              version = VERSION_LINE.search(file.read()).group(1).decode()
+          version = VERSION_LINE.search(VERSION_FILE.read_bytes()).group(1).decode()
           project = on_pypi()
           released = set(project['releases']) if project else set()
           now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M')
@@ -97,7 +97,7 @@ jobs:
         env:
           VERSION: ${{ steps.pick.outputs.version }}
         run: |
-          sed -i "s/^VERSION = '.*'/VERSION = '$VERSION'/" fuck_data_brokers.py
+          sed -i "s/^VERSION = '.*'/VERSION = '$VERSION'/" src/fuck_data_brokers/__init__.py
           python -m pip install --quiet build
           python -m build
       - name: The built package installs and starts
@@ -107,7 +107,7 @@ jobs:
           "$RUNNER_TEMP/try/bin/pip" install --quiet dist/*.whl
           "$RUNNER_TEMP/try/bin/fuck-data-brokers" --help
           FDB_HOME="$RUNNER_TEMP/fdb-home" "$RUNNER_TEMP/try/bin/fuck-data-brokers" status
-          "$RUNNER_TEMP/try/bin/python" -c "import fuck_data_brokers as f; assert f.BUNDLED_LIST.exists() and f.MORE_LIST.exists() and f.APPS_LIST.exists() and f.LEARNED"
+          "$RUNNER_TEMP/try/bin/python" -I -c "from fuck_data_brokers import registry, replies; assert registry.BUNDLED_LIST.exists() and registry.MORE_LIST.exists() and registry.APPS_LIST.exists() and replies.LEARNED"
       - uses: actions/upload-artifact@v7
         if: steps.pick.outputs.version != ''
         with:

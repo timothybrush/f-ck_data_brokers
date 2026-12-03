@@ -1,0 +1,196 @@
+"""Each request from draft to done: writing, sending, chasing, the whole routine, and where things stand."""
+
+import os
+import smtplib
+
+from . import addresses, clock, errors, formcheck, inbound, laws, outbound, pages, person, records, replies, roster, storage, templates
+
+
+def prepare(state, limit=20, match='', forms=False, everything=False):
+    """Write first letters for brokers that have an email address and no request yet. `match` keeps it to
+    brokers whose name contains that text. With `forms`, it is the brokers with no email address instead."""
+    profile, law = person.need_profile(state), person.law_of(state)
+    # A broker that said "done" or "nothing here" is asked again after AGAIN_DAYS: they buy the same data again. No law sets the number.
+    asked = {r['broker'] for r in state['requests'].values() if forms or r['state'] not in ('done', 'no_record') or r['sent_at'] > clock.now() - AGAIN_DAYS * clock.DAY}
+    asked |= {state['brokers'][key].get('same_as') for key in asked if key in state['brokers']} - {None}  # a letter to one copy of a company asks the company
+    skipped, want, made = set(state.get('skip', [])), str(match or '').strip().lower(), []
+    for key, broker in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()):
+        if len(made) >= limit:
+            break
+        if key in asked or key in skipped or want not in broker['name'].lower() or key.startswith('app-') and not want or profile['place'] not in broker.get('only', laws.PLACES) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
+            continue
+        ref = records.new_ref()
+        subject, body = (laws.LAW_NAME[law] + ' [' + ref + ']', templates.form_text(profile, law, ref)) if forms else templates.first_letter(profile, broker, law, ref, everything if key.startswith('app-') else None)
+        request = {'ref': ref, 'broker': key, 'law': law, 'state': 'draft', 'subject': subject, 'body': body, 'sent_at': 0, 'due_at': 0, 'answers': []}
+        request.update({'via': 'form'} if forms else {'draft': outbound.write_draft(profile, broker['email'], subject, body, ref, 'request')})
+        records.log(request, 'Form sheet written.' if forms else 'Letter written.')
+        state['requests'][ref] = request
+        made.append(request)
+    return made
+
+
+def prepare_forms(state, limit=10, match=''):
+    """For brokers with no email address: the form you fill in yourself, with everything ready to paste.
+    You are the person, so you press submit and you do any CAPTCHA. Nothing is bypassed and nothing is submitted for you."""
+    return prepare(state, limit, match, forms=True)
+
+
+def mark_sent(state, refs):
+    done = []
+    for ref in refs:
+        request = state['requests'].get(ref)
+        if request and request['state'] in ('draft', 'form'):
+            reminder = bool(request.get('reminded'))
+            words = ('Reminder form' if reminder else 'Form') + ' submitted' if records.form_waiting(request) else 'Sent'
+            days = SILENCE_DAYS if reminder else laws.DEADLINE_DAYS[request['law']]
+            request.update(state='sent', sent_at=request['sent_at'] or clock.now(), due_at=clock.now() + days * clock.DAY, **({'reminded': clock.now()} if reminder else {}))
+            records.log(request, words + '. They have until ' + clock.day(request['due_at']) + '.')
+            done.append(ref)
+    return done + records.clear_mail(state, lambda item: item['ref'] in refs)
+
+
+def send_all(state, limit=20, password=None):
+    """Send what is waiting: follow-ups first, then first letters, up to the limit. Each one is recorded the moment
+    the mail server accepts it and the record is saved, so stopping half way never sends anything twice.
+    An address the server refuses is a bounce, as if they had written back, and never holds up the rest."""
+    profile = person.need_profile(state)
+    items, done = records.unsent(state), []
+    items = [i for i in items if i['label'] != 'request'] + [i for i in items if i['label'] == 'request'][:limit]
+
+    def accepted(item, bounced=False):
+        request = state['requests'][item['ref']]
+        if bounced:  # as a bounce reply: their form if they have one, otherwise the address is dead
+            records.clear_mail(state, lambda m: m['ref'] == item['ref'], sent=False)
+            request.update(state='form', via='form', body=templates.form_text(profile, request['law'], item['ref'])) if addresses.form_url(state['brokers'][request['broker']]) else request.update(state='bounced')
+            records.log(request, 'Bounced: ' + item['to'] + ' does not exist.')
+            done.append(item['ref'] + ' (bounced: ' + item['to'] + ' does not exist)')
+        elif item['label'] == 'request':
+            mark_sent(state, [item['ref']])
+            done.append(item['ref'])
+        else:
+            done.extend(records.clear_mail(state, lambda m: m['ref'] == item['ref'] and m['label'] == item['label']))
+        storage.save(state)
+
+    try:
+        outbound.smtp_send(profile, items, password, accepted)
+    except (OSError, smtplib.SMTPException) as problem:
+        if done:
+            raise errors.Oops(str(len(done)) + ' sent and recorded, then it stopped: ' + outbound.explain(problem) + ' Run "send" again for the rest; nothing will be sent twice.')
+        raise
+    return done
+
+
+WALL_WHY = 'takes requests only through a form that demands an identity document'
+
+
+def form_demands_id(state, ref):
+    """Their form wants a photo of your ID. Closing the tab is right, and it is not the end: the request goes on
+    in writing, and if they still refuse it goes to the regulator. Refusing to hand over ID is not giving up."""
+    profile = person.need_profile(state)
+    request = state['requests'].get(str(ref or '').strip())
+    if not request:
+        raise errors.Oops('No request with reference ' + str(ref) + '.')
+    if not (records.form_waiting(request) or request.get('via') == 'form'):
+        raise errors.Oops('That request is not waiting on a form.')
+    broker = state['brokers'][request['broker']]
+    records.log(request, 'Their form demands an identity document.')
+    if request['sent_at'] and broker.get('email'):
+        # They already have the request by email and sent you to the form: answer the demand as any ID demand.
+        return replies.read_reply(state, request['ref'], 'Your form requires a government-issued photo ID.')
+    result = {'ref': request['ref'], 'broker': broker['name'], 'kind': 'wants_id', 'answer': None}
+    if broker.get('email'):
+        subject, body = templates.first_letter(profile, broker, request['law'], request['ref'])
+        body = body.replace('\n\nReference ' + request['ref'] + '.', '\n\n' + templates.ID_WALL + '\n\nReference ' + request['ref'] + '.')
+        request.pop('via', None)
+        request.update(state='draft', subject=subject, body=body, draft=outbound.write_draft(profile, broker['email'], subject, body, request['ref'], 'request'))
+        result['meaning'] = 'You did the right thing. Your request now goes to them by email instead, and says why. It is on your send page.'
+        return result
+    request['state'] = 'id_wall'
+    regulator, how = laws.REGULATOR[request['law']]
+    result['meaning'] = ('This broker publishes no email address and its only form demands your ID. ' +
+                         ('That is a refusal. Complain to ' + regulator + '. ' + how if regulator else how))
+    return result
+
+
+SILENCE_DAYS, AGAIN_DAYS = 14, 180
+
+
+def chase(state):
+    """Reminders for brokers that went quiet, and where to complain about the ones that refused twice or never answered."""
+    profile, out, skipped = person.need_profile(state), {'reminders': [], 'complaints': []}, set(state.get('skip', []))
+    for request in [r for r in state['requests'].values() if r['broker'] not in skipped]:  # a broker you skip is never written to
+        broker, waiting = state['brokers'][request['broker']], request['state'] in ('sent', 'acknowledged', 'answered')
+        if waiting and request['due_at'] and request['due_at'] < clock.now() and not request.get('reminded'):
+            subject, body = templates.reminder_letter(profile, broker, request['law'], request)
+            if broker.get('email'):
+                request['reminded'] = clock.now()
+                records.log(request, 'Reminder written.')
+                out['reminders'].append({'ref': request['ref'], 'broker': broker['name'], 'to': broker['email'], 'subject': subject, 'body': body,
+                                         'draft': records.queue(state, profile, broker, request['ref'], 'reminder', subject, body)})
+            elif formcheck.request_form(state, request):
+                request.update(state='form', via='form', body=body, reminded=clock.now())
+                records.log(request, 'Reminder placed on your forms page.')
+                out['reminders'].append({'ref': request['ref'], 'broker': broker['name'], 'form': formcheck.request_form(state, request), 'body': body})
+            continue
+        regulator, how = laws.REGULATOR[request['law']]
+        why = ('refused twice and ignored the final notice' if 'final_notice' in request['answers'] and request.get('notice_due', 0) < clock.now() and request['state'] not in ('done', 'no_record') else
+               ('never answered' if request['state'] == 'sent' else 'did not carry it out') + ', even after a reminder' if waiting and request.get('reminded') and request['reminded'] + SILENCE_DAYS * clock.DAY < clock.now() else WALL_WHY if request['state'] == 'id_wall' else '')
+        if why and regulator:
+            out['complaints'].append({'ref': request['ref'], 'broker': broker['name'], 'why': why, 'regulator': regulator, 'how': how,
+                                      'include': 'A screenshot of the form demanding the document, and the address of that page.' if why == WALL_WHY else
+                                      'Your original request (' + clock.day(request['sent_at']) + '), anything the broker wrote back, and your reminder or final notice.'})
+    return out
+
+
+def routine(state, limit=20, send=False, read=False):
+    """Everything that needs no decision from you, in one go: refresh the broker list, write the next letters,
+    write reminders for brokers that are late, rebuild your pages, and send if you asked for that. Safe to run
+    as often as you like and built to be put on a schedule; it never writes to the same broker twice."""
+    person.need_profile(state)
+    done = {'new_brokers': 0, 'letters_written': 0, 'forms_waiting': 0, 'reminders_written': 0, 'complaints_ready': 0, 'sent': [], 'notes': []}
+    try:
+        done['new_brokers'] = roster.load_brokers(state)['new']
+    except Exception as problem:  # the list you already have is still good
+        done['notes'].append('The broker list was not refreshed: ' + (str(problem) or type(problem).__name__)[:120])
+    done['letters_written'] = len(prepare(state, limit))
+    prepare_forms(state, limit)
+    if read:
+        try:
+            done['notes'].append(str(len(inbound.inbox(state))) + ' new replies read from your mailbox.')
+        except (errors.Oops, OSError) as problem:
+            done['notes'].append('Your mailbox was not read: ' + str(problem)[:200])
+    chased = chase(state)
+    done['forms_waiting'] = sum(1 for r in state['requests'].values() if records.form_waiting(r))
+    done['reminders_written'], done['complaints_ready'] = len(chased['reminders']), len(chased['complaints'])
+    done['waiting_to_send'], done['send_page'], done['forms_page'] = len(records.unsent(state)), pages.write_send_page(state), pages.write_forms_page(state)
+    if send:
+        if not os.environ.get('FDB_SMTP_PASS'):
+            done['notes'].append('Nothing was sent: set FDB_SMTP_PASS to your app password to send on a schedule, or open the send page.')
+        else:
+            done['sent'] = send_all(state, max(limit, 20))  # letters already waiting go out whatever today's limit for new ones
+            done['waiting_to_send'] = len(records.unsent(state))
+    return done
+
+
+STATE_WORDS = {'id_wall': 'their only form demands ID', 'form': 'they want their form filled in', 'draft': 'letter written, not sent', 'sent': 'sent, waiting', 'acknowledged': 'they said "received"', 'answered': 'you answered their excuse',
+               'answer_waiting': 'answer written, not sent', 'refused': 'refused twice', 'bounced': 'their address is dead', 'done': 'they say deleted', 'no_record': 'they hold nothing'}
+
+
+def status(state):
+    counts, waiting = {}, {item['ref'] for item in state.get('mail', []) if item['label'].startswith('answer-')}
+    for request in state['requests'].values():
+        # An answer is given when it goes out, not when it is written: until then it waits on the send page.
+        key = 'answer_waiting' if request['state'] == 'answered' and request['ref'] in waiting else request['state']
+        counts[key] = counts.get(key, 0) + 1
+    brokers = state['brokers']
+    return {'you': (state['profile'] or {}).get('name', ''), 'brokers_known': len(brokers), 'brokers_with_email': sum(1 for b in brokers.values() if b.get('email')),
+            'requests': len(state['requests']), 'by_state': {STATE_WORDS[k]: v for k, v in sorted(counts.items())},
+            'overdue': sum(1 for r in state['requests'].values() if r['state'] in ('sent', 'acknowledged', 'answered') and r['due_at'] and r['due_at'] < clock.now()),
+            'note': 'A sent letter is not a deletion. "Done" means the broker said so.'}
+
+
+def record_sent(state, refs):
+    if refs == ['all']:
+        drafts = [r['ref'] for r in state['requests'].values() if r['state'] == 'draft' and r.get('via') != 'form']
+        return mark_sent(state, drafts) + records.clear_mail(state, lambda item: True)
+    return mark_sent(state, refs)

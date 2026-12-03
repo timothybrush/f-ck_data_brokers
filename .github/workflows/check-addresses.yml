@@ -50,6 +50,7 @@ jobs:
           # soon as either one finds a mail server. Anything unclear changes nothing.
           RESOLVERS = ('https://cloudflare-dns.com/dns-query', 'https://dns.google/resolve')
           MARK = 'Found by the daily check'
+          LISTS = 'src/fuck_data_brokers/data/'
 
 
           def ask(resolver, name, kind):
@@ -84,10 +85,10 @@ jobs:
 
           def main(today=None):
               today = today or datetime.date.today().isoformat()
-              more = json.load(open('more_brokers.json', encoding='utf-8'))
+              more = json.load(open(LISTS + 'more_brokers.json', encoding='utf-8'))
               addresses = set()
               for file, group in (('brokers.json', 'brokers'), ('more_brokers.json', 'brokers'), ('platforms.json', 'platforms')):
-                  entries = json.load(open(file, encoding='utf-8'))[group]
+                  entries = json.load(open(LISTS + file, encoding='utf-8'))[group]
                   addresses |= {str(entry.get('email') or '').strip().lower() for entry in (entries.values() if isinstance(entries, dict) else entries)}
               dead = more.setdefault('dead', {})
               addresses = {address for address in addresses | set(dead) if address.count('@') == 1}
@@ -109,7 +110,7 @@ jobs:
                   print('back: ' + address)
               if gone or back:
                   more['dead'] = dict(sorted(dead.items()))
-                  open('more_brokers.json', 'w', encoding='utf-8', newline='\n').write(json.dumps(more, indent=1, ensure_ascii=False) + '\n')
+                  open(LISTS + 'more_brokers.json', 'w', encoding='utf-8', newline='\n').write(json.dumps(more, indent=1, ensure_ascii=False) + '\n')
               print('Dead addresses: ' + str(len(dead)) + ', ' + str(len(gone)) + ' new, ' + str(len(back)) + ' back')
               return 0
 
@@ -121,13 +122,13 @@ jobs:
         run: python -m unittest
       - name: Commit if an address died or came back
         run: |
-          if git diff --quiet -- more_brokers.json; then
+          if git diff --quiet -- src/fuck_data_brokers/data/more_brokers.json; then
             echo "No address changed."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add more_brokers.json
+          git add src/fuck_data_brokers/data/more_brokers.json
           {
             tail -n 1 check.txt
             echo

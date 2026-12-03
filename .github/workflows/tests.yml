@@ -47,3 +47,46 @@ jobs:
           export FDB_HOME="$RUNNER_TEMP/fdb-home"
           python fuck_data_brokers.py status
           python fuck_data_brokers.py auto || test $? -eq 1
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: No unused imports, undefined names or other mistakes pyflakes can see
+        run: |
+          python -m pip install --quiet pyflakes==3.4.0
+          python -m pyflakes fuck_data_brokers.py src tests
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Build the source archive and the wheel
+        run: |
+          python -m pip install --quiet build
+          python -m build
+      - name: The wheel installs and runs with its lists
+        run: |
+          python -m venv "$RUNNER_TEMP/try"
+          "$RUNNER_TEMP/try/bin/pip" install --quiet dist/*.whl
+          "$RUNNER_TEMP/try/bin/fuck-data-brokers" --help
+          FDB_HOME="$RUNNER_TEMP/fdb-home" "$RUNNER_TEMP/try/bin/fuck-data-brokers" status
+          "$RUNNER_TEMP/try/bin/python" -I -m fuck_data_brokers --help
+          "$RUNNER_TEMP/try/bin/python" -I -c "from fuck_data_brokers import registry, replies; assert registry.BUNDLED_LIST.exists() and registry.MORE_LIST.exists() and registry.APPS_LIST.exists() and replies.LEARNED"
+      - name: The source archive runs and passes its own tests
+        run: |
+          mkdir "$RUNNER_TEMP/sdist"
+          tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP/sdist"
+          cd "$RUNNER_TEMP"/sdist/*/
+          python fuck_data_brokers.py --help
+          python -m unittest

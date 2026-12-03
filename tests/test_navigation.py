@@ -8,7 +8,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-import fuck_data_brokers as app
+from fuck_data_brokers import commands, laws, menu, prompts, storage
 
 
 class Terminal(io.StringIO):
@@ -37,36 +37,36 @@ class NavigationTests(unittest.TestCase):
         with patch.object(ctypes, 'WinDLL') as get_library, patch.object(msvcrt, 'get_osfhandle', return_value=0), \
                 patch.object(terminal, 'fileno', return_value=0), \
                 patch.object(sys, 'stdin', terminal), contextlib.redirect_stdout(terminal), \
-                patch.object(app, 'confirm_quit', return_value=False):
+                patch.object(prompts, 'confirm_quit', return_value=False):
             get_library.return_value.ReadConsoleW.side_effect = read
-            self.assertEqual(app.read_prompt('Secret: ', secret=True), prefix + 'ABC')
+            self.assertEqual(prompts.read_prompt('Secret: ', secret=True), prefix + 'ABC')
         self.assertNotIn(prefix, terminal.getvalue())
 
     def test_jurisdiction_reprompts_then_accepts_local_digits(self):
-        with patch.object(app, 'ask', side_effect=['²', '9' * 5000, '٠١']), \
+        with patch.object(prompts, 'ask', side_effect=['²', '9' * 5000, '٠١']), \
                 contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(app.pick_place(''), next(iter(app.PLACES)))
+            self.assertEqual(commands.pick_place(''), next(iter(laws.PLACES)))
 
     def test_menu_rejects_malformed_numbers_without_running_an_action(self):
         out = io.StringIO()
-        with patch.object(app, 'load') as load, \
-                patch.object(app, 'read_prompt', side_effect=['²', '9' * 5000, EOFError]), \
+        with patch.object(storage, 'load') as load, \
+                patch.object(prompts, 'read_prompt', side_effect=['²', '9' * 5000, EOFError]), \
                 contextlib.redirect_stdout(out):
-            app.menu()
+            menu.menu()
         load.assert_not_called()
         self.assertEqual(out.getvalue().count('Choose a listed number'), 2)
 
     def test_local_zero_offers_the_same_quit_confirmation(self):
-        with patch.object(app, 'read_prompt', return_value='٠'), \
-                patch.object(app, 'confirm_quit', return_value=True) as confirmation, \
+        with patch.object(prompts, 'read_prompt', return_value='٠'), \
+                patch.object(prompts, 'confirm_quit', return_value=True) as confirmation, \
                 contextlib.redirect_stdout(io.StringIO()):
-            app.menu()
+            menu.menu()
         confirmation.assert_called_once_with()
 
     def test_each_page_shows_only_the_ways_it_can_turn(self):
         out = io.StringIO()
-        with patch.object(app, 'read_prompt', side_effect=['f', 'f', EOFError]), contextlib.redirect_stdout(out):
-            app.menu()
+        with patch.object(prompts, 'read_prompt', side_effect=['f', 'f', EOFError]), contextlib.redirect_stdout(out):
+            menu.menu()
         first, rest = out.getvalue().split('Get started')[1].split('Manage requests')
         middle, last = rest.split('More tools')
         self.assertIn('F. Forward', first, 'a new person must see that more options exist')
@@ -87,7 +87,7 @@ class NavigationTests(unittest.TestCase):
         typing.start()
         try:
             with patch.object(sys, 'stdin', stdin), contextlib.redirect_stdout(Terminal()):
-                self.assertEqual(app.read_prompt('Name: '), 'Zoë Exampleton')
+                self.assertEqual(prompts.read_prompt('Name: '), 'Zoë Exampleton')
         finally:
             typing.join()
             stdin.close()

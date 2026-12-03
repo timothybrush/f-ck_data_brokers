@@ -3,7 +3,7 @@ import io
 import unittest
 from unittest.mock import patch
 
-import fuck_data_brokers as app
+from fuck_data_brokers import commands, prompts, roster
 
 
 class RegionTests(unittest.TestCase):
@@ -16,14 +16,14 @@ class RegionTests(unittest.TestCase):
         }}
         for choice, expected in (("3", "Example Europe"), ("7", "Example unspecified")):
             output = io.StringIO()
-            with patch.object(app, "ask", side_effect=["9", choice]), patch.object(app, "load_brokers"), contextlib.redirect_stdout(output):
-                app.browse_brokers(state)
+            with patch.object(prompts, "ask", side_effect=["9", choice]), patch.object(roster, "load_brokers"), contextlib.redirect_stdout(output):
+                commands.browse_brokers(state)
             self.assertIn("1. " + expected, output.getvalue())
             self.assertNotIn("2. Example", output.getvalue())
             self.assertNotIn("Example platform", output.getvalue())
             self.assertNotIn("Duplicate", output.getvalue())
 
     def test_back_does_not_import(self):
-        with patch.object(app, "ask", return_value="0"), patch.object(app, "load_brokers") as load, contextlib.redirect_stdout(io.StringIO()):
-            app.browse_brokers({})
+        with patch.object(prompts, "ask", return_value="0"), patch.object(roster, "load_brokers") as load, contextlib.redirect_stdout(io.StringIO()):
+            commands.browse_brokers({})
         load.assert_not_called()

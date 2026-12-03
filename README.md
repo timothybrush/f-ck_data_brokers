@@ -61,7 +61,7 @@ That is all. No account, no subscription, no AI required.
 
 ## Use it without AI
 
-Download `fuck_data_brokers.py`, open a terminal in that folder, and run:
+Download the ZIP (the green **Code** button, then **Download ZIP**), unzip it, open a terminal in that folder, and run:
 
 ```
 python fuck_data_brokers.py

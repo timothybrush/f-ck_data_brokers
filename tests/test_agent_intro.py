@@ -2,11 +2,13 @@ import contextlib
 import io
 import os
 from pathlib import Path
+import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
-import fuck_data_brokers as app
+from fuck_data_brokers import intro, menu, prompts
 
 
 class AgentIntroTests(unittest.TestCase):
@@ -19,14 +21,14 @@ class AgentIntroTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"FDB_HOME": directory, "NO_COLOR": "1"}):
             output = Terminal()
-            with patch.object(app.sys, "stdin", io.StringIO()), contextlib.redirect_stdout(output):
-                app.show_first_run_agent()
+            with patch.object(sys, "stdin", io.StringIO()), contextlib.redirect_stdout(output):
+                intro.show_first_run_agent()
             self.assertEqual(list(Path(directory).iterdir()), [])
-            with patch.object(app.sys, "stdin", Terminal()), contextlib.redirect_stdout(output):
-                app.show_first_run_agent()
+            with patch.object(sys, "stdin", Terminal()), contextlib.redirect_stdout(output):
+                intro.show_first_run_agent()
                 first = output.getvalue()
                 self.assertIn("\u25cf", first)
-                app.show_first_run_agent()
+                intro.show_first_run_agent()
                 self.assertEqual(output.getvalue(), first)
 
     def test_ctrl_c_during_the_animation_skips_it_and_gives_the_cursor_back(self):
@@ -40,10 +42,10 @@ class AgentIntroTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             environment.update(FDB_HOME=directory, WT_SESSION="test")
             output = Terminal()
-            with patch.dict(os.environ, environment, clear=True), patch.object(app.sys, "stdin", Terminal()), \
-                    patch.object(app.time, "sleep", side_effect=KeyboardInterrupt), patch.object(app, "read_prompt", side_effect=EOFError), \
+            with patch.dict(os.environ, environment, clear=True), patch.object(sys, "stdin", Terminal()), \
+                    patch.object(time, "sleep", side_effect=KeyboardInterrupt), patch.object(prompts, "read_prompt", side_effect=EOFError), \
                     contextlib.redirect_stdout(output):
-                app.menu()
+                menu.menu()
             intro, _, after = output.getvalue().partition("\033[?25h")
             self.assertIn("\033[?25l", intro, "the animation had started")
             self.assertIn("Get started (1/3)", after, "the menu still comes after Ctrl+C")

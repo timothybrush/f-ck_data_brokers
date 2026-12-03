@@ -14,7 +14,7 @@ on:
     - cron: '23 * * * *'
   push:
     branches: [main]
-    paths: [more_brokers.json, platforms.json]
+    paths: [src/fuck_data_brokers/data/more_brokers.json, src/fuck_data_brokers/data/platforms.json]
   workflow_dispatch:
 
 # main is protected, and the job's own token may not push to it. The list is pushed with a deploy key kept in the
@@ -42,18 +42,18 @@ jobs:
       - name: Tests pass before anything changes
         run: python -m unittest
       - name: Ask the registries
-        run: python fuck_data_brokers.py update-list brokers.json | tee update.txt
+        run: python fuck_data_brokers.py update-list src/fuck_data_brokers/data/brokers.json | tee update.txt
       - name: Tests pass with the new list
         run: python -m unittest
       - name: Commit if the list changed
         run: |
-          if git diff --quiet -- brokers.json; then
+          if git diff --quiet -- src/fuck_data_brokers/data/brokers.json; then
             echo "No broker was added or removed."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add brokers.json
+          git add src/fuck_data_brokers/data/brokers.json
           {
             tail -n 1 update.txt
             echo

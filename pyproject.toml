@@ -1,6 +1,5 @@
-# Packaging only. The tool is still one file: `python fuck_data_brokers.py` works without any of this.
-# The wheel puts that file in a folder of its own, as fuck_data_brokers/__init__.py, with the lists next to it,
-# so the script finds them exactly where it looks in this repository.
+# Packaging. The tool lives in src/fuck_data_brokers, with its lists in src/fuck_data_brokers/data.
+# From a download of the repository, `python fuck_data_brokers.py` runs it without any of this.
 
 [build-system]
 requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme>=24"]
@@ -8,7 +7,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fuck-data-brokers"
-description = "Make data brokers delete you: legal deletion letters, form help, reply reading and chasing. One file, no dependencies."
+description = "Make data brokers delete you: legal deletion letters, form help, reply reading and chasing. No dependencies."
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "The fuck_data_brokers contributors" }]
@@ -25,7 +24,7 @@ classifiers = [
 dynamic = ["version", "readme"]
 
 [project.scripts]
-fuck-data-brokers = "fuck_data_brokers:main"
+fuck-data-brokers = "fuck_data_brokers.cli:main"
 
 [project.urls]
 Source = "https://github.com/gary23w/f-ck_data_brokers"
@@ -33,7 +32,7 @@ Issues = "https://github.com/gary23w/f-ck_data_brokers/issues"
 Policy = "https://github.com/gary23w/f-ck_data_brokers/blob/main/policy.md"
 
 [tool.hatch.version]
-path = "fuck_data_brokers.py"
+path = "src/fuck_data_brokers/__init__.py"
 pattern = "^VERSION = '(?P<version>[^']+)'"
 
 # The README's own links (LICENSE, policy.md) point at the repository on PyPI, where relative links lead nowhere.
@@ -47,15 +46,9 @@ path = "README.md"
 pattern = '\]\((?!https?://|#)([^)]+)\)'
 replacement = '](https://github.com/gary23w/f-ck_data_brokers/blob/main/\1)'
 
+# The source archive carries the launcher and the tests, so packagers (Homebrew, conda-forge) can run and check it.
 [tool.hatch.build.targets.sdist]
-only-include = ["fuck_data_brokers.py", "test_fuck_data_brokers.py", "test_agent_intro.py", "test_navigation.py", "test_regional_brokers.py", "brokers.json", "more_brokers.json", "platforms.json", "learned.json", "README.md", "LICENSE", "policy.md"]
+only-include = ["src", "tests", "fuck_data_brokers.py", "README.md", "LICENSE", "policy.md"]
 
 [tool.hatch.build.targets.wheel]
-bypass-selection = true
-
-[tool.hatch.build.targets.wheel.force-include]
-"fuck_data_brokers.py" = "fuck_data_brokers/__init__.py"
-"brokers.json" = "fuck_data_brokers/brokers.json"
-"more_brokers.json" = "fuck_data_brokers/more_brokers.json"
-"platforms.json" = "fuck_data_brokers/platforms.json"
-"learned.json" = "fuck_data_brokers/learned.json"
+packages = ["src/fuck_data_brokers"]
