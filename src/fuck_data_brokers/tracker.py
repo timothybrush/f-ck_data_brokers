@@ -36,17 +36,24 @@ def prepare_forms(state, limit=10, match=''):
 
 
 def mark_sent(state, refs):
+    """Record what the person sent themselves. A reference stands for what waits to go for that request: its first
+    letter or form, or its follow-up; REF:LABEL names one of several follow-ups waiting under it."""
+    wanted = [str(ref).strip().partition(':')[::2] for ref in refs]
+    first = lambda ref, label: not label and state['requests'].get(ref, {}).get('state') in ('draft', 'form')
+    # Every reference is checked before any is recorded: one that does not say which of its emails went records nothing.
+    picks = [(ref, None if first(ref, label) else records.follow_up(state, ref, label, 'sent')) for ref, label in wanted]
     done = []
-    for ref in refs:
+    for ref, pick in picks:
         request = state['requests'].get(ref)
-        if request and request['state'] in ('draft', 'form'):
+        if not pick:
             reminder = bool(request.get('reminded'))
             words = ('Reminder form' if reminder else 'Form') + ' submitted' if records.form_waiting(request) else 'Sent'
             days = SILENCE_DAYS if reminder else laws.DEADLINE_DAYS[request['law']]
             request.update(state='sent', sent_at=request['sent_at'] or clock.now(), due_at=clock.now() + days * clock.DAY, **({'reminded': clock.now()} if reminder else {}))
             records.log(request, words + '. They have until ' + clock.day(request['due_at']) + '.')
             done.append(ref)
-    return done + records.clear_mail(state, lambda item: item['ref'] in refs)
+        done += records.clear_mail(state, pick or (lambda item: item['ref'] == ref))
+    return done
 
 
 def send_all(state, limit=20, password=None):

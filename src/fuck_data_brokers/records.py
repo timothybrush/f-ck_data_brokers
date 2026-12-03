@@ -2,7 +2,7 @@
 
 import secrets
 
-from . import clock, outbound
+from . import clock, errors, outbound
 
 
 def unsent(state):
@@ -52,3 +52,14 @@ def clear_mail(state, match, sent=True):
         done.append(item['ref'] + ' (' + item['label'] + ')')
     state['mail'] = kept
     return done
+
+
+def follow_up(state, ref, label, command):
+    """The follow-ups waiting to go under a request's reference, or the one LABEL names, as a match for clear_mail. The
+    send page shows each as its own email, so when several wait under one reference the label must say which: the
+    reference alone would take them all, and an email that did not go would be recorded as sent or set aside."""
+    waiting = [item['label'] for item in state.get('mail', []) if item['ref'] == ref]
+    if not label and len(waiting) > 1:
+        raise errors.Oops(ref + ' has ' + str(len(waiting)) + ' emails waiting: ' + ', '.join(waiting) + '. Nothing was changed. '
+                          'Say which one, for example: ' + command + ' ' + ref + ':' + waiting[0])
+    return lambda item: item['ref'] == ref and label in ('', item['label'])

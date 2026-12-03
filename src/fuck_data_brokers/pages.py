@@ -32,12 +32,15 @@ def gmail_link(to, subject, body):
 def write_send_page(state):
     """One page with every unsent email: a button that opens it in your mail program, and copy buttons if that fails.
     Free, works with any mailbox, needs no password and no setup."""
-    cards, e = [], html.escape
-    for item in records.unsent(state):
+    cards, e, items = [], html.escape, records.unsent(state)
+    follow_ups = [item['ref'] for item in items if item['label'] != 'request']
+    for item in items:
         to, subject, body = item['to'], item['subject'], item['body']
         link, paste = mail_link(to, subject, body)
         kind = '' if item['label'] == 'request' else ' <small>' + e(records.mail_label(item['label'])) + '</small>'
-        cards.append('<section><h2>' + e(item['broker']) + ' <small>' + e(item['ref']) + '</small>' + kind + '</h2>'
+        # Several emails for one request: REF:LABEL is what sent and skip take for this one.
+        name = item['ref'] + (':' + item['label'] if follow_ups.count(item['ref']) > 1 and item['label'] != 'request' else '')
+        cards.append('<section><h2>' + e(item['broker']) + ' <small>' + e(name) + '</small>' + kind + '</h2>'
                      '<p><a class="go" href="' + e(link) + '">Open in my mail app</a> '
                      '<a class="go" href="' + e(gmail_link(to, subject, body)) + '" target="_blank" rel="noopener">Open in Gmail</a></p>'
                      + ('<p><strong>This letter is too long for some mail apps to open in one go.</strong> If it opens empty, press Copy letter and paste it in.</p>' if paste else '') +

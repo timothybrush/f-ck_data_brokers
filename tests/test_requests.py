@@ -172,6 +172,32 @@ class RequestTests(FdbCase):
         self.assertEqual(said.split('Marked as sent:')[1].split(), [beta['ref']])
         self.assertNotIn(alpha['broker'], [r['broker'] for r in tracker.prepare(state, 100)], 'and never written again')
 
+    def test_sent_and_skip_take_only_the_email_named_when_several_share_a_reference(self):  # issue 67
+        ref = self.sent_request('california')['ref']
+        request = self.state['requests'][ref]
+        replies.read_reply(self.state, ref, 'Please send a copy of your passport.')
+        request['due_at'] = clock.now() - 1
+        tracker.chase(self.state)  # the deadline passed while the answer still waits: two emails under one reference
+        self.assertEqual([m['label'] for m in self.state['mail']], ['answer-wants_id', 'reminder'])
+        page = Path(pages.write_send_page(self.state)).read_text(encoding='utf-8')
+        self.assertTrue(ref + ':answer-wants_id' in page and ref + ':reminder' in page, 'each card shows what to type for it')
+        storage.save(self.state)
+        with contextlib.redirect_stdout(io.StringIO()) as shown:
+            self.assertEqual(cli.main(['sent', ref]), 1)
+            self.assertEqual(cli.main(['skip', ref]), 1)
+        self.assertIn('sent ' + ref + ':answer-wants_id', shown.getvalue(), 'it says how to name the one that went')
+        self.assertIn('skip ' + ref + ':answer-wants_id', shown.getvalue())
+        state = storage.load()
+        self.assertEqual(len(state['mail']), 2, 'nothing is recorded or set aside when it is not clear which one')
+        aside = json.loads(json.dumps(state))
+        self.assertEqual(roster.skip_brokers(aside, ref + ':reminder')['set_aside'], [ref + ' (reminder)'])
+        self.assertEqual([m['label'] for m in aside['mail']], ['answer-wants_id'], 'leaving out the reminder keeps the answer')
+        self.assertEqual(tracker.record_sent(state, [ref + ':answer-wants_id']), [ref + ' (answer-wants_id)'])
+        self.assertEqual([m['label'] for m in state['mail']], ['reminder'], 'the reminder still waits on the send page')
+        self.assertEqual(tracker.record_sent(state, [ref]), [ref + ' (reminder)'], 'with one left, the reference alone is enough')
+        log = ' '.join(state['requests'][ref]['log'])
+        self.assertEqual((log.count('Answer wants id sent.'), log.count('Reminder sent.')), (1, 1))
+
     def test_status_tells_an_answer_written_from_an_answer_sent(self):  # issue 65
         ref = self.sent_request('california')['ref']
         replies.read_reply(self.state, ref, 'Please send a copy of your passport.')

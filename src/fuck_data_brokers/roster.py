@@ -101,11 +101,12 @@ def skip_brokers(state, text, undo=False):
     """Leave brokers out. You decide who gets a letter: a broker you skip is never written to, and a letter
     already written for it but not yet sent is thrown away. Given a request's reference instead: a first letter not yet
     sent leaves that one broker out the same way; after that, it sets aside only the answer, reminder or notice written
-    for that request and not yet sent, and does not count it as sent."""
+    for that request and not yet sent, and does not count it as sent. REF:LABEL sets aside one of several."""
     want = str(text).strip().lower()
-    request = state['requests'].get(want)
-    if request and (request['state'] != 'draft' or request['sent_at']):
-        return {'set_aside': records.clear_mail(state, lambda item: item['ref'] == want, sent=False)}
+    ref, label = want.partition(':')[::2]
+    request = state['requests'].get(ref)
+    if request and (label or request['state'] != 'draft' or request['sent_at']):
+        return {'set_aside': records.clear_mail(state, records.follow_up(state, ref, label, 'skip'), sent=False)}
     if not want:
         raise errors.Oops('Say which brokers: a word from their name.')
     keys = [request['broker']] if request else [key for key, b in state['brokers'].items() if want in b['name'].lower()]
