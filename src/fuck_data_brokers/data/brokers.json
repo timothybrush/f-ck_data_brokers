@@ -4953,6 +4953,17 @@
    "source": "reported, with evidence",
    "website": "https://zielgruppenmarketing.de"
   },
+  "more-arre-st": {
+   "email": "",
+   "name": "arre.st",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://arre.st/Contact/",
+   "source": "reported, with evidence",
+   "website": "https://arre.st"
+  },
   "more-assertiva-tecnologia-da-informacao-ltda": {
    "email": "privacidade@assertivasolucoes.com.br",
    "name": "Assertiva Tecnologia da Informacao Ltda",
@@ -5666,6 +5677,17 @@
    "source": "reported, with evidence",
    "website": "https://www.lloydjames.com"
   },
+  "more-local-crime-news-united-reporting": {
+   "email": "",
+   "name": "Local Crime News (United Reporting)",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://www.localcrimenews.com/welcome/faq",
+   "source": "reported, with evidence",
+   "website": "https://www.localcrimenews.com"
+  },
   "more-marketing-lists": {
    "email": "compliance@marketinglists.co.uk",
    "name": "Marketing Lists Limited",
@@ -5736,6 +5758,17 @@
    "source": "reported, with evidence",
    "website": "https://www.moneyhouse.ch"
   },
+  "more-mugshots-org": {
+   "email": "",
+   "name": "Mugshots.org",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://www.mugshots.org/remove",
+   "source": "reported, with evidence",
+   "website": "https://www.mugshots.org"
+  },
   "more-myoffers-2019": {
    "email": "compliance@myoffersltd.co.uk",
    "name": "MyOffers 2019 Limited",
@@ -5756,6 +5789,17 @@
    "rights_url": "https://www.nationalcellulardirectory.com/optout/",
    "source": "reported, with evidence",
    "website": "https://www.nationalcellulardirectory.com"
+  },
+  "more-nkreeger-com": {
+   "email": "",
+   "name": "NKReeGer.com",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://nkreeger.com/page/privacy",
+   "source": "reported, with evidence",
+   "website": "https://nkreeger.com"
   },
   "more-north-american-direct-marketing": {
    "email": "jacqueline.collymore@nadminc.com",

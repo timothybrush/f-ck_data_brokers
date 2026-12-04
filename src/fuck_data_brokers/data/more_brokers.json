@@ -1316,6 +1316,50 @@
     "canada_other"
    ],
    "checked": "2026-12-04"
+  },
+  {
+   "name": "arre.st",
+   "website": "https://arre.st",
+   "rights_url": "https://arre.st/Contact/",
+   "evidence": "https://arre.st/",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "Local Crime News (United Reporting)",
+   "website": "https://www.localcrimenews.com",
+   "rights_url": "https://www.localcrimenews.com/welcome/faq",
+   "evidence": "https://www.localcrimenews.com/welcome/faq",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "Mugshots.org",
+   "website": "https://www.mugshots.org",
+   "rights_url": "https://www.mugshots.org/remove",
+   "evidence": "https://www.mugshots.org/remove",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "NKReeGer.com",
+   "website": "https://nkreeger.com",
+   "rights_url": "https://nkreeger.com/page/privacy",
+   "evidence": "https://nkreeger.com/page/about",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
   }
  ],
  "looked_at": {
@@ -1777,7 +1821,26 @@
   "Whitepages (411.com)": "Read 2026-12-04. A Whitepages directory; Whitepages is on the registry list.",
   "Whoscall": "Read 2026-12-04. Caller ID app whose privacy page says it does not sell or rent personal data.",
   "Yellow Pages opt-out": "Read 2026-12-04. Print directory delivery opt-out site, not a data holder.",
-  "YellowPages People (Intelius data)": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed."
+  "YellowPages People (Intelius data)": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "ArrestRecords.com": "Read 2026-12-04. Its page sells background reports but names no operator, and no privacy address or removal page of its own was found.",
+  "Arrests.org": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "ArrestLogs.com": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "Busted Newspaper": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "CRIMEWATCH (crimewatch.net)": "Read 2026-12-04. A publishing service for police agencies; the agencies post the records, and removal goes through its compliance page for each agency.",
+  "InmateLocator.us": "Read 2026-12-04. Its robots file asks readers to stay out, so nothing was read.",
+  "Jail Exchange": "Read 2026-12-04. A directory of jails and prisons that links to the official inmate lookups; its pages say nothing of holding records about people itself.",
+  "JailBookings.com": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "JailInmateSearch.org": "Read 2026-12-04. It removes a record only on court papers proving a dismissal, acquittal, sealing or pardon, sent to a free-mail address with a date of birth.",
+  "JailRoster.com": "Read 2026-12-04. Its robots file asks readers to stay out, so nothing was read.",
+  "MugshotSearch.net": "Read 2026-12-04. Its own pages say it does not host arrest records and cannot remove them from its results.",
+  "Mugshots Online (mugshotsonline.com)": "Read 2026-12-04. The pages read carry unrelated gambling text and show no removal page or privacy address.",
+  "PrisonRoster.com": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "Rapsheets.org": "Read 2026-12-04. The site now carries unrelated articles and no records about people.",
+  "Rapsheetz.com": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "RecentArrests.org": "Read 2026-12-04. Its own page says it does not host or republish arrest records, mugshots or jail rosters and only points to official portals.",
+  "Texas Arrests (texasarrests.org)": "Read 2026-12-04. Guide text about arrest records; its privacy request form covers visitors' own account data, and no sentence says it holds records about people.",
+  "The Georgia Gazette": "Read 2026-12-04. A news publisher that reports arrests and has its own removal request page; a newsroom, not a data broker.",
+  "WhosArrested.com": "Read 2026-12-04. Its terms say searches may be passed to other services; its opt-out link leads back to the home page."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",
