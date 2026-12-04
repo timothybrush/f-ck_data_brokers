@@ -49,8 +49,31 @@ IF_WE_NEED = r'\bif (?:we|they|our team) (?:need|require)s?\b[^,.!?;]*|\b(?:if y
 NOTHING_FOUND = r'\b(?:processed|completed?)\b(?:(?!delet|remov|eras|suppress)[^!?]){0,80}?\b(?:(?:unable to|did not|could not|cannot) (?:find|locate)|found no)\b'
 # "It has not been processed yet" and "we need an additional 45 days" are not refusals: a sentence that says the
 # request is still open is set aside, and so is "if we are unable to verify it, we will write".
-STILL_OPEN = r'[^.!?;]*\b(?:yet|pending|in progress|under review|being (?:processed|reviewed)|additional (?:time|\d+ (?:calendar |business )?days))\b[^.!?;]*'
+STILL_OPEN_WORDS = r'\b(?:yet|pending|in progress|under review|being (?:processed|reviewed)|additional (?:time|\d+ (?:calendar |business )?days))\b'
+STILL_OPEN = r'[^.!?;]*' + STILL_OPEN_WORDS + r'[^.!?;]*'
 SET_ASIDE = {'done': NOT_YET + '|' + NOTHING_FOUND, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN}
+
+
+def set_aside(kind, flat):
+    """The reply without the words set aside for a rule. For "refused" it gives exactly what
+    re.sub(SET_ASIDE['refused'], ' ', flat) gives, in time that grows with the length of the reply and not with its
+    square: that pattern looks ahead to the end of the sentence from every letter, so a long reply with no full stops
+    (a table, a footer, a pasted log) held up everything behind it. Here each sentence is asked once where its last
+    still-open word is; before that word the pattern always matches where it stands, and after it only a "once ..."
+    clause can."""
+    if kind != 'refused':
+        return re.sub(SET_ASIDE[kind], ' ', flat)
+    either, not_yet, out = re.compile(SET_ASIDE['refused']), re.compile(NOT_YET), []
+    for piece in re.split(r'([.!?;])', flat):
+        last, at = max((found.start() for found in re.finditer(STILL_OPEN_WORDS, piece)), default=-1), 0
+        while True:
+            found = (either if at <= last else not_yet).search(piece, at)
+            if not found:
+                break
+            out += [piece[at:found.start()], ' ']
+            at = found.end()
+        out.append(piece[at:])
+    return ''.join(out)
 
 
 # The tool rewrites its own rules. A reply it cannot read costs you one line: a few words from it and what they meant.
@@ -80,7 +103,7 @@ def classify(text, learned=()):
         if kind in MEANING and phrase in flat:
             return kind
     for kind, pattern in REPLY_RULES:
-        if re.search(pattern, re.sub(SET_ASIDE[kind], ' ', flat) if kind in SET_ASIDE else flat):
+        if re.search(pattern, set_aside(kind, flat) if kind in SET_ASIDE else flat):
             return kind
     return 'unclear'
 

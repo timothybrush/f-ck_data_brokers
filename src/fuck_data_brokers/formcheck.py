@@ -1,5 +1,6 @@
 """What a broker's web form would take from you, read before you fill it in. Fills in nothing."""
 
+import base64
 import html
 import html.parser
 import json
@@ -158,39 +159,86 @@ class FormReader(html.parser.HTMLParser):
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.labels, self.controls, self.label, self.text, self.first = {}, [], None, [], 0
+        self.labels, self.controls, self.label, self.waiting, self.form, self.musts, self.searches = {}, [], None, '', 0, {}, set()
 
     def handle_starttag(self, tag, attrs):
         a = {k: v or '' for k, v in attrs}
-        if tag == 'label':  # a label with no "for" names the first box inside it
-            self.label, self.text, self.first = a.get('for', ''), [], len(self.controls)
+        kind = a.get('type', '').lower()
+        if tag == 'form':
+            self.form, self.waiting = self.form + 1, ''
+            if re.search(r'(?<![a-z])search', ' '.join(a.get(k, '') for k in ('action', 'role', 'id', 'class')), re.IGNORECASE):  # not "research"
+                self.searches.add(self.form)
+        elif tag == 'label':
+            self.label = {'for': a.get('for', ''), 'text': [], 'controls': []}
         elif tag == 'span' and 'required' in a.get('class', '') and self.label is not None:
-            self.text.append('*')
-        elif tag in ('input', 'select', 'textarea') and a.get('type', '').lower() not in ('hidden', 'submit', 'button', 'reset', 'image', 'search'):
-            self.controls.append({**a, 'tag': tag, 'inside': self.label if self.label is not None else None})
+            self.label['text'].append('*')
+        elif tag == 'input' and kind == 'hidden' and a.get('name', '').lower() == 'required':
+            # Mail-a-form scripts list the fields that must be filled in a hidden box.
+            self.musts.setdefault(self.form, set()).update(n.strip().lower() for n in a.get('value', '').split(',') if n.strip())
+        elif tag in ('input', 'select', 'textarea') and kind not in ('hidden', 'submit', 'button', 'reset', 'image', 'search'):
+            control = {**a, 'tag': tag, 'form': self.form, 'label': ''}
+            if self.label is not None:
+                self.label['controls'].append(control)
+            elif kind not in ('radio', 'checkbox'):
+                control['label'] = self.waiting  # <label>Name</label><input>: the label just before it, if any
+            self.waiting = ''
+            self.controls.append(control)
 
     def handle_data(self, data):
         if self.label is not None:
-            self.text.append(data)
+            self.label['text'].append(data)
 
     def handle_endtag(self, tag):
         if tag == 'label' and self.label is not None:
-            self.labels[self.label or str(self.first) + '+'] = ' '.join(''.join(self.text).split())
+            text = ' '.join(''.join(self.label['text']).split())
+            if self.label['for']:
+                self.labels[self.label['for']] = text
+            elif self.label['controls']:
+                for control in self.label['controls']:
+                    control['label'] = text
+            else:
+                self.waiting = text
             self.label = None
+
+
+def field_name(name):
+    """A field's name as the site knows it; some hide it in base64 to put off robots."""
+    try:
+        plain = base64.b64decode(name, validate=True).decode('ascii')
+    except (ValueError, UnicodeDecodeError):
+        return name
+    return plain if re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', plain) else name
 
 
 def html_form_fields(page):
     reader = FormReader()
     reader.feed(page)
-    fields, seen = [], set()
+    forms = {}
     for control in reader.controls:
-        label = reader.labels.get(control.get('id', '')) or (reader.labels.get(str(reader.controls.index(control)) + '+') if control['inside'] == '' else '') \
-            or control.get('aria-label') or control.get('placeholder') or control.get('name', '')
+        if control.get('type', '').lower() in ('radio', 'checkbox') or control['form'] in reader.searches:
+            continue
+        label = reader.labels.get(control.get('id', '')) or control['label'] or control.get('aria-label') or control.get('placeholder') or ''
+        forms.setdefault(control['form'], []).append((label, control))
+    for number, controls in list(forms.items()):
+        labels = [label for label, _ in controls if label]
+        if labels and all(re.search(r'\bsearch\b|what can we help you find', label, re.IGNORECASE) for label in labels):
+            del forms[number]  # the site's search box is not a privacy form
+    if not forms:
+        return None
+    # The privacy form is the one with the most labelled questions, not the site's search box.
+    number, controls = max(forms.items(), key=lambda item: (sum(1 for label, _ in item[1] if label), len(item[1])))
+    labelled = any(label for label, _ in controls)
+    musts, fields, seen = reader.musts.get(number, set()), [], set()
+    for label, control in controls:
+        marked = 'required' in control or control.get('aria-required') == 'true' or field_name(control.get('name', '')).lower() in musts
+        if labelled and not label and not marked:
+            continue  # a box nobody can see the question for, and nobody must fill, is a trap for robots
+        label = label or control.get('name', '')
         name = control.get('name') or label
-        if not label or name in seen or control.get('type', '').lower() in ('radio', 'checkbox'):
+        if not label or name in seen:
             continue
         seen.add(name)
-        required = 'required' in control or control.get('aria-required') == 'true' or '*' in label or '(required)' in label.lower()
+        required = marked or '*' in label or '(required)' in label.lower()
         fields.append({'label': label.replace('*', '').replace('(Required)', '').strip()[:120], 'type': 'File' if control.get('type', '').lower() == 'file' else 'Text', 'required': 'yes' if required else 'no'})
     return {'made_with': 'a plain web form', 'fields': fields, 'email_check': False, 'phone_check': False, 'id_check': False} if fields else None
 

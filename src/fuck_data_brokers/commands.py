@@ -82,6 +82,9 @@ def do_setup(state):
         except errors.Oops as problem:
             print('\n' + str(problem) + ' Try again; press Enter to keep an answer.\n')
     print('Saved. No street address, no birthday, no ID. They get the minimum.' + '\nLetters will list both email addresses so brokers can find either one.' * ('email2' in state['profile']))
+    rewritten = tracker.redraft(state)
+    if rewritten:
+        print(str(len(rewritten)) + ' letter' + 's' * (len(rewritten) != 1) + ' not sent yet now carry these details.')
     if old['place'] == 'california':
         print('\n' + person.DROP_TIP)
 
@@ -96,7 +99,7 @@ def do_import(state):
 
 BROKER_REGIONS = {
     'Africa': {'south_africa'},
-    'Asia': {'japan', 'israel'},
+    'Asia': {'india', 'israel', 'japan'},
     'Europe': {'eu', 'uk', 'switzerland'},
     'North America': {'california', 'us_other', 'quebec', 'canada_other', 'mexico'},
     'Oceania': {'australia'},

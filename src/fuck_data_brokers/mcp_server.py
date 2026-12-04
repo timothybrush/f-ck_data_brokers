@@ -41,6 +41,11 @@ TOOLS = [
 
 
 def call_tool(name, args):
+    with storage.one_at_a_time():  # a scheduled "auto" and an AI at work never save over each other
+        return run_tool(name, args)
+
+
+def run_tool(name, args):
     state = storage.load()
     simple = {
         'fdb_status': lambda: tracker.status(state), 'fdb_import_brokers': lambda: {**roster.load_brokers(state), 'credit': registry.REGISTRY_CREDIT},
@@ -61,6 +66,7 @@ def call_tool(name, args):
             out['forms_page'] = pages.write_forms_page(state)
     elif name == 'fdb_setup':
         out = dict(person.set_profile(state, args.get('name', ''), args.get('email', ''), args.get('city', ''), args.get('region', ''), args.get('country', ''), args.get('place', ''), args.get('email2', '')))
+        out['rewritten'] = tracker.redraft(state)  # letters not sent yet, written again with these details
         if out['place'] == 'california':
             out['tell_the_person'] = person.DROP_TIP
     elif name == 'fdb_write_letters':
@@ -117,11 +123,30 @@ def mcp_reply(message):
     return {'jsonrpc': '2.0', 'id': ident, 'result': result}
 
 
+def answer_to(message):
+    """One message in, one answer out, whatever the message is: the server outlives anything a client sends."""
+    if not isinstance(message, dict):
+        return {'jsonrpc': '2.0', 'id': None, 'error': {'code': -32600, 'message': 'That was not a request.'}}
+    try:
+        return mcp_reply(message)
+    except Exception as problem:
+        return {'jsonrpc': '2.0', 'id': message.get('id'), 'error': {'code': -32603, 'message': 'It failed: ' + str(problem)}}
+
+
+def mcp_line(line):
+    """The answer to one line of input, or None when it needs none. A list is several messages sent together:
+    each gets its answer, and the answers go back together."""
+    try:
+        message = json.loads(line)
+    except json.JSONDecodeError:
+        return {'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': 'That was not JSON.'}}
+    if isinstance(message, list) and message:
+        return [answer for answer in map(answer_to, message) if answer is not None] or None
+    return answer_to(message)
+
+
 def mcp_serve():
     for line in filter(None, map(str.strip, sys.stdin)):
-        try:
-            answer = mcp_reply(json.loads(line))
-        except json.JSONDecodeError:
-            answer = {'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': 'That was not JSON.'}}
+        answer = mcp_line(line)
         if answer is not None:
             print(json.dumps(answer), flush=True)

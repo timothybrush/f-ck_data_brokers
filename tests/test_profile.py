@@ -2,11 +2,19 @@
 
 import contextlib
 import io
+import json
+from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import commands, errors, laws, mcp_server, person, storage, templates
+from fuck_data_brokers import commands, errors, laws, mcp_server, person, storage, templates, tracker
 
 from .support import FdbCase
+
+
+def mcp_call(tool, **args):
+    """One tool call the way an AI makes it: the state is read from and saved to disk, as in real use."""
+    result = mcp_server.mcp_reply({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': tool, 'arguments': args}})['result']
+    return json.loads(result['content'][0]['text']), result['isError']
 
 
 class ProfileTests(FdbCase):
@@ -28,6 +36,53 @@ class ProfileTests(FdbCase):
         self.assertEqual(person.own_emails(both), ['avery@example.com', 'avery.other@example.com'])
         cleared = person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', 'CA', 'USA', 'california', '')
         self.assertNotIn('email2', cleared)
+
+    def test_new_details_reach_every_letter_that_has_not_gone_out(self):
+        # Issue #52: someone moving to a new mailbox had hundreds of letters already written with the old one.
+        self.person()
+        first = tracker.prepare(self.state, 3)
+        tracker.mark_sent(self.state, [first[0]['ref']])
+        gone = dict(self.state['requests'][first[0]['ref']])
+        storage.save(self.state)
+        result, _ = mcp_call('fdb_setup', name='Avery Exampleton', email='avery.new@example.net', email2='avery@example.com', city='Newtown', place='california')
+        self.state = storage.load()
+        self.assertEqual(sorted(result['rewritten']), sorted(r['ref'] for r in first[1:]))
+        for ref in result['rewritten']:
+            request = self.state['requests'][ref]
+            self.assertIn('Email address: avery.new@example.net', request['body'])
+            self.assertIn('Other email address: avery@example.com', request['body'])
+            self.assertNotIn('Sampleville', request['body'])
+            self.assertIn('avery.new@example.net', Path(request['draft']).read_text(encoding='utf-8'), 'the .eml draft too')
+        self.assertEqual(self.state['requests'][first[0]['ref']]['body'], gone['body'], 'a letter that went out is history')
+        again, _ = mcp_call('fdb_setup', name='Avery Exampleton', email='avery.new@example.net', email2='avery@example.com', city='Newtown', place='california')
+        self.assertEqual(again['rewritten'], [], 'the same details change nothing')
+
+    def test_the_form_waiting_after_a_bounce_takes_new_details_but_a_form_after_a_sent_letter_keeps_its_history(self):
+        self.person()
+        bounced, answered = tracker.prepare(self.state, 2)
+        bounced.update(state='form', via='form', body=templates.form_text(self.state['profile'], bounced['law'], bounced['ref']))
+        tracker.mark_sent(self.state, [answered['ref']])
+        answered.update(state='form', via='form', body=templates.form_text(self.state['profile'], answered['law'], answered['ref']))
+        kept = answered['body']
+        storage.save(self.state)
+        result, _ = mcp_call('fdb_setup', name='Avery Q. Exampleton', email='avery@example.com', place='california')
+        self.assertEqual(result['rewritten'], [bounced['ref']])
+        self.state = storage.load()
+        self.assertIn('Avery Q. Exampleton', self.state['requests'][bounced['ref']]['body'], 'a form text carries the name')
+        self.assertEqual(self.state['requests'][answered['ref']]['body'], kept)
+
+    def test_moving_rewrites_waiting_letters_under_the_new_law_and_drops_brokers_that_hold_no_one_there(self):
+        self.person()
+        made = tracker.prepare(self.state, 2)
+        local = made[1]['broker']
+        self.state['brokers'][local]['only'] = ['california']
+        storage.save(self.state)
+        mcp_call('fdb_setup', name='Avery Exampleton', email='avery@example.com', place='uk')
+        self.state = storage.load()
+        request = self.state['requests'][made[0]['ref']]
+        self.assertEqual(request['law'], person.law_of(self.state))
+        self.assertIn(laws.LAW_TEXT[request['law']], request['body'])
+        self.assertNotIn(made[1]['ref'], self.state['requests'], 'a draft to a California-only broker is dropped once you live elsewhere')
 
     def test_legal_names_can_be_written_without_spaces(self):
         for name in ('Avery', '示例'):

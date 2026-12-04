@@ -58,6 +58,19 @@ PLAIN_FORM = '''<form action="/x" method="post"><input type="hidden" name="token
 <label for="p">Proof of authorization (agents) *</label><input id="p" type="file" name="proof">
 <input type="submit" value="Send"></form>'''
 
+# A label that sits before its box, field names hidden in base64, a hidden list of required fields,
+# decoy boxes for robots, and the site's own search form above it all.
+FORMMAIL_FORM = '''<nav><label class="toggle"><a href="/lists">Mailing Lists</a></label></nav><form action="search.php"><input type="text" name="search"></form>
+<form method="post" action="backend/send.php">
+<div><input class="form_field_main" type="text" name="ERA"><input class="form_field_main" type="text" name="FIP"></div>
+<label>First Name: <req>*</req></label><input type="text" name="Rmlyc3ROYW1l">
+<label>Birth Year: <req>*</req></label><input type="text" name="QmlydGhZZWFy">
+<label>Address: <req>*</req></label><input type="text" name="QWRkcmVzczE=">
+<label>Zip Code: </label><input type="text" name="Wmlw">
+<label>Email Address:</label><input type="text" name="RW1haWw=">
+<label>Phone Number:</label><input type="text" name="UGhvbmVOdW1iZXI=">
+<input type="hidden" name="required" value="FirstName,Address1,Zip,Email"></form>'''
+
 
 class FormCheckTests(FdbCase):
     def form_broker(self):
@@ -92,10 +105,23 @@ class FormCheckTests(FdbCase):
         self.assertEqual(fields, {'Full name': 'yes', 'Email': 'yes', 'Birthdate': 'yes', 'Phone': 'no', 'Proof of authorization (agents)': 'sometimes'})
         self.assertEqual((found['needs'], found['may_need'], found['optional']), (['date of birth'], ['file upload'], ['phone number']))
 
+    def test_a_label_before_its_box_and_a_hidden_list_of_required_fields_are_read(self):
+        found = formcheck.check_form('https://broker1.example.com/privacy', self.form_broker(), read=lambda url, broker: FORMMAIL_FORM)
+        fields = {f['label']: f['required'] for f in found['fields']}
+        self.assertEqual(fields, {'First Name:': 'yes', 'Birth Year:': 'yes', 'Address:': 'yes', 'Zip Code:': 'yes', 'Email Address:': 'yes', 'Phone Number:': 'no'})
+        self.assertEqual((found['needs'], found['optional']), (['date of birth', 'postal code', 'street address'], ['phone number']))
+        # A box with no label that must be filled is a question, not a trap; a research company's form is not a site search.
+        for page in ('<form method="post"><label for="e">Email *</label><input id="e" name="email" required><p>Date of birth</p><input name="dob" required></form>',
+                     '<form action="/research/opt-out" method="post"><label for="e">Email *</label><input id="e" name="email" required>'
+                     '<label for="d">Date of birth *</label><input id="d" name="dob" required></form>'):
+            self.assertEqual(formcheck.check_form('https://broker1.example.com/privacy', self.form_broker(), read=lambda url, broker: page)['needs'], ['date of birth'], page)
+
     def test_a_page_built_by_scripts_is_called_unknown_not_guessed(self):
         found = formcheck.check_form('https://broker1.example.com/privacy', self.form_broker(), read=lambda url, broker: '<div id="root"></div><script src="app.js"></script>')
         self.assertEqual((found['made_with'], found['fields']), ('unknown', []))
         self.assertIn('Open it and look', found['meaning'])
+        for search in ('<form action="/search"><input name="q" aria-label="Search"></form>', '<form><label for="s">What can we help you find?</label><input id="s" name="s"><select name="where"></select></form>'):
+            self.assertEqual(formcheck.check_form('https://broker1.example.com/privacy', self.form_broker(), read=lambda url, broker: search)['made_with'], 'unknown', search)
 
     def test_only_their_own_site_or_a_form_service_is_ever_read(self):
         broker = self.form_broker()

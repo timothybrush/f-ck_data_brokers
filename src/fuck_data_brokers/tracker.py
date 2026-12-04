@@ -20,13 +20,47 @@ def prepare(state, limit=20, match='', forms=False, everything=False):
         if key in asked or key in skipped or want not in broker['name'].lower() or key.startswith('app-') and not want or profile['place'] not in broker.get('only', laws.PLACES) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
             continue
         ref = records.new_ref()
-        subject, body = (laws.LAW_NAME[law] + ' [' + ref + ']', templates.form_text(profile, law, ref)) if forms else templates.first_letter(profile, broker, law, ref, everything if key.startswith('app-') else None)
+        subject, body = write_letter(profile, broker, key, law, ref, forms, everything)
         request = {'ref': ref, 'broker': key, 'law': law, 'state': 'draft', 'subject': subject, 'body': body, 'sent_at': 0, 'due_at': 0, 'answers': []}
         request.update({'via': 'form'} if forms else {'draft': outbound.write_draft(profile, broker['email'], subject, body, ref, 'request')})
         records.log(request, 'Form sheet written.' if forms else 'Letter written.')
         state['requests'][ref] = request
         made.append(request)
     return made
+
+
+def write_letter(profile, broker, key, law, ref, forms, everything=False):
+    """A first letter, or the text for the broker's own form. A platform letter asks for everything only when told to."""
+    if forms:
+        return laws.LAW_NAME[law] + ' [' + ref + ']', templates.form_text(profile, law, ref)
+    return templates.first_letter(profile, broker, law, ref, everything if key.startswith('app-') else None)
+
+
+def not_gone_out(request):
+    """True for a request whose letter or form text no broker has seen yet, so it can still be written again:
+    a first letter or form sheet not sent, or the form waiting after a first letter bounced."""
+    return not request['sent_at'] and request['state'] in ('draft', 'form')
+
+
+def redraft(state):
+    """Your details changed (issue #52): every letter and form text that has not gone out is written again from them,
+    so no broker is sent an old name, address or law. One for a broker that holds no one from where you live now is dropped."""
+    profile, law, done = person.need_profile(state), person.law_of(state), []
+    for ref, request in list(state.get('requests', {}).items()):
+        broker, forms = state.get('brokers', {}).get(request['broker']), records.form_waiting(request)
+        if not broker or not not_gone_out(request):
+            continue
+        if profile['place'] not in broker.get('only', laws.PLACES):
+            if not request['sent_at']:  # never reached them: thrown away, as forget() does. One that went out keeps its record.
+                del state['requests'][ref]
+            continue
+        subject, body = write_letter(profile, broker, request['broker'], law, ref, forms, templates.APP_ALL in request['body'])
+        if (subject, body, law) == (request['subject'], request['body'], request['law']):
+            continue
+        request.update(law=law, subject=subject, body=body, **({} if forms else {'draft': outbound.write_draft(profile, broker['email'], subject, body, ref, 'request')}))
+        records.log(request, 'Written again with your new details.')
+        done.append(ref)
+    return done
 
 
 def prepare_forms(state, limit=10, match=''):

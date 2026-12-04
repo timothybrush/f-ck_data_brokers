@@ -4881,6 +4881,17 @@
    "source": "reported, with evidence",
    "website": "https://www.acxiom.de"
   },
+  "more-address-scoop": {
+   "email": "support@addressscoop.com",
+   "name": "Address Scoop",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://www.addressscoop.com/opt-out/",
+   "source": "reported, with evidence",
+   "website": "https://www.addressscoop.com"
+  },
   "more-addressvitt-s-r-l": {
    "email": "dpo@addressvitt.com",
    "name": "Addressvitt S.r.l.",
@@ -4920,6 +4931,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://affilyads.com"
+  },
+  "more-alumni-us": {
+   "email": "",
+   "name": "Alumni US",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://alumnius.net/opt-out",
+   "source": "reported, with evidence",
+   "website": "https://alumnius.net"
   },
   "more-arnold-demmerer-partner": {
    "email": "buchholtz@arnold-demmerer.de",
@@ -5163,6 +5185,17 @@
    "source": "reported, with evidence",
    "website": "https://www.cotality.com/au"
   },
+  "more-courtrec-com": {
+   "email": "support@courtrec.com",
+   "name": "CourtRec.com",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.courtrec.com"
+  },
   "more-creditsafe-uk-trace": {
    "email": "help@creditsafeuk.com",
    "name": "Creditsafe (UK Trace)",
@@ -5172,6 +5205,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.creditsafe.com/gb/en.html"
+  },
+  "more-criminalregistry-org": {
+   "email": "",
+   "name": "CriminalRegistry.org",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://criminalregistry.org/remove.php",
+   "source": "reported, with evidence",
+   "website": "https://criminalregistry.org"
   },
   "more-data-bubble-consultancy": {
    "email": "info@databubble.co.uk",
@@ -5420,6 +5464,17 @@
    "source": "reported, with evidence",
    "website": "https://www.experian.co.uk"
   },
+  "more-findmugshots": {
+   "email": "",
+   "name": "FindMugshots",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://www.findmugshots.com/optout",
+   "source": "reported, with evidence",
+   "website": "https://www.findmugshots.com"
+  },
   "more-first-locate-uk-tracegenie": {
    "email": "",
    "name": "First Locate UK Limited (Tracegenie)",
@@ -5529,6 +5584,27 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://ja.is"
+  },
+  "more-judyrecords": {
+   "email": "removal@judyrecords.com",
+   "name": "judyrecords",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.judyrecords.com"
+  },
+  "more-justdial": {
+   "email": "privacy@justdial.com",
+   "name": "Justdial",
+   "only": [
+    "india"
+   ],
+   "rights_url": "https://www.justdial.com/privacy-policy",
+   "source": "reported, with evidence",
+   "website": "https://www.justdial.com"
   },
   "more-k-nzlerbachmann-directmarketing-ag": {
    "email": "datenschutz@kbdirect.ch",
@@ -5670,6 +5746,17 @@
    "source": "reported, with evidence",
    "website": "https://myoffers.co.uk"
   },
+  "more-national-cellular-directory": {
+   "email": "privacy@nationalcellulardirectory.com",
+   "name": "National Cellular Directory",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://www.nationalcellulardirectory.com/optout/",
+   "source": "reported, with evidence",
+   "website": "https://www.nationalcellulardirectory.com"
+  },
   "more-north-american-direct-marketing": {
    "email": "jacqueline.collymore@nadminc.com",
    "name": "North American Direct Marketing Inc.",
@@ -5690,6 +5777,17 @@
    "rights_url": "https://omnisdata.co.uk/remove-my-details/",
    "source": "reported, with evidence",
    "website": "https://omnisdata.co.uk"
+  },
+  "more-openpeoplesearch": {
+   "email": "",
+   "name": "OpenPeopleSearch",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://openpeoplesearch.com/Consumer",
+   "source": "reported, with evidence",
+   "website": "https://openpeoplesearch.com"
   },
   "more-optimal-kommunikation": {
    "email": "drift@optimalkommunikation.se",
@@ -5751,6 +5849,50 @@
    "source": "reported, with evidence",
    "website": "https://markedsdata.no"
   },
+  "more-propertyrec": {
+   "email": "support@propertyrec.com",
+   "name": "PropertyRec",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.propertyrec.com"
+  },
+  "more-propertyrecord": {
+   "email": "support@propertyrecord.com",
+   "name": "PropertyRecord",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.propertyrecord.com"
+  },
+  "more-propertyrecs": {
+   "email": "support@propertyrecs.com",
+   "name": "PropertyRecs",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.propertyrecs.com"
+  },
+  "more-publicrecords-info": {
+   "email": "support@publicrecords.info",
+   "name": "PublicRecords.info",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.publicrecords.info"
+  },
   "more-quadress": {
    "email": "datenschutz@quadress.de",
    "name": "QUADRESS GmbH",
@@ -5781,6 +5923,28 @@
    "source": "reported, with evidence",
    "website": "https://rbinformationservices.de"
   },
+  "more-recentlybooked-com": {
+   "email": "info@recentlybooked.com",
+   "name": "RecentlyBooked.com",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://recentlybooked.com/mugshot-removal-policy",
+   "source": "reported, with evidence",
+   "website": "https://recentlybooked.com"
+  },
+  "more-reveal-phone-owner": {
+   "email": "",
+   "name": "Reveal Phone Owner",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://www.revealphoneowner.com/data-removal/",
+   "source": "reported, with evidence",
+   "website": "https://www.revealphoneowner.com"
+  },
   "more-reverse-australia": {
    "email": "residential@reverseaustralia.com",
    "name": "Reverse Australia",
@@ -5790,6 +5954,17 @@
    "rights_url": "https://www.reverseaustralia.com/contact.php",
    "source": "reported, with evidence",
    "website": "https://www.reverseaustralia.com"
+  },
+  "more-reverse-canada": {
+   "email": "residential@reversecanada.com",
+   "name": "Reverse Canada",
+   "only": [
+    "canada_other",
+    "quebec"
+   ],
+   "rights_url": "https://www.reversecanada.com/contact.php",
+   "source": "reported, with evidence",
+   "website": "https://www.reversecanada.com"
   },
   "more-sagacity-solutions-my-data-choices": {
    "email": "",
@@ -5918,6 +6093,16 @@
    "rights_url": "https://submit-irm.trustarc.com/services/validation/short/d9f1fb99/?brandId=9cbf55ca-6676-48dc-8e9f-ff1f056f80a5",
    "source": "reported, with evidence",
    "website": "https://www.thetradedesk.com"
+  },
+  "more-truecaller-india": {
+   "email": "rgo.india@truecaller.com",
+   "name": "Truecaller India",
+   "only": [
+    "india"
+   ],
+   "rights_url": "https://www.truecaller.com/unlisting",
+   "source": "reported, with evidence",
+   "website": "https://www.truecaller.com"
   },
   "more-twentyci-data": {
    "email": "dataprotection@twentyci.co.uk",

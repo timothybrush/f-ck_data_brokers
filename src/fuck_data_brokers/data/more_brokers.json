@@ -1125,6 +1125,197 @@
     "eu"
    ],
    "checked": "2026-12-02"
+  },
+  {
+   "name": "Justdial",
+   "email": "privacy@justdial.com",
+   "website": "https://www.justdial.com",
+   "rights_url": "https://www.justdial.com/privacy-policy",
+   "evidence": "https://www.justdial.com/privacy-policy",
+   "only": [
+    "india"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "Truecaller India",
+   "email": "rgo.india@truecaller.com",
+   "website": "https://www.truecaller.com",
+   "rights_url": "https://www.truecaller.com/unlisting",
+   "evidence": "https://www.truecaller.com/privacy-policy",
+   "only": [
+    "india"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "Address Scoop",
+   "email": "support@addressscoop.com",
+   "website": "https://www.addressscoop.com",
+   "rights_url": "https://www.addressscoop.com/opt-out/",
+   "evidence": "https://www.addressscoop.com/",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "Alumni US",
+   "website": "https://alumnius.net",
+   "rights_url": "https://alumnius.net/opt-out",
+   "evidence": "https://alumnius.net/",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "CourtRec.com",
+   "email": "support@courtrec.com",
+   "website": "https://www.courtrec.com",
+   "evidence": "https://www.courtrec.com/privacy",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "CriminalRegistry.org",
+   "website": "https://criminalregistry.org",
+   "rights_url": "https://criminalregistry.org/remove.php",
+   "evidence": "https://criminalregistry.org/",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "FindMugshots",
+   "website": "https://www.findmugshots.com",
+   "rights_url": "https://www.findmugshots.com/optout",
+   "evidence": "https://www.findmugshots.com/",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "judyrecords",
+   "email": "removal@judyrecords.com",
+   "website": "https://www.judyrecords.com",
+   "evidence": "https://www.judyrecords.com/info",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "National Cellular Directory",
+   "email": "privacy@nationalcellulardirectory.com",
+   "website": "https://www.nationalcellulardirectory.com",
+   "rights_url": "https://www.nationalcellulardirectory.com/optout/",
+   "evidence": "https://www.nationalcellulardirectory.com/",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "OpenPeopleSearch",
+   "website": "https://openpeoplesearch.com",
+   "rights_url": "https://openpeoplesearch.com/Consumer",
+   "evidence": "https://openpeoplesearch.com/privacy",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "PropertyRec",
+   "email": "support@propertyrec.com",
+   "website": "https://www.propertyrec.com",
+   "evidence": "https://www.propertyrec.com/",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "PropertyRecord",
+   "email": "support@propertyrecord.com",
+   "website": "https://www.propertyrecord.com",
+   "evidence": "https://www.propertyrecord.com/",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "PropertyRecs",
+   "email": "support@propertyrecs.com",
+   "website": "https://www.propertyrecs.com",
+   "evidence": "https://www.propertyrecs.com/",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "PublicRecords.info",
+   "email": "support@publicrecords.info",
+   "website": "https://www.publicrecords.info",
+   "evidence": "https://www.publicrecords.info/",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "RecentlyBooked.com",
+   "email": "info@recentlybooked.com",
+   "website": "https://recentlybooked.com",
+   "rights_url": "https://recentlybooked.com/mugshot-removal-policy",
+   "evidence": "https://recentlybooked.com/mugshot-removal-policy",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "Reveal Phone Owner",
+   "website": "https://www.revealphoneowner.com",
+   "rights_url": "https://www.revealphoneowner.com/data-removal/",
+   "evidence": "https://www.revealphoneowner.com/",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-04"
+  },
+  {
+   "name": "Reverse Canada",
+   "email": "residential@reversecanada.com",
+   "website": "https://www.reversecanada.com",
+   "rights_url": "https://www.reversecanada.com/contact.php",
+   "evidence": "https://www.reversecanada.com/about.php",
+   "only": [
+    "quebec",
+    "canada_other"
+   ],
+   "checked": "2026-12-04"
   }
  ],
  "looked_at": {
@@ -1430,7 +1621,163 @@
   "Adform A/S": "Checked 2026-12-02. Its pages turned the reader away, so nothing could be confirmed.",
   "Schibsted ASA": "Checked 2026-12-02. Its pages turned the reader away, so nothing could be confirmed.",
   "Nationale Telefoongids": "Read 2026-12-02. A reverse phone lookup that shows a person's name and address; it publishes no email address and nothing read says where its listings come from.",
-  "Schober Information Group Deutschland GmbH": "Read 2026-12-02. Now Capaneo, which is on the list."
+  "Schober Information Group Deutschland GmbH": "Read 2026-12-02. Now Capaneo, which is on the list.",
+  "ExportersIndia (Weblink)": "Read 2026-12-04. A business-to-business marketplace: its privacy policy passes a person's own enquiry to the business they contacted or to matched sellers; nothing read says it sells, rents or hands clients data about people who never used it.",
+  "Magicbricks": "Read 2026-12-04. A property listing site: its privacy policy says it gives no personally identifiable information to third party websites, advertisers or ad-servers without the person's consent; nothing read says it sells, rents or hands clients data about people.",
+  "TradeIndia": "Read 2026-12-04. A business-to-business marketplace: its privacy policy says \"We will not sell, share, or rent your personal information to any third party\".",
+  "118 000 (118000.fr)": "Read 2026-12-04. Phone directory with no sale statement.",
+  "1881.no": "Read 2026-12-04. Phone directory; its privacy page has no sale statement.",
+  "411 Reverse Lookup Canada": "Read 2026-12-04. Directory listings with no sale or lookup statement on its pages.",
+  "411.ca": "Read 2026-12-04. Directory whose privacy policy says it does not sell personal information.",
+  "411Locate": "Read 2026-12-04. Home page returned no readable text.",
+  "ABN Lookup": "Read 2026-12-04. Government business register.",
+  "Absolute People Search": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "AircraftOne": "Read 2026-12-04. Aircraft registry data, not people search.",
+  "Alberta Sunshine List (albertasunshinelist.ca)": "Read 2026-12-04. Republishes government salary disclosure lists.",
+  "AmericaPhonebook": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "Ancestry": "Read 2026-12-04. Genealogy site whose privacy statement says it does not sell personal information.",
+  "Archives": "Read 2026-12-04. Genealogy site owned by Ancestry; no sale statement.",
+  "Archives.com (Ancestry)": "Read 2026-12-04. Genealogy site owned by Ancestry; no sale statement.",
+  "ArrestWarrant.org": "Read 2026-12-04. It shares its customer-support address with VerifyPublicRecords.com, whose opt-out page takes requests only by fax or post with a copy of a driver's licence.",
+  "Background Hawk (TruthFinder)": "Read 2026-12-04. Site answered 520, nothing readable.",
+  "Biluppgifter.se": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "BlockShopper": "Read 2026-12-04. Real estate records site with no sale or lookup statement found.",
+  "Brady List": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "California Arrests": "Read 2026-12-04. Page has no sentence saying it sells or lets anyone look up people.",
+  "California Criminal Records Search": "Read 2026-12-04. Page has no sentence saying it sells or lets anyone look up people.",
+  "CallerCenter.com": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "CampaignMoney.com": "Read 2026-12-04. Political donation records from government filings.",
+  "Canada Company Registry (canadacompanyregistry.ca)": "Read 2026-12-04. Site answered 530, nothing readable.",
+  "Canada Sunshine List (canadasunshinelist.ca)": "Read 2026-12-04. Republishes government public-sector salary lists.",
+  "Canadian Who's Who": "Read 2026-12-04. Reference publisher; no sale statement.",
+  "CharityData.ca director search": "Read 2026-12-04. Pages returned no readable text.",
+  "CocoFinder": "Read 2026-12-04. Site was temporarily unavailable.",
+  "Companies House officer search": "Read 2026-12-04. Government company register.",
+  "Companies of Canada (companiesofcanada.com)": "Read 2026-12-04. Business register data.",
+  "ConfidentialPhoneLookup": "Read 2026-12-04. A people-search site, but the pages read show no privacy address or removal page of its own.",
+  "CourtListener": "Read 2026-12-04. Court opinion archive, not people search.",
+  "Criminal.com (TruthFinder)": "Read 2026-12-04. It sends searches on to TruthFinder, which is on the registry list.",
+  "Das Telefonbuch": "Read 2026-12-04. Phone directory.",
+  "Das Örtliche": "Read 2026-12-04. Phone directory.",
+  "Delvepoint": "Read 2026-12-04. Skip tracing tool; page has no sentence saying it sells or hands clients data about people.",
+  "dewarrants.org (InfoTracer form)": "Read 2026-12-04. Informational page with no sale or lookup statement.",
+  "Echovita": "Read 2026-12-04. Obituary site.",
+  "EmailSherlock": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "Eniro.se (personer)": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "FaceCheck": "Read 2026-12-04. Its own FAQ says it does not collect, display or sell names, addresses or phone numbers and is an image search engine, not a personal data search engine.",
+  "FamilySearch": "Read 2026-12-04. The pages load only as script with no readable text.",
+  "FastPeopleSearch.io": "Read 2026-12-04. The site answered with a 522 error.",
+  "Federal Corporation Directors (federalcorporation.ca)": "Read 2026-12-04. It presents Canadian federal corporation registry records, which is a company register.",
+  "FindPeopleFast.net": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "FindPeopleSearch": "Read 2026-12-04. The pages load with no readable text.",
+  "First American": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "Florida Voter Directory": "Read 2026-12-04. A Florida people directory; its opt-out page turned the reader away and no privacy address was found.",
+  "FreeBackgroundCheck.org": "Read 2026-12-04. A background-check site; no sentence on the pages read says it lets anyone look people up.",
+  "FreeBackgroundChecks.com": "Read 2026-12-04. The domain did not resolve when read.",
+  "GEDmatch": "Read 2026-12-04. It is a DNA genealogy matching service and its privacy page says nothing about selling data.",
+  "Geni": "Read 2026-12-04. It is a family tree site whose privacy page does not say it sells data.",
+  "GetContact": "Read 2026-12-04. Its own privacy page says it does not sell personal information.",
+  "govwarrantsearch.org (InfoTracer form)": "Read 2026-12-04. A people-search site, but the pages read show no privacy address or removal page of its own.",
+  "Gule Sider (gulesider.no, personer)": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "HEROLD Telefonbuch (herold.at)": "Read 2026-12-04. It presents itself as a business directory and its privacy page does not say it sells data.",
+  "Hiya": "Read 2026-12-04. It is a caller identification service whose privacy policy does not say it sells data.",
+  "IDCrawl": "Read 2026-12-04. The pages answered 202 with no readable text.",
+  "Infobel Canada": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "InfoTracer network": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "InmatesSearcher": "Read 2026-12-04. The pages load with no readable text.",
+  "InMemoriam": "Read 2026-12-04. It is a memorial and obituary site run by IciMedias.",
+  "InstantCheckSpy (TruthFinder)": "Read 2026-12-04. A people-search site, but the pages read show no privacy address or removal page of its own.",
+  "Interment.net": "Read 2026-12-04. It is a cemetery records site.",
+  "IRBsearch": "Read 2026-12-04. Its own page calls EnformionGO \"our\" platform; Enformion is on the registry list.",
+  "ISC Saskatchewan Land Registry": "Read 2026-12-04. It runs government land and property registries.",
+  "Krak (krak.dk, personer)": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "LA County Arrest Records": "Read 2026-12-04. Its pages offer an arrest-records search form; no sentence read says it holds or hands out records itself.",
+  "Legacy.com": "Read 2026-12-04. It is an obituary site.",
+  "Libra Memoria": "Read 2026-12-04. It is an obituary notices site.",
+  "LocateFamily.com": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "Lépine Cloutier": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "Magnus Poirier": "Read 2026-12-04. It is a funeral services company.",
+  "Merinfo.se": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "Mount Pleasant Group": "Read 2026-12-04. It runs cemeteries and funeral services.",
+  "Mugshots.com": "Read 2026-12-04. The domain did not resolve when read.",
+  "MyHeritage": "Read 2026-12-04. It is a genealogy service whose privacy policy does not say it sells data.",
+  "Mysask411 (DirectWest Saskatchewan white pages)": "Read 2026-12-04. It is a phone directory and its privacy page says personal information is not sold or rented.",
+  "National Public Data": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "Nevada Arrests": "Read 2026-12-04. Its pages only show a search form that sends visitors to partners and carry no sentence saying it sells or lets anyone look up people from its own data.",
+  "NJPropertyRecords": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "NoCallerName": "Read 2026-12-04. Its own privacy page says it does not sell or rent information and never shows who owns a number.",
+  "NorthCarolinaPublicRecords.org (TruthFinder)": "Read 2026-12-04. The domain now shows a notice that it was seized and taken offline by a privacy company, so it holds nothing.",
+  "NPI Lookup (npi-lookup.org)": "Read 2026-12-04. It republishes the official healthcare provider registry and has no sentence about selling people's data.",
+  "NPI Number Lookup": "Read 2026-12-04. The server closed the connection without answering, so nothing could be read.",
+  "NPINo": "Read 2026-12-04. It republishes the official healthcare provider registry (NPPES) and has no sentence about selling people's data.",
+  "NZ Companies Office director and shareholder search": "Read 2026-12-04. It is a government company register and its page is blocked to robots.",
+  "ObitsArchive": "Read 2026-12-04. It is an obituary archive run by NewsBank, which is always out.",
+  "Ontario Sunshine List (ontariosunshinelist.ca)": "Read 2026-12-04. It republishes government public-sector salary disclosures and has no sentence about selling people's data.",
+  "Open Compensation (opencompensation.org)": "Read 2026-12-04. It republishes government public-sector salary data and its privacy page does not say it sells data.",
+  "OpenCorporates officers, Canada (opencorporates.com)": "Read 2026-12-04. It is a company register aggregator, which is always out.",
+  "Openroom": "Read 2026-12-04. It is a tenant-screening and credit-linked service, and no sentence from it says it sells or hands out people's data.",
+  "PagesBlanches (pagesjaunes.fr)": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "PagineBianche": "Read 2026-12-04. It is a phone directory, which is always out, and its page gave no readable text.",
+  "People Search Expert": "Read 2026-12-04. A people-search site, but the pages read show no privacy address or removal page of its own.",
+  "People-Search.org": "Read 2026-12-04. A people-search site, but the pages read show no privacy address or removal page of its own.",
+  "PeopleByName": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "PeopleSearch (Whitepages)": "Read 2026-12-04. Its own page says it is powered by Whitepages, which is on the registry list.",
+  "PeopleWhiz network (mashpanel.com)": "Read 2026-12-04. The pages hold only a sign-in form and navigation, with no sentence about what it does with data.",
+  "peoplewhizr.com": "Read 2026-12-04. The pages hold only a title line and no sentence about what it does with data.",
+  "Personpages": "Read 2026-12-04. Its pages describe AI-estimated lookups and say it does not sell personal information, with no sentence that meets the bar.",
+  "Persopo.com": "Read 2026-12-04. Its own page says it no longer stores or gives access to records and that the search is powered by a partner.",
+  "Phone Validator": "Read 2026-12-04. Its own page says it gives only line type and carrier and no information about the owner of a number.",
+  "PhoneNumberInfo.us": "Read 2026-12-04. Its privacy page says searches are passed to a search partner and it says it never sells searched numbers.",
+  "PhoneNumbers.org": "Read 2026-12-04. Its page is a search front end with sponsored results and no sentence of its own about selling or holding people's data; policy pages are blocked to robots.",
+  "PimEyes": "Read 2026-12-04. It is a face-photo search engine, a different business from selling addresses or records about people.",
+  "PrivateEye": "Read 2026-12-04. A people-search site, but the pages read show no privacy address or removal page of its own.",
+  "PrivateEye (Confi-Chek)": "Read 2026-12-04. A people-search site, but the pages read show no privacy address or removal page of its own.",
+  "Property.ca": "Read 2026-12-04. It is a real-estate listings site, a different business.",
+  "PropertyShark": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "PublicRecords.com (PeopleConnect)": "Read 2026-12-04. It is a directory of links to government record offices and names no operator on the pages read.",
+  "PublicRecordsCenter": "Read 2026-12-04. Its pages are a short sales funnel with no sentence of its own saying it sells or holds people's data.",
+  "PublicRecordsNow (Confi-Chek)": "Read 2026-12-04. A people-search site, but the pages read show no privacy address or removal page of its own.",
+  "PublicSalaries.com": "Read 2026-12-04. It republishes government public-sector salary lists and has no sentence about selling people's data.",
+  "Ratsit (ratsit.se)": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "RealPeopleSearch": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "RecordsPage (TruthFinder)": "Read 2026-12-04. Guide and lead page that holds no people data of its own and does not name TruthFinder.",
+  "RecordsQuarry (TruthFinder)": "Read 2026-12-04. Gateway page run by Dream Shake Media LLC that sends searches to other services; no sentence of its own about handing over data.",
+  "Reunion.com (MyLife)": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "SBA Loan Data": "Read 2026-12-04. Publishes the SBA's own public loan disclosure files, a government-sourced register.",
+  "Search Quarry": "Read 2026-12-04. Own privacy page says new searches continue on TruthFinder or BeenVerified and it no longer sells reports to new customers.",
+  "Searchbug, Inc.": "Read 2026-12-04. Every page answered with a redirect that never resolved.",
+  "SearchPeopleFree.net": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "SearchUSAPeople (InfoTracer)": "Read 2026-12-04. Its own page says it uses InfoTracer's databases and sends removals to InfoTracer; InfoTracer belongs to InfoPay, which is on the registry list.",
+  "Skopenow": "Read 2026-12-04. Sells tools to qualified organizations and its privacy policy says it mostly acts as processor for customers; no sentence about selling data about people.",
+  "SunshineList.ca": "Read 2026-12-04. Home page failed on an SSL error.",
+  "Teranet GeoWarehouse (Ontario property records)": "Read 2026-12-04. Land registry and geospatial operator, a register business.",
+  "Texas Arrest Warrants Search": "Read 2026-12-04. Pages hold only guide text and no sentence of its own saying it hands out data; no operator named.",
+  "TexasWarrantRoundup.org": "Read 2026-12-04. It shares its customer-support address with VerifyPublicRecords.com, whose opt-out page takes requests only by fax or post with a copy of a driver's licence.",
+  "The Sunshine List (thesunshinelist.ca)": "Read 2026-12-04. Ontario public-sector salary disclosure list, a government-sourced register.",
+  "ThisNumber.com": "Read 2026-12-04. Own opt-out page says it shows no names, addresses or owner details, only carrier and spam reports.",
+  "Transparent Nevada": "Read 2026-12-04. Government payroll and pension records run by a policy institute, a public-records register.",
+  "Truecaller": "Read 2026-12-04. Caller ID app whose privacy centre says it does not sell users' names or phone numbers.",
+  "TruePeopleSearch.net": "Read 2026-12-04. Pages answered 522.",
+  "uFind.name": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "UK open electoral register": "Read 2026-12-04. Government electoral register.",
+  "UnitedStatesPhonebook (USPhoneBook)": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "UnitedStatesPhonebook.com": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "Urgel Bourgie": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "USAPeopleData (Intelius)": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "USAPhonesBook": "Read 2026-12-04. A people-search site, but the pages read show no privacy address or removal page of its own.",
+  "USATrace (PeopleFinders)": "Read 2026-12-04. Server closed the connection on every request.",
+  "USRecords (InfoTracer)": "Read 2026-12-04. No operator named and no sentence of its own about handing over data; opt-out link names InfoTracer only in the input.",
+  "uswarrants.org (InfoTracer form)": "Read 2026-12-04. Pages name no operator and carry no sentence of its own about handing over data.",
+  "Valid Number": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "VerifyPublicRecords (CISNationwide)": "Read 2026-12-04. Its opt-out page takes requests only by fax or post to CISNationwide, with a copy of a driver's licence; the email it shows is customer support.",
+  "Veripages": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "VoteRef": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "VoterRecords.com": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed.",
+  "White Pages Canada": "Read 2026-12-04. Online phone directory of listings; no sentence of its own about selling or handing over data.",
+  "Whitepages (411.com)": "Read 2026-12-04. A Whitepages directory; Whitepages is on the registry list.",
+  "Whoscall": "Read 2026-12-04. Caller ID app whose privacy page says it does not sell or rent personal data.",
+  "Yellow Pages opt-out": "Read 2026-12-04. Print directory delivery opt-out site, not a data holder.",
+  "YellowPages People (Intelius data)": "Read 2026-12-04. Its pages turned the reader away, so nothing could be confirmed."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",

@@ -7,6 +7,7 @@ import html
 import imaplib
 import os
 import re
+import socket
 import ssl
 import time
 
@@ -19,6 +20,20 @@ def imap_host(profile):  # the reading server is the sending server's twin: smtp
     if not host:
         raise errors.Oops('I do not know your provider\'s mail server. Set FDB_IMAP_HOST, or paste replies with "reply".')
     return host
+
+
+MAILBOX_WAIT = 120  # seconds of silence from the mail server before the run gives up
+
+
+def reach(connect, host):
+    """The connection to your mailbox, with a limit on how long the server may stay silent. One run works at a time, so
+    a server that never answers must not hold up every run after it."""
+    before = socket.getdefaulttimeout()
+    socket.setdefaulttimeout(MAILBOX_WAIT)  # the connection made now keeps this limit for as long as it lives
+    try:
+        return connect(host, ssl_context=ssl.create_default_context())
+    finally:
+        socket.setdefaulttimeout(before)
 
 
 def imap_day(stamp):
@@ -53,7 +68,7 @@ def inbox(state, password=None, connect=imaplib.IMAP4_SSL):
         if domain and request['state'] not in CLOSED and domain not in SHARED_MAIL | {a.split('@')[-1] for a in mine}:
             domains.setdefault(domain, []).append(ref)
     try:
-        with connect(host, ssl_context=ssl.create_default_context()) as box:
+        with reach(connect, host) as box:
             box.login(os.environ.get('FDB_SMTP_USER') or profile['email'], password or os.environ.get('FDB_SMTP_PASS') or '')
             box.select('INBOX', readonly=True)
             # One search for everything since the first letter went out, and three header lines of each; the matching is

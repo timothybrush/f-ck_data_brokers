@@ -3,7 +3,7 @@ import io
 import unittest
 from unittest.mock import patch
 
-from fuck_data_brokers import commands, prompts, roster
+from fuck_data_brokers import commands, laws, prompts, roster
 
 
 class RegionTests(unittest.TestCase):
@@ -22,6 +22,10 @@ class RegionTests(unittest.TestCase):
             self.assertNotIn("2. Example", output.getvalue())
             self.assertNotIn("Example platform", output.getvalue())
             self.assertNotIn("Duplicate", output.getvalue())
+
+    def test_every_place_with_a_law_sits_in_a_region(self):
+        placed = set().union(*commands.BROKER_REGIONS.values())
+        self.assertEqual(set(laws.PLACES) - placed, {"other"}, "a new place needs a region, or its brokers land under Region unspecified")
 
     def test_back_does_not_import(self):
         with patch.object(prompts, "ask", return_value="0"), patch.object(roster, "load_brokers") as load, contextlib.redirect_stdout(io.StringIO()):

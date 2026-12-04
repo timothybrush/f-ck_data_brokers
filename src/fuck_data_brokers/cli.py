@@ -51,6 +51,15 @@ def run_cli(argv=None):
             pass
     if args.command in (None, 'mcp', 'update-list'):
         return menu.menu() if not args.command else mcp_server.mcp_serve() if args.command == 'mcp' else commands.do_update_list(args)
+    try:
+        with storage.one_at_a_time():
+            return run_command(args)
+    except errors.Oops as problem:  # another run is at work, or the state file cannot be read
+        print(problem)
+        return 1
+
+
+def run_command(args):
     state = storage.load()
     run = {
         'setup': lambda: commands.do_setup(state), 'brokers': lambda: commands.do_import(state), 'chase': lambda: commands.do_chase(state), 'status': lambda: prompts.show(tracker.status(state)), 'more': lambda: commands.do_more(state),

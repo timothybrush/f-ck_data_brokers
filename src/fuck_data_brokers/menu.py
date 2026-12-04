@@ -49,6 +49,10 @@ def menu():
         if number is None:
             print('Choose a listed number' + ''.join(', ' + key for key, shown in (('B', page > 0), ('F', page < len(pages) - 1)) if shown) + ' or 0.')
             continue
-        state = storage.load()
-        commands.attempt(lambda: MENU[number - 1][2](state), '\n')
-        storage.save(state)
+        def turn():
+            with storage.one_at_a_time():
+                state = storage.load()
+                commands.attempt(lambda: MENU[number - 1][2](state), '\n')
+                storage.save(state)
+
+        commands.attempt(turn, '\n')  # another run at work, or a state file that cannot be read, is said in plain words too
