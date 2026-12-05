@@ -149,6 +149,34 @@ class ReplyTests(FdbCase):
         ):
             self.assertEqual(replies.classify(text), 'refused', text)
 
+    def test_a_promise_is_not_a_deletion_and_an_out_of_office_note_is_not_a_refusal(self):
+        cases = {
+            # Nothing is gone yet: the request stays open and is chased like any other.
+            'Your request has been processed and your information will be removed from our systems within 30 days.': 'received',
+            'We have processed your request. If present in our database, your record will be suppressed in the next update.': 'received',
+            # It is gone, and the rest is about backups.
+            'Your request has been processed. Your data has been deleted and will be removed from our backups within 90 days.': 'done',
+            # Said plainly, in the past.
+            'We deleted your personal information from our systems on 3 December.': 'done',
+            'Your record was removed from our database and suppressed from future files.': 'done',
+            'Your information has now been removed.': 'done',
+            'Your record was not removed.': 'unclear',
+            'We will write to you once your record was removed.': 'unclear',
+            # The sender is away; that says nothing about the request.
+            'Auto-Reply: your message\nThank you for your email. We are unable to process requests sent to this mailbox during the holiday closure.': 'received',
+            'Automatic reply: Privacy request\nI am out of the office and cannot process email until Monday.': 'received',
+            'We are unable to process requests of this kind.': 'refused',
+            # Nothing held, a mailbox that takes no requests, a link with a clock on it, a law for somebody else.
+            'Your email address was not found in our system.': 'no_record',
+            'We searched our records using the details you gave and nothing matched.': 'no_record',
+            'This mailbox does not process privacy requests. Requests are accepted only through our request page or by phone.': 'use_form',
+            'To finish your request, confirm it within 24 hours using the button below, or it will be cancelled.': 'click_link',
+            'These rights apply only to residents of California. Because you live elsewhere, we will not be taking action on your request.': 'refused',
+        }
+        for text, kind in cases.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        self.assertIn('expire', replies.MEANING['click_link'])
+
     def test_a_reply_it_cannot_read_is_taught_once_and_read_from_then_on(self):
         request = self.sent_request('california')
         odd = 'Your file is now in the purge queue with our vendor.'

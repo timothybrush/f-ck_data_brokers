@@ -241,7 +241,7 @@ class BrokerListTests(FdbCase):
         self.assertEqual(len(registry.usable(data['brokers'])), 33, '30 from California, 2 only Oregon has, 1 only Texas has')
         # An address known to be dead gives way to the one another registry lists for the same company, or to none.
         twice = {'ca-1': {'name': 'Twice Listed LLC', 'email': 'gone@dead.example.com', 'website': 'https://twice.example.com'},
-                 'or-1': {'name': 'Twice Listed', 'email': 'privacy@twice.example.com', 'website': 'https://twice.example.com', 'same_as': 'ca-1'},
+                 'tx-1': {'name': 'Twice Listed', 'email': 'privacy@twice.example.com', 'website': 'https://twice.example.com', 'same_as': 'ca-1'},
                  'ca-2': {'name': 'Once Listed LLC', 'email': 'Gone@Other.example.com', 'website': 'https://once.example.com'}}
         self.assertEqual([b['email'] for b in registry.usable(twice).values()], ['gone@dead.example.com', 'Gone@Other.example.com'], 'nothing changes while no address is marked dead')
         registry.MORE_LIST = Path(self.folder.name, 'dead.json')
@@ -285,6 +285,34 @@ class BrokerListTests(FdbCase):
         self.assertIn(letters['ca-1'], moved['body'], 'the form sheet carries its reference')
         self.assertEqual([(i['ref'], i['to']) for i in records.unsent(self.state)], [(letters['ca-2'], 'privacy@ordinary.example.com')], 'nothing is left to mail to nobody')
         self.assertIn('https://portal.cookie.example.com/data-rights-request', Path(pages.write_forms_page(self.state)).read_text(encoding='utf-8'))
+
+    def test_a_company_that_takes_requests_only_on_its_own_page_is_never_mailed(self):
+        """Read on each company's own pages: three take requests through their form or by phone and name no address for
+        them, and one registry address is a named person's mailbox while the privacy policy gives the privacy team's."""
+        registry.MORE_LIST = self.more
+        fixes, bundled = registry.corrections(), json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        listed = registry.usable(bundled)
+        for key in ('ca-1026', 'ca-1248', 'ca-1439'):
+            self.assertIn(bundled[key]['email'], fixes['dead'], 'the shipped list keeps what the registry says; the fix sits beside it')
+            self.assertEqual(listed[key]['email'], '')
+            self.assertTrue(addresses.form_url(listed[key]).startswith('https://'), 'its own page is the way in')
+        self.assertEqual(listed['ca-1248']['rights_url'], fixes['found']['ca-1248']['rights_url'])
+        self.assertIn(bundled['ca-1194']['email'], fixes['dead'])
+        self.assertEqual(listed['ca-1194']['email'], fixes['found']['ca-1194']['email'])
+
+    def test_one_address_is_chosen_out_of_those_the_registries_list_for_a_company(self):
+        self.assertEqual(registry.designated([]), '')
+        self.assertEqual(registry.designated([('or', 'optout@only.example.com')]), 'optout@only.example.com')
+        three = [('ca', 'legal@three.example.com'), ('or', 'optout@three.example.com'), ('tx', 'privacy@three.example.com')]
+        self.assertEqual(registry.designated(three), 'optout@three.example.com', 'the address a registry asks for as the opt-out address')
+        self.assertEqual(registry.designated([('ca', 'privacy@four.example.com'), ('or', 'accounting@four.example.com')]), 'privacy@four.example.com', 'another department is not the opt-out desk')
+        self.assertEqual(registry.designated([('ca', 'legal@five.example.com'), ('tx', 'privacy@five.example.com')]), 'legal@five.example.com')
+        # An address marked dead is never a candidate, whichever registry lists it.
+        twice = {'ca-1': {'name': 'Twice Listed LLC', 'email': 'gone@dead.example.com', 'website': ''},
+                 'or-data-00001': {'name': 'Twice Listed LLC', 'email': 'optout@twice.example.com', 'website': '', 'same_as': 'ca-1'}}
+        registry.MORE_LIST = Path(self.folder.name, 'dead.json')
+        registry.MORE_LIST.write_text(json.dumps({'dead': {'gone@dead.example.com': 'no mail records'}}), encoding='utf-8')
+        self.assertEqual(registry.usable(twice)['ca-1']['email'], 'optout@twice.example.com')
 
     def test_an_address_found_on_the_company_s_pages_fills_a_gap_and_a_typo_does_not_split_a_company(self):
         fixes = {'dead': {'privacy@brandnew.example.com': 'answers that it is not read for privacy requests',

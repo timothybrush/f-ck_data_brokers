@@ -165,6 +165,19 @@ def corrections():
     return json.loads(MORE_LIST.read_text(encoding='utf-8')) if MORE_LIST.exists() else {}
 
 
+def designated(listed):
+    """The one address a company is written to, out of every working address the registries list for it.
+    `listed` holds (registry, address) pairs, the company's own entry first: 'ca' is California's "primary contact
+    email address", 'or' is Oregon's "opt out email", 'tx' is Texas's "data broker email address". Dead addresses
+    are already left out, and the list is empty when none is left.
+    Oregon's is the only one a registry asks for as the place to send an opt-out, so it wins, unless the company
+    wrote another department's mailbox there (accounts, billing, sales, tax). Otherwise the first one listed."""
+    for registry, address in listed:
+        if registry == 'or' and not re.search(r'account|billing|sales|tax', address.split('@')[0].lower()):
+            return address
+    return listed[0][1] if listed else ''
+
+
 def usable(brokers):
     """One entry per company. An address in "dead" (more_brokers.json) cannot receive mail, or answers that it is not read
     for privacy requests: the company keeps the address another registry lists for it, or none, and then its form is the way in.
@@ -172,9 +185,10 @@ def usable(brokers):
     A "found" with a page and no address is a company that takes requests only there: its form is the way in.
     A registrant in "left_out" is not written to: it has closed, or its own pages show a business that does not trade people's data."""
     fixes = corrections()
+    # An entry that lists no address keeps none: its registry names a page, and that page is the way in.
     dead, found = {a.lower() for a in fixes.get('dead', {})}, fixes.get('found', {})
-    alive = lambda key: next((b['email'] for b in brokers.values() if b.get('same_as') == key and b.get('email', '').lower() not in dead), '')
-    out = {key: {k: alive(key) if k == 'email' and str(v).lower() in dead else v for k, v in broker.items() if k != 'same_as'} for key, broker in brokers.items() if not broker.get('same_as') and key not in fixes.get('left_out', {})}
+    listed = lambda key: [(k.split('-')[0], b['email']) for k, b in [(key, brokers[key])] + [(k, b) for k, b in brokers.items() if b.get('same_as') == key] if b.get('email') and b['email'].lower() not in dead]
+    out = {key: {k: designated(listed(key)) if k == 'email' and v else v for k, v in broker.items() if k != 'same_as'} for key, broker in brokers.items() if not broker.get('same_as') and key not in fixes.get('left_out', {})}
     for key, fix in found.items():
         email, page = addresses.clean_email(fix.get('email')), addresses.web_address(fix.get('rights_url'))
         if key in out and not out[key].get('email') and (email or page) and email not in dead:
