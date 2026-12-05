@@ -17,7 +17,7 @@ def prepare(state, limit=20, match='', forms=False, everything=False):
     for key, broker in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()):
         if len(made) >= limit:
             break
-        if key in asked or key in skipped or want not in broker['name'].lower() or key.startswith('app-') and not want or profile['place'] not in broker.get('only', laws.PLACES) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
+        if key in asked or key in skipped or broker.get('same_as') or want not in broker['name'].lower() or key.startswith('app-') and not want or profile['place'] not in broker.get('only', laws.PLACES) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
             continue
         ref = records.new_ref()
         subject, body = write_letter(profile, broker, key, law, ref, forms, everything)

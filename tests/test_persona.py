@@ -2,6 +2,7 @@
 open a page and scroll."""
 
 import contextlib
+import http.client
 import io
 import json
 import os
@@ -96,6 +97,32 @@ class PersonaTests(FdbCase):
         self.assertFalse(persona.allowed('https://slow.example.com/', rules, fetch))
         self.assertFalse(persona.allowed('https://gone.example.com/', rules, fetch))
         self.assertEqual(len(asked), 5, 'each site is asked once a session')
+
+    def test_robots_bom_and_http_client_errors_still_fail_closed(self):
+        # A UTF-8 BOM on line 1 must not hide the User-agent directive from RobotFileParser.
+        rules = {}
+        bom_robots = lambda site: (200, '\ufeffUser-agent: *\nDisallow: /private/\n')
+        self.assertTrue(persona.allowed('https://bom.example.com/public/', rules, bom_robots))
+        self.assertFalse(persona.allowed('https://bom.example.com/private/x', rules, bom_robots))
+
+        # fetch_robots itself strips a leading UTF-8 BOM when decoding the HTTP body.
+        class BomResponse(io.BytesIO):
+            status = 200
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        with mock.patch.object(persona.urllib.request, 'urlopen', return_value=BomResponse(b'\xef\xbb\xbfUser-agent: *\nDisallow: /\n')):
+            status, text = persona.fetch_robots('https://bom-wire.example.com')
+        self.assertEqual(status, 200)
+        self.assertTrue(text.startswith('User-agent: *'))
+
+        # Broken HTTP responses raise http.client.HTTPException (not OSError/ValueError) and must leave the page alone.
+        for error in (http.client.IncompleteRead(b'part'), http.client.BadStatusLine('garbage')):
+            def broken(site, err=error):
+                raise err
+            self.assertFalse(persona.allowed('https://broken-http.example.com/', {}, broken))
 
     def test_a_session_keeps_to_its_minutes_and_reads_only_the_persona_pages(self):
         who = dict(persona.check(GOOD), key='lawn-bowls-fanatic')

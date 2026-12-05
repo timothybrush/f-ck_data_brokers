@@ -4,6 +4,7 @@ file your connection under the wrong hobbies.
 A persona is a small file of plain data: a name, a line about it, and a list of pages. Five come with the tool, and
 anyone can add their own. A persona file is never code and is checked before it is used."""
 
+import http.client
 import json
 import random
 import re
@@ -133,7 +134,7 @@ def fetch_robots(site):
     asked = urllib.request.Request(site + '/robots.txt', headers={'User-Agent': 'fuck_data_brokers/' + VERSION + ' (reads robots.txt before a visit)', 'Accept': 'text/plain,*/*'})
     try:
         with urllib.request.urlopen(asked, timeout=15) as answer:
-            return answer.status, answer.read(500000).decode('utf-8', 'replace')
+            return answer.status, answer.read(500000).decode('utf-8-sig', 'replace')
     except urllib.error.HTTPError as problem:
         return problem.code, ''
 
@@ -146,11 +147,11 @@ def allowed(url, rules, fetch=None):
     if site not in rules:
         try:
             status, text = (fetch or fetch_robots)(site)
-        except (OSError, ValueError):
+        except (OSError, ValueError, http.client.HTTPException):
             status, text = 0, ''
         if status == 200:
             rules[site] = urllib.robotparser.RobotFileParser()
-            rules[site].parse(text.splitlines())
+            rules[site].parse(text.lstrip('\ufeff').splitlines())
         else:
             rules[site] = 400 <= status < 500 and status not in (401, 403, 429)  # no robots file: nothing is refused
     rule = rules[site]

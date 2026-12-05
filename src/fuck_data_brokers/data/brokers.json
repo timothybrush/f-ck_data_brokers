@@ -4932,6 +4932,17 @@
    "source": "reported, with evidence",
    "website": "https://affilyads.com"
   },
+  "more-aged-solar-leads": {
+   "email": "info@agedsolarleads.com",
+   "name": "Aged Solar Leads",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://agedsolarleads.com"
+  },
   "more-alumni-us": {
    "email": "",
    "name": "Alumni US",
@@ -5035,6 +5046,17 @@
    "source": "reported, with evidence",
    "website": "https://batchdata.io"
   },
+  "more-bayparcels-com": {
+   "email": "",
+   "name": "BayParcels.com",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://bayparcels.com/redact",
+   "source": "reported, with evidence",
+   "website": "https://bayparcels.com"
+  },
   "more-bedirect-kg": {
    "email": "datenschutz@bedirect.de",
    "name": "beDirect GmbH & Co. KG",
@@ -5105,6 +5127,13 @@
    "source": "reported, with evidence",
    "website": "https://www.caci.co.uk"
   },
+  "more-callapp-software": {
+   "email": "support@callapp.com",
+   "name": "CallApp Software Ltd.",
+   "rights_url": "https://callapp.com/how-to/unlist-phone-number",
+   "source": "reported, with evidence",
+   "website": "https://callapp.com"
+  },
   "more-canada-pages": {
    "email": "info@canadapages.com",
    "name": "Canada Pages",
@@ -5146,6 +5175,24 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://cleanlist.ca"
+  },
+  "more-clodura-ai": {
+   "email": "info@clodura.com",
+   "name": "Clodura.AI",
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.clodura.ai"
+  },
+  "more-colorado-resident-directory": {
+   "email": "",
+   "name": "Colorado Resident Directory",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://www.coloradoresidentdirectory.com/opt-out",
+   "source": "reported, with evidence",
+   "website": "https://www.coloradoresidentdirectory.com"
   },
   "more-companydata-com-consumer-data-b-v": {
    "email": "info@companydata.com",
@@ -5308,6 +5355,13 @@
    "source": "reported, with evidence",
    "website": "https://www.datacentric.es"
   },
+  "more-datagma": {
+   "email": "gdpr@datagma.com",
+   "name": "Datagma",
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://datagma.com"
+  },
   "more-dbs-datamarketing": {
    "email": "complianceteam@dbsdata.co.uk",
    "name": "DBS Datamarketing Ltd",
@@ -5367,6 +5421,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://dp-it.at"
+  },
+  "more-drunk-drivers-drunkdrivers-org": {
+   "email": "",
+   "name": "Drunk Drivers (drunkdrivers.org)",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://drunkdrivers.org/remove-my-info/",
+   "source": "reported, with evidence",
+   "website": "https://drunkdrivers.org"
   },
   "more-dun-bradstreet-denmark": {
    "email": "",
@@ -5475,6 +5540,13 @@
    "source": "reported, with evidence",
    "website": "https://www.experian.co.uk"
   },
+  "more-fastbase": {
+   "email": "compliance@fastbase.com",
+   "name": "Fastbase",
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.fastbase.com"
+  },
   "more-findmugshots": {
    "email": "",
    "name": "FindMugshots",
@@ -5495,6 +5567,17 @@
    "rights_url": "https://www.tracegenie.com/privacy.html",
    "source": "reported, with evidence",
    "website": "https://www.tracegenie.com"
+  },
+  "more-floridaparcels-com": {
+   "email": "",
+   "name": "FloridaParcels.com",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://floridaparcels.com/redaction",
+   "source": "reported, with evidence",
+   "website": "https://floridaparcels.com"
   },
   "more-fonecta": {
    "email": "tietosuoja@fonecta.com",
@@ -5627,6 +5710,13 @@
    "source": "reported, with evidence",
    "website": "https://kbdirect.ch"
   },
+  "more-kaspr": {
+   "email": "privacy@kaspr.io",
+   "name": "Kaspr",
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.kaspr.io"
+  },
   "more-la-poste": {
    "email": "",
    "name": "La Poste",
@@ -5646,6 +5736,16 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.leadlists.com.au"
+  },
+  "more-licensedata": {
+   "email": "contact@licensedata.org",
+   "name": "LicenseData",
+   "only": [
+    "california"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://californialicensing.org"
   },
   "more-list-factory-pty": {
    "email": "privacy@listfactory.com.au",
@@ -5812,6 +5912,17 @@
    "source": "reported, with evidence",
    "website": "https://northamericandirectmarketing.com"
   },
+  "more-ohio-resident-database": {
+   "email": "",
+   "name": "Ohio Resident Database",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://www.ohioresidentdatabase.com/opt-out",
+   "source": "reported, with evidence",
+   "website": "https://www.ohioresidentdatabase.com"
+  },
   "more-omnis-data": {
    "email": "dataprotection@omnisdata.co.uk",
    "name": "Omnis Data Limited",
@@ -5821,6 +5932,17 @@
    "rights_url": "https://omnisdata.co.uk/remove-my-details/",
    "source": "reported, with evidence",
    "website": "https://omnisdata.co.uk"
+  },
+  "more-onpoint-data-strategy": {
+   "email": "",
+   "name": "OnPoint Data Strategy",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://onpointdatastrategy.com/opt-out/",
+   "source": "reported, with evidence",
+   "website": "https://onpointdatastrategy.com"
   },
   "more-openpeoplesearch": {
    "email": "",
@@ -5893,6 +6015,17 @@
    "source": "reported, with evidence",
    "website": "https://markedsdata.no"
   },
+  "more-propertyiq": {
+   "email": "privacy@propertyiq.com",
+   "name": "PropertyIQ",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.propertyiq.com"
+  },
   "more-propertyrec": {
    "email": "support@propertyrec.com",
    "name": "PropertyRec",
@@ -5936,6 +6069,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.publicrecords.info"
+  },
+  "more-publicrecords-us": {
+   "email": "",
+   "name": "PublicRecords.us",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://www.publicrecords.us/",
+   "source": "reported, with evidence",
+   "website": "https://www.publicrecords.us"
   },
   "more-quadress": {
    "email": "datenschutz@quadress.de",
@@ -6100,6 +6244,13 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://comprarbasesdedatos.com"
+  },
+  "more-sprouts-ai": {
+   "email": "privacy@sprouts.ai",
+   "name": "Sprouts.ai",
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://sprouts.ai"
   },
   "more-sterreichische-post-ag": {
    "email": "team-datenschutz@post.at",

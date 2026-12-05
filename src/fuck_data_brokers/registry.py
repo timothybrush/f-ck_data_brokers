@@ -101,9 +101,10 @@ def fetch(url, known=None):
         raise
 
 
-def read_more():
+def read_more(problems=None):
     """Companies on no registry. A reported broker needs a name, a way to reach it, and evidence. A platform (its key
-    starts with "app-") is a company you may hold an account with; what is listed was read on its own pages, linked as evidence. One that holds people of one place says so in "only"; nobody living elsewhere writes to it."""
+    starts with "app-") is a company you may hold an account with; what is listed was read on its own pages, linked as evidence. One that holds people of one place says so in "only"; nobody living elsewhere writes to it.
+    An entry that is left out is named in `problems`, when one is given, so a bad line in the list is seen instead of vanishing silently."""
     brokers = {}
     for file, group, prefix, source in ((MORE_LIST, 'brokers', 'more-', 'reported, with evidence'), (APPS_LIST, 'platforms', 'app-', 'platform, read on its own pages')):
         for entry in json.loads(file.read_text(encoding='utf-8')).get(group, []) if file.exists() else []:
@@ -111,6 +112,14 @@ def read_more():
             if name_key(name) and (email or addresses.web_address(entry.get('rights_url')) or addresses.web_address(entry.get('website'))) and addresses.web_address(entry.get('evidence')):
                 brokers[prefix + name_key(name).replace(' ', '-')] = {'name': name[:200], 'email': email, 'website': str(entry.get('website') or '')[:300], 'rights_url': str(entry.get('rights_url') or '')[:300], 'source': source,
                                                                     **{k: addresses.web_address(entry.get(k)) for k in ('delete_url', 'export_url') if addresses.web_address(entry.get(k))}, **({'only': sorted(set(entry['only']) & set(laws.PLACES))} if entry.get('only') else {})}
+            elif problems is not None:
+                if not name_key(name):
+                    reason = 'it has no name'
+                elif not (email or addresses.web_address(entry.get('rights_url')) or addresses.web_address(entry.get('website'))):
+                    reason = 'it has no way to reach it (no email, rights_url or website)'
+                else:
+                    reason = 'its evidence is not a web address'
+                problems.append(source + ': left out ' + (name or 'an unnamed entry') + ' because ' + reason)
     return brokers
 
 
@@ -142,7 +151,7 @@ def gather(old=None, fetcher=None, conditional=True, files=None):
         brokers.update(found)
         sources[key] = {'name': source['name'], 'page': source['page'], 'url': source['url'], 'brokers': len(found),
                         'etag': (seen or {}).get('etag', ''), 'last_modified': (seen or {}).get('last_modified', ''), 'captured': captured}
-    brokers.update(read_more())
+    brokers.update(read_more(problems))
     # The same company registered in two places is written to once. The first source to list it keeps it.
     order, first, aliases = [source['key'] for source in SOURCES] + ['more'], {}, corrections().get('same', {})
     for key in sorted(brokers, key=lambda k: (order.index(k.split('-')[0]) if k.split('-')[0] in order else len(order), k)):

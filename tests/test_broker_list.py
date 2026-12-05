@@ -7,7 +7,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import addresses, cli, commands, errors, laws, mcp_server, pages, person, records, registry, roster, storage, templates, tracker
+from fuck_data_brokers import addresses, cli, clock, commands, errors, laws, mcp_server, pages, person, records, registry, roster, storage, templates, tracker
 
 from .support import FdbCase, REGISTRY
 
@@ -162,6 +162,35 @@ class BrokerListTests(FdbCase):
         self.assertEqual({r['broker'] for r in self.state['requests'].values()}, {'ca-1', 'tx-3'})
         self.assertEqual(self.state['brokers']['tx-3']['same_as'], 'ca-5', 'a letter that went out keeps its broker, for the replies')
         self.assertEqual(tracker.prepare(self.state, 10), [], 'Beta was asked through its other copy; nobody gets a second letter')
+
+    def test_a_merged_copy_kept_for_replies_is_never_written_to_again(self):
+        self.person('california')
+        self.state['brokers'] = {
+            'tx-3': {'name': 'Beta Data Corp', 'email': 'privacy@tx-3.example.com', 'website': ''},
+            'ca-5': {'name': 'Beta Data', 'email': 'privacy@ca-5.example.com', 'website': ''},
+            'tx-form': {'name': 'Form Beta Corp', 'email': '', 'website': 'https://formbeta.example.com', 'rights_url': 'https://formbeta.example.com/optout'},
+            'ca-form': {'name': 'Form Beta', 'email': '', 'website': 'https://formbeta.example.com', 'rights_url': 'https://formbeta.example.com/optout'},
+        }
+        first = tracker.prepare(self.state, 1, match='Beta Data Corp')[0]
+        tracker.mark_sent(self.state, [first['ref']])
+        form_req = tracker.prepare_forms(self.state, 1, match='Form Beta Corp')[0]
+        tracker.mark_sent(self.state, [form_req['ref']])
+        roster.forget(self.state, {'tx-3': 'ca-5', 'tx-form': 'ca-form'})
+
+        # Once the old request finishes and ages past AGAIN_DAYS, only the canonical copy should be written to.
+        first['state'] = 'done'
+        first['sent_at'] = clock.now() - (tracker.AGAIN_DAYS + 1) * clock.DAY
+        second_round = tracker.prepare(self.state, 10)
+        self.assertEqual([r['broker'] for r in second_round], ['ca-5'], 'only the canonical entry gets the next letter, never the merged alias')
+
+        # Even while ca-5 is actively sent, a follow-up prepare() must never draft a letter to the merged alias.
+        tracker.mark_sent(self.state, [second_round[0]['ref']])
+        self.assertEqual(tracker.prepare(self.state, 10), [], 'the merged alias is not drafted while the canonical entry is open')
+
+        # Same for form-only aliases kept for replies.
+        self.state['requests'].pop(form_req['ref'])
+        form_round = tracker.prepare_forms(self.state, 10)
+        self.assertEqual([r['broker'] for r in form_round], ['ca-form'], 'only the canonical form-only entry gets a form sheet')
 
     def test_the_bundled_list_if_present_is_real_and_credited(self):
         if not registry.BUNDLED_LIST.exists():
@@ -406,6 +435,31 @@ class BrokerListTests(FdbCase):
                 data, _ = registry.gather(None, lambda url, known=None: (REGISTRY, {}))
         self.assertEqual(data['brokers']['more-reported-broker']['source'], 'reported, with evidence')
         self.assertEqual(data['brokers']['more-example-broker-7']['same_as'], 'ca-7', 'a report never overrides an official registry')
+
+    def test_a_left_out_report_is_named_not_silently_dropped(self):
+        more = Path(self.folder.name, 'more.json')
+        more.write_text(json.dumps({'brokers': [
+            {'name': 'Prose Evidence Ltd', 'email': 'privacy@prose.example.com', 'website': 'prose.example.com', 'evidence': 'a blog post said it sells data'},
+            {'name': 'No Name At All', 'email': 'privacy@noname.example.com', 'website': 'noname.example.com', 'evidence': 'https://news.example.org/x'},
+            {'name': '', 'email': 'privacy@blank.example.com', 'website': 'blank.example.com', 'evidence': 'https://news.example.org/x'},
+            {'name': 'No Contact Inc', 'evidence': 'https://news.example.org/x'},
+        ]}), encoding='utf-8')
+        with mock.patch.object(registry, 'MORE_LIST', more):
+            self.assertEqual(sorted(registry.read_more()), ['more-no-name-at-all'])
+            problems = []
+            self.assertEqual(sorted(registry.read_more(problems)), ['more-no-name-at-all'])
+            self.assertEqual(problems, [
+                'reported, with evidence: left out Prose Evidence Ltd because its evidence is not a web address',
+                'reported, with evidence: left out an unnamed entry because it has no name',
+                'reported, with evidence: left out No Contact Inc because it has no way to reach it (no email, rights_url or website)',
+            ])
+            with mock.patch.object(registry, 'SOURCES', [dict(source, least=1) for source in registry.SOURCES]):
+                _, gathered = registry.gather(None, lambda url, known=None: (REGISTRY, {}))
+            self.assertEqual(gathered, [
+                'reported, with evidence: left out Prose Evidence Ltd because its evidence is not a web address',
+                'reported, with evidence: left out an unnamed entry because it has no name',
+                'reported, with evidence: left out No Contact Inc because it has no way to reach it (no email, rights_url or website)',
+            ], 'a dropped report reaches the update-list output as a problem')
 
     def test_you_choose_who_gets_a_letter(self):
         self.person()
