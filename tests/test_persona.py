@@ -1,0 +1,227 @@
+"""Personas: the files are plain data and checked, a site's refusal is final, and the browser is only ever told to
+open a page and scroll."""
+
+import contextlib
+import io
+import json
+import os
+import random
+import socket
+import struct
+import threading
+from pathlib import Path
+from unittest import mock
+
+from fuck_data_brokers import browser, cli, errors, persona, storage
+
+from .support import FdbCase
+
+
+GOOD = {'name': 'Lawn Bowls Fanatic', 'about': 'Rolls on Sundays.', 'sites': ['https://www.example.com/', 'https://www.example.org/clubs/', 'https://news.example.net/bowls/']}
+
+
+class FakeBrowser:
+    opened = []
+
+    def __init__(self, show=False):
+        self.show = show
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *problem):
+        return False
+
+    def visit(self, url, seconds, scrolls=()):
+        FakeBrowser.opened.append((url, seconds))
+        return 'broken' not in url
+
+
+class PersonaTests(FdbCase):
+    def test_five_personas_come_with_the_tool_and_every_one_passes_the_check(self):
+        files = sorted(persona.SHIPPED.glob('*.json'))
+        self.assertEqual(len(files), 5)
+        for file in files:
+            who = persona.read(file)
+            self.assertEqual(persona.slug(who['name']), file.stem, 'a shipped file is named after its persona')
+            self.assertRegex(who.get('checked', ''), r'^\d{4}-\d\d-\d\d$')
+        self.assertEqual(len(persona.everyone()), 5)
+
+    def test_a_persona_file_is_plain_data_and_anything_else_is_refused(self):
+        self.assertEqual(persona.check(GOOD)['sites'][1], 'https://www.example.org/clubs/')
+        bad_sites = ['http://www.example.com/', 'https://www.example.com/?ref=me', 'https://www.example.com/#x', 'https://someone:pw@www.example.com/', 'https://www.example.com:8443/',
+                     'https://localhost/', 'https://router.local/', 'https://10.' + '0.0.1/', 'https://[::1]/', 'file:///etc/passwd', 'javascript:alert(1)', 'https://www.example.com/a b', 7]
+        for site in bad_sites:
+            with self.assertRaises(errors.Oops, msg=str(site)):
+                persona.check(dict(GOOD, sites=GOOD['sites'] + [site]))
+        for change in ({'name': 'x'}, {'name': '<script>'}, {'about': 'see https://www.example.com'}, {'sites': GOOD['sites'][:2]}, {'sites': GOOD['sites'][:1] * 3}, {'sites': 'https://www.example.com/'},
+                       {'run': 'rm -rf'}, {'searches': ['tractors']}, {'checked': 'yesterday'}):
+            with self.assertRaises(errors.Oops, msg=str(change)):
+                persona.check(dict(GOOD, **change))
+        with self.assertRaises(errors.Oops):
+            persona.check([GOOD])
+
+    def test_your_own_persona_is_added_listed_worn_by_name_and_removed(self):
+        file = Path(self.folder.name, 'mine.json')
+        file.write_text(json.dumps(GOOD), encoding='utf-8')
+        self.assertEqual(persona.add(file)['key'], 'lawn-bowls-fanatic')
+        self.assertTrue(persona.get('lawn bowls')['yours'])
+        self.assertEqual(len(persona.everyone()), 6)
+        file.write_text(json.dumps(dict(GOOD, name='Weekend Angler')), encoding='utf-8')
+        with self.assertRaises(errors.Oops):
+            persona.add(file)
+        file.write_text('{not json', encoding='utf-8')
+        with self.assertRaises(errors.Oops):
+            persona.add(file)
+        with self.assertRaises(errors.Oops):
+            persona.remove('weekend-angler')
+        persona.remove('lawn-bowls-fanatic')
+        with self.assertRaises(errors.Oops):
+            persona.get('lawn')
+
+    def test_a_site_that_refuses_automated_visits_is_left_alone(self):
+        answers = {'https://www.example.com': (200, 'User-agent: *\nDisallow: /private/\n'), 'https://www.example.org': (403, ''), 'https://news.example.net': (404, ''), 'https://slow.example.com': (503, '')}
+        asked = []
+
+        def fetch(site):
+            asked.append(site)
+            if site not in answers:
+                raise OSError('unreachable')
+            return answers[site]
+        rules = {}
+        self.assertTrue(persona.allowed('https://www.example.com/fishing/', rules, fetch))
+        self.assertFalse(persona.allowed('https://www.example.com/private/x', rules, fetch))
+        self.assertFalse(persona.allowed('https://www.example.org/', rules, fetch), 'a robots file that is refused refuses everything')
+        self.assertTrue(persona.allowed('https://news.example.net/', rules, fetch), 'no robots file refuses nothing')
+        self.assertFalse(persona.allowed('https://slow.example.com/', rules, fetch))
+        self.assertFalse(persona.allowed('https://gone.example.com/', rules, fetch))
+        self.assertEqual(len(asked), 5, 'each site is asked once a session')
+
+    def test_a_session_keeps_to_its_minutes_and_reads_only_the_persona_pages(self):
+        who = dict(persona.check(GOOD), key='lawn-bowls-fanatic')
+        for minutes in (1, 3, 10):
+            pages = persona.plan(who, minutes, random.Random(4))
+            self.assertTrue(pages)
+            self.assertLessEqual(sum(seconds for url, seconds in pages), minutes * 60)
+            self.assertTrue(all(url in who['sites'] and seconds >= 20 for url, seconds in pages))
+        self.assertEqual(persona.plan(who, 5, random.Random(9)), persona.plan(who, 5, random.Random(9)))
+
+    def test_a_session_visits_what_is_allowed_and_records_counts_only(self):
+        who = dict(persona.check(dict(GOOD, sites=GOOD['sites'] + ['https://broken.example.com/'])), key='lawn-bowls-fanatic')
+        FakeBrowser.opened = []
+        said = []
+        with mock.patch.object(persona, 'plan', lambda who, minutes, rng: [(url, 30) for url in who['sites']]):  # every page, so each outcome is seen
+            done = persona.session(who, 10, say=said.append, rng=random.Random(1), open_browser=FakeBrowser,
+                                   fetch=lambda site: (403, '') if 'example.org' in site else (404, ''))
+        self.assertEqual(done['left_alone'], ['https://www.example.org/clubs/'])
+        self.assertEqual(done['failed'], ['https://broken.example.com/'])
+        self.assertEqual(sorted(done['read']), ['https://news.example.net/bowls/', 'https://www.example.com/'])
+        self.assertNotIn('https://www.example.org/clubs/', [url for url, seconds in FakeBrowser.opened])
+        persona.record(self.state, done)
+        self.assertEqual(self.state['persona']['runs'][0]['read'], 2)
+        self.assertNotIn('example', json.dumps(self.state['persona']), 'the record holds counts, not addresses')
+        self.assertEqual(persona.history(self.state)[0]['pages_read'], 2)
+        with self.assertRaises(errors.Oops):
+            persona.session(who, 0, open_browser=FakeBrowser)
+
+    def test_the_command_line_lists_shows_and_explains(self):
+        with contextlib.redirect_stdout(io.StringIO()) as shown:
+            self.assertEqual(cli.main(['persona']), 0)
+            self.assertEqual(cli.main(['persona', 'show', 'tractor']), 0)
+            self.assertEqual(cli.main(['persona', 'template']), 0)
+            self.assertEqual(cli.main(['persona', 'status']), 0)
+            self.assertEqual(cli.main(['persona', 'run']), 1, 'nothing worn yet and no name given')
+            self.assertEqual(cli.main(['persona', 'add']), 1)
+            self.assertEqual(cli.main(['persona', 'run', 'tractor', '--minutes', '0']), 1)
+        text = shown.getvalue()
+        self.assertIn('Vintage Tractor Collector', text)
+        self.assertIn('never touched', text)
+        self.assertIn('No persona worn yet', text)
+        persona.check(json.loads(text[text.index('{'):text.index('}') + 1]))
+
+
+class BrowserTests(FdbCase):
+    """The tool's side of the browser's remote control, against a stand-in that speaks the same protocol."""
+
+    def stand_in(self):
+        heard, listener = [], socket.socket()
+        listener.bind(('127.0.0.1', 0))
+        listener.listen(1)
+
+        def frame(data, opcode=1, last=True):
+            return bytes([(0x80 if last else 0) | opcode]) + (bytes([len(data)]) if len(data) < 126 else bytes([126]) + struct.pack('>H', len(data))) + data
+
+        def serve():
+            link, _ = listener.accept()
+            with link:
+                head = b''
+                while not head.endswith(b'\r\n\r\n'):
+                    head += link.recv(1)
+                heard.append(('origin sent', b'origin:' in head.lower()))
+                link.sendall(b'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n')
+                buffer = b''
+                while True:
+                    while len(buffer) < 2 or len(buffer) < 6 + (buffer[1] & 0x7f if buffer[1] & 0x7f < 126 else 2 + struct.unpack('>H', buffer[2:4])[0]):
+                        more = link.recv(65536)
+                        if not more:
+                            return
+                        buffer += more
+                    size, start = buffer[1] & 0x7f, 2
+                    if size == 126:
+                        size, start = struct.unpack('>H', buffer[2:4])[0], 4
+                    mask, body = buffer[start:start + 4], buffer[start + 4:start + 4 + size]
+                    buffer = buffer[start + 4 + size:]
+                    text = bytes(byte ^ mask[i % 4] for i, byte in enumerate(body))
+                    try:
+                        asked = json.loads(text)
+                    except ValueError:
+                        heard.append(('pong', text))
+                        continue
+                    heard.append((asked['method'], asked.get('params')))
+                    result = {'Target.getTargets': {'targetInfos': [{'type': 'page', 'targetId': 'T1'}]}, 'Target.attachToTarget': {'sessionId': 'S1'},
+                              'Browser.getWindowForTarget': {'windowId': 3}}.get(asked['method'], {})
+                    if asked['method'] == 'Browser.close':
+                        return
+                    if asked['method'] == 'Page.navigate':
+                        if 'nowhere' in asked['params']['url']:
+                            result = {'errorText': 'net::ERR_NAME_NOT_RESOLVED'}
+                        link.sendall(frame(b'are you there', 9))
+                        link.sendall(frame(json.dumps({'method': 'Page.javascriptDialogOpening', 'params': {'type': 'alert'}, 'sessionId': 'S1'}).encode()))
+                    answer = json.dumps({'id': asked['id'], 'result': result}).encode() + b' ' * 300
+                    link.sendall(frame(answer[:10], 1, last=False) + frame(answer[10:], 0))
+                    if asked['method'] == 'Page.navigate':
+                        link.sendall(frame(json.dumps({'method': 'Page.loadEventFired', 'sessionId': 'S1'}).encode()))
+
+        served = threading.Thread(target=serve, daemon=True)
+        served.start()
+        profile = Path(self.folder.name, 'profile')
+        profile.mkdir()
+        (profile / 'DevToolsActivePort').write_text(str(listener.getsockname()[1]) + '\n/devtools/browser/abc\n', encoding='utf-8')
+        self.addCleanup(listener.close)
+        return heard, profile, served
+
+    def test_a_visit_opens_the_page_scrolls_and_declines_what_the_page_asks(self):
+        heard, profile, served = self.stand_in()
+        with browser.Browser(profile=profile) as window:
+            self.assertTrue(window.visit('https://www.example.com/', 0.2, [0.5]))
+            self.assertFalse(window.visit('https://nowhere.example.com/', 0.2, [0.5]))
+        served.join(10)  # the stand-in has heard everything once it has heard the goodbye
+        methods = [what for what, params in heard]
+        self.assertEqual(heard[0], ('origin sent', False))
+        self.assertIn(('Browser.setDownloadBehavior', {'behavior': 'deny'}), heard)
+        self.assertIn(('Page.navigate', {'url': 'https://www.example.com/'}), heard)
+        self.assertIn(('Page.handleJavaScriptDialog', {'accept': False}), heard)
+        self.assertIn(('Browser.setWindowBounds', {'windowId': 3, 'bounds': {'windowState': 'minimized'}}), heard)
+        self.assertIn(('pong', b'are you there'), heard)
+        self.assertEqual(methods[-1], 'Browser.close')
+        allowed = {'origin sent', 'pong', 'Browser.setDownloadBehavior', 'Target.getTargets', 'Target.attachToTarget', 'Page.enable', 'Browser.getWindowForTarget', 'Browser.setWindowBounds',
+                   'Emulation.setFocusEmulationEnabled', 'Page.navigate', 'Page.handleJavaScriptDialog', 'Runtime.evaluate', 'Browser.close'}
+        self.assertEqual(set(methods) - allowed, set(), 'the browser is never told to click, type or submit')
+        scripts = [params['expression'] for what, params in heard if what == 'Runtime.evaluate']
+        self.assertTrue(scripts and all(script.startswith('window.scrollBy(') for script in scripts))
+
+    def test_no_browser_on_the_computer_is_said_in_plain_words(self):
+        with mock.patch.dict(os.environ, {'FDB_BROWSER': str(Path(self.folder.name, 'nothing-here'))}):
+            with self.assertRaises(errors.Oops):
+                browser.find()
+        self.assertTrue(storage.home().exists())

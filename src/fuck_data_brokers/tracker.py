@@ -55,6 +55,8 @@ def redraft(state):
                 del state['requests'][ref]
             continue
         subject, body = write_letter(profile, broker, request['broker'], law, ref, forms, templates.APP_ALL in request['body'])
+        if not forms and templates.ID_WALL in request['body']:  # it goes by email because their form demanded ID, and still says so
+            body = templates.with_id_wall(body, ref)
         if (subject, body, law) == (request['subject'], request['body'], request['law']):
             continue
         request.update(law=law, subject=subject, body=body, **({} if forms else {'draft': outbound.write_draft(profile, broker['email'], subject, body, ref, 'request')}))
@@ -141,7 +143,7 @@ def form_demands_id(state, ref):
     result = {'ref': request['ref'], 'broker': broker['name'], 'kind': 'wants_id', 'answer': None}
     if broker.get('email'):
         subject, body = templates.first_letter(profile, broker, request['law'], request['ref'])
-        body = body.replace('\n\nReference ' + request['ref'] + '.', '\n\n' + templates.ID_WALL + '\n\nReference ' + request['ref'] + '.')
+        body = templates.with_id_wall(body, request['ref'])
         request.pop('via', None)
         request.update(state='draft', subject=subject, body=body, draft=outbound.write_draft(profile, broker['email'], subject, body, request['ref'], 'request'))
         result['meaning'] = 'You did the right thing. Your request now goes to them by email instead, and says why. It is on your send page.'

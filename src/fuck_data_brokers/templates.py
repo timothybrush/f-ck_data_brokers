@@ -1,11 +1,12 @@
 """The letters: first requests, reminders, answers to excuses and the final notice."""
 
-from . import clock, errors, laws
+from . import clock, errors, laws, person
 
 
 def details(profile):
     location = where(profile)
-    return ['  Full legal name: ' + profile['name'], '  Email address: ' + profile['email']] + ['  Other email address: ' + profile.get('email2', '')] * ('email2' in profile) + ['  Location (no street address): ' + location] * bool(location)
+    emails = person.lookup_emails(profile)
+    return ['  Full legal name: ' + profile['name'], '  Email address: ' + emails[0]] + ['  Other email address: ' + address for address in emails[1:]] + ['  Location (no street address): ' + location] * bool(location)
 
 
 def where(profile):
@@ -26,6 +27,7 @@ def first_letter(profile, broker, law, ref, everything=None):
         laws.LAW_TEXT[law],
         BROKER_ASK if everything is None else APP_ALL if everything else APP_KEEP,
         'Details, provided only so that you can locate my records:\n' + '\n'.join(details(profile)),
+        *filter(None, [person.reply_only_note(profile)]),
         'Please reply to this address with confirmation of the action taken and the date it was completed, or the specific reason any part of this request is declined. Please do not use these details for any purpose other than processing this request.',
         'Reference ' + ref + '.',
         profile['name'],
@@ -78,3 +80,8 @@ def form_text(profile, law, ref):
 
 
 ID_WALL = 'Your web form will not accept this request without a government identity document, which I do not agree to provide. This letter is my request, made in writing to the address you publish for privacy matters.'
+
+
+def with_id_wall(body, ref):
+    """A first letter that goes by email because the broker's form demanded ID says why, just before its reference."""
+    return body.replace('\n\nReference ' + ref + '.', '\n\n' + ID_WALL + '\n\nReference ' + ref + '.')

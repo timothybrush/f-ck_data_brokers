@@ -1,12 +1,13 @@
 """What each menu item and command does when a person runs it."""
 
+import json
 import os
 import re
 import smtplib
 import sys
 from pathlib import Path
 
-from . import addresses, errors, formcheck, inbound, laws, outbound, pages, person, prompts, records, registry, replies, roster, storage, tracker
+from . import addresses, errors, formcheck, inbound, laws, outbound, pages, person, persona, prompts, records, registry, replies, roster, storage, tracker
 
 
 def pick_place(default):
@@ -50,26 +51,38 @@ def do_setup(state):
     print('Location details are optional. Leave them blank if they do not apply, or type - to clear a saved value.')
     fields = [('name', 'Your full legal name'), ('email', 'Your email address (brokers reply here)'),
               ('email2', 'Another email brokers may have (optional; - to clear)'),
+              ('reply_only', 'Is your first address new, made only for these requests? Then letters give brokers only the other one (y/n)'),
               ('country', 'Country or territory (optional)'), ('city', 'Town, city, village or other locality (optional)'),
               ('region', ''), ('place', '')]
-    index = 0
+    index, back = 0, False
     while True:
         field, label = fields[index]
+        if field == 'reply_only' and not old.get('email2', '').strip():
+            old['reply_only'] = False  # only one address: brokers are given it whatever it is
+            index += -1 if back else 1
+            continue
+        back = False
         if index == 1:
             print('/back for the previous field | /forward to keep an answer')
         if field == 'region':
             label = region_prompt(old.get('country', '')) + ' (optional)'
-        default = old.get(field, '')
+        default = ('y' if old.get(field) is True else 'n') if field == 'reply_only' else old.get(field, '')
         answer = pick_place(default) if field == 'place' else prompts.ask(label, default)
         if answer.lower() == '/back':
             if index == 0:
                 print('This is the first field.')
-            index = max(0, index - 1)
+            index, back = max(0, index - 1), True
             continue
         if answer.lower() == '/forward':
             if field not in old:
                 print('Answer this field first, or press Enter to leave an optional field blank.')
                 continue
+        elif field == 'reply_only':
+            # Kept as a real yes or no, so a "n" kept with Enter when setup asks again stays no.
+            if answer.strip().lower() not in ('y', 'yes', 'n', 'no'):
+                print('Answer y or n.')
+                continue
+            old[field] = answer.strip().lower() in ('y', 'yes')
         else:
             old[field] = '' if field in ('city', 'region', 'country', 'email2') and answer == '-' else answer
         index += 1
@@ -77,11 +90,15 @@ def do_setup(state):
             continue
         index = 0
         try:
-            person.set_profile(state, old['name'], old['email'], old['city'], old['region'], old['country'], old['place'], '' if old['email2'].strip() == '-' else old['email2'])
+            person.set_profile(state, old['name'], old['email'], old['city'], old['region'], old['country'], old['place'], '' if old['email2'].strip() == '-' else old['email2'],
+                               old.get('reply_only') is True)
             break
         except errors.Oops as problem:
             print('\n' + str(problem) + ' Try again; press Enter to keep an answer.\n')
-    print('Saved. No street address, no birthday, no ID. They get the minimum.' + '\nLetters will list both email addresses so brokers can find either one.' * ('email2' in state['profile']))
+    saved = state['profile']
+    print('Saved. No street address, no birthday, no ID. They get the minimum.'
+          + ('\nLetters give brokers only ' + saved.get('email2', '') + ' to find you by, and are sent from ' + saved['email'] + ', which they are asked not to add to your records.' if saved.get('reply_only')
+             else '\nLetters will list both email addresses so brokers can find either one.' * ('email2' in saved)))
     rewritten = tracker.redraft(state)
     if rewritten:
         print(str(len(rewritten)) + ' letter' + 's' * (len(rewritten) != 1) + ' not sent yet now carry these details.')
@@ -294,3 +311,66 @@ def do_auto(state, limit, send, read):
     if done['complaints_ready']:
         print('Brokers to complain about: ' + str(done['complaints_ready']) + '   run "chase" to see where')
     print('\n'.join(done['notes']), end='\n' if done['notes'] else '')
+
+
+def persona_list():
+    print('\nBe someone else for the trackers. Data brokers love a profile; give them the wrong one.\n')
+    people = list(persona.everyone().values())
+    for number, who in enumerate(people, 1):
+        print('  {}. {} ({}){}\n       {}'.format(number, who['name'], who['key'], '  [yours]' * who['yours'], who['about']))
+    return people
+
+
+def persona_wear(name, minutes=5, show=False):
+    """One session. The state is read and saved around it, never held while the browser reads: a session takes
+    minutes, and a scheduled "auto" must not be kept waiting for it."""
+    with storage.one_at_a_time():
+        runs = (storage.load().get('persona') or {}).get('runs', [])
+    if not name and not runs:
+        raise errors.Oops('Which persona? Run "persona" to see them, then "persona run NAME".')
+    who = persona.get(name or runs[-1]['persona'])
+    if not 1 <= minutes <= 60:
+        raise errors.Oops('A session lasts 1 to 60 minutes.')
+    if not runs:
+        print('\n' + persona.WHAT_IT_IS)
+    print('\nFor up to ' + str(minutes) + ' minute' + 's' * (minutes != 1) + ' you are: ' + who['name'] + '. Ctrl+C stops it.')
+    done = persona.session(who, minutes, show)
+    with storage.one_at_a_time():
+        state = storage.load()
+        persona.record(state, done)
+        storage.save(state)
+    print('Read ' + str(len(done['read'])) + ' page' + 's' * (len(done['read']) != 1) + ' as ' + who['name'] + '.' + (' ' + str(len(done['failed'])) + ' would not open.') * bool(done['failed'])
+          + ' Once is a blip: put "persona run ' + who['key'] + '" on a schedule and let it pile up.')
+
+
+def do_persona(action='list', name='', minutes=5, show=False):
+    if action == 'list':
+        persona_list()
+        print('\nWear one:  persona run NAME      Add your own:  persona template, then persona add FILE\n\n' + persona.WHAT_IT_IS)
+    elif action == 'template':
+        print(json.dumps(persona.STARTER, indent=1))
+    elif action == 'status':
+        with storage.one_at_a_time():
+            rows = persona.history(storage.load())
+        print(''.join('  {persona}: {sessions} sessions, {pages_read} pages read, {first} to {last}\n'.format(**row) for row in rows) or 'No persona worn yet. Run "persona" to pick one.')
+    elif action == 'run':
+        persona_wear(name, minutes, show)
+    elif not name:
+        raise errors.Oops('Say which one: persona ' + action + (' FILE' if action == 'add' else ' NAME'))
+    elif action == 'show':
+        who = persona.get(name)
+        print(who['name'] + '\n' + who['about'] + ''.join('\n  ' + url for url in who['sites']) + ('\nPages last checked ' + who['checked']) * ('checked' in who))
+    elif action == 'add':
+        who = persona.add(name)
+        print('Added ' + who['name'] + ' with ' + str(len(who['sites'])) + ' pages. Wear it: persona run ' + who['key']
+              + '\nWorth sharing? Open a pull request that puts the file in the tool\'s personas folder.')
+    elif action == 'remove':
+        print('Removed ' + persona.remove(name)['name'] + '.')
+
+
+def persona_menu(state=None):
+    people = persona_list()
+    print('\n' + persona.WHAT_IT_IS)
+    number = prompts.menu_number(prompts.ask('\nWear which one for 5 minutes? (number, or Enter to go back)'), len(people))
+    if number:
+        persona_wear(people[number - 1]['key'], show=True)

@@ -5,19 +5,33 @@ import re
 from . import errors, laws
 
 
-def set_profile(state, name, email, city, region, country, place, email2=''):
+def set_profile(state, name, email, city, region, country, place, email2='', reply_only=False):
+    """reply_only: `email` is a mailbox made only for these requests, so no broker can hold it. Letters then give
+    brokers only `email2` to find you by, and ask them not to add the new address to your records."""
     name = ' '.join(name.split()) if isinstance(name, str) else ''
-    email, email2 = str(email).strip(), str(email2 or '').strip()
+    email, email2, reply_only = str(email).strip(), str(email2 or '').strip(), reply_only is True
     checks = [(any(c.isalpha() for c in name), 'Enter your full legal name as you use it.'), (all(re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', address) for address in (email, email2 or email)), 'That does not look like an email address.'),
-              (email2.lower() != email.lower(), 'The other email has to be different from the first one.'), (place in laws.PLACES, 'Where you live must be one of: ' + ', '.join(laws.PLACES))]
+              (email2.lower() != email.lower(), 'The other email has to be different from the first one.'), (place in laws.PLACES, 'Where you live must be one of: ' + ', '.join(laws.PLACES)),
+              (email2 or not reply_only, 'An address used only for privacy requests needs the address brokers know as the other email, so they can find you.')]
     if not all(fine for fine, _ in checks):
         raise errors.Oops(next(why for fine, why in checks if not fine))
-    state['profile'] = {'name': name, 'email': email, **({'email2': email2} if email2 else {}), 'city': str(city).strip(), 'region': str(region).strip(), 'country': str(country).strip(), 'place': place}
+    state['profile'] = {'name': name, 'email': email, **({'email2': email2} if email2 else {}), 'city': str(city).strip(), 'region': str(region).strip(), 'country': str(country).strip(), 'place': place, **({'reply_only': True} if reply_only else {})}
     return state['profile']
 
 
 def own_emails(profile):
     return [address for address in (profile.get('email'), profile.get('email2')) if address]
+
+
+def lookup_emails(profile):
+    """The addresses a broker is given to find you by. A mailbox made only for these requests is never one of them:
+    no broker can hold it, and listing it would hand them a new address tied to your name."""
+    return [profile['email2']] if profile.get('reply_only') and profile.get('email2') else own_emails(profile)
+
+
+def reply_only_note(profile):
+    return ('I am writing from ' + profile['email'] + ', an address I use only for privacy requests. It is not in your records; '
+            'please do not add it to them or link it to me, and use it only to reply to this request.') if profile.get('reply_only') else ''
 
 
 DROP_TIP = ('You live in California, so use the state\'s own free service as well: DROP, at https://privacy.ca.gov/drop/ . One request there reaches every data broker '

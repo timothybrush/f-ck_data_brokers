@@ -152,7 +152,7 @@ class ProfileTests(FdbCase):
             commands.do_setup(self.state)
         self.assertIn('https://privacy.ca.gov/drop/', shown.getvalue())
         self.assertIn('every 45 days', shown.getvalue())
-        answers = iter(['Avery Exampleton', 'avery@example.com', 'avery.other@example.com', '', '', '', '6'])
+        answers = iter(['Avery Exampleton', 'avery@example.com', 'avery.other@example.com', 'n', '', '', '', '6'])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         self.assertNotIn('DROP', shown.getvalue())
