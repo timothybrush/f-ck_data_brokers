@@ -416,6 +416,46 @@
    "checked": "2026-12-02"
   },
   {
+   "name": "Aimon S.r.l.",
+   "email": "dpo@aimon.it",
+   "website": "https://aimon.it",
+   "evidence": "https://aimon.it/noleggio-liste/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-06"
+  },
+  {
+   "name": "Unleadmited S.r.l.",
+   "email": "dpo@unleadmitedsrl.com",
+   "website": "https://www.vinciadesso.com",
+   "evidence": "https://www.vinciadesso.com/privacy",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-06"
+  },
+  {
+   "name": "Media GVP Ltd",
+   "email": "dpo@mediagvp.eu",
+   "website": "https://www.thetopwinners.eu",
+   "evidence": "https://www.thetopwinners.eu/informativa.php",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-06"
+  },
+  {
+   "name": "Clean Energy Consulting",
+   "email": "info@cleanenergycons.com",
+   "website": "https://www.offertegratis.com",
+   "evidence": "https://www.offertegratis.com/informativaCessione",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-06"
+  },
+  {
    "name": "Epsilon International UK Ltd (Abacus)",
    "email": "nomail@epsilon.com",
    "website": "https://legal.epsilon.com",
