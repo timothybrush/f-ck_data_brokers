@@ -168,6 +168,8 @@ class ReplyTests(FdbCase):
             'We are unable to process requests of this kind.': 'refused',
             # Nothing held, a mailbox that takes no requests, a link with a clock on it, a law for somebody else.
             'Your email address was not found in our system.': 'no_record',
+            'Thank you for your privacy request. Your personal information was not found on our platform.': 'no_record',
+            'We looked for you and your details were not found on our site.': 'no_record',
             'We searched our records using the details you gave and nothing matched.': 'no_record',
             'This mailbox does not process privacy requests. Requests are accepted only through our request page or by phone.': 'use_form',
             'To finish your request, confirm it within 24 hours using the button below, or it will be cancelled.': 'click_link',
