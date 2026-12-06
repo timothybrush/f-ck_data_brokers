@@ -5165,6 +5165,17 @@
    "source": "reported, with evidence",
    "website": "https://www.chooseleads.co.uk"
   },
+  "more-classmates-com": {
+   "email": "privacy@classmates.com",
+   "name": "Classmates.com",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "rights_url": "https://help.classmates.com/hc/en-us/requests/new",
+   "source": "reported, with evidence",
+   "website": "https://www.classmates.com"
+  },
   "more-cleanlist-interact-direct": {
    "email": "privacy@cleanlist.ca",
    "name": "Cleanlist (Interact Direct, Inc.)",

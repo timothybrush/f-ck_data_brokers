@@ -1512,6 +1512,18 @@
    "website": "https://sprouts.ai",
    "evidence": "https://sprouts.ai/privacy-policy",
    "checked": "2026-12-05"
+  },
+  {
+   "name": "Classmates.com",
+   "email": "privacy@classmates.com",
+   "website": "https://www.classmates.com",
+   "rights_url": "https://help.classmates.com/hc/en-us/requests/new",
+   "evidence": "https://www.classmates.com/about/privacy",
+   "only": [
+    "california",
+    "us_other"
+   ],
+   "checked": "2026-12-06"
   }
  ],
  "looked_at": {
@@ -2025,7 +2037,6 @@
   "centeda.com": "Read 2026-12-05. Domain was transferred by court order to Atlas Data Privacy Corporation and is no longer a broker site.",
   "CheckThem (checkthem.com)": "Tried 2026-12-05. Home page returned status 200 but an empty body.",
   "City-Data.com": "Read 2026-12-05. City statistics, forum and community site; no own-page sentence that it sells or shows records about private people confirmed, and no removal route read.",
-  "Classmates.com": "Tried 2026-12-05. Home page returned 403 (blocked our reader).",
   "clubset.com": "Read 2026-12-05. Domain has been transferred by court order to Atlas Data Privacy Corporation and no longer operates as a lookup site.",
   "Clustermaps.NET": "Tried 2026-12-05. DNS error, site did not load.",
   "ClustrMaps (clustrmaps.com)": "Tried 2026-12-05. Our reader got an error: connection refused on the home page.",
