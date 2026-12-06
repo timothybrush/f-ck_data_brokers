@@ -44,7 +44,8 @@ NOT_NEEDED = r'\b(?:(?:do|does|did) not|don\'?t|doesn\'?t|no) need to\b[^.!?;]*'
 NOT_YET = r'\b(?:once|when|after|until|as soon as|if)\b[^,.!?;]*'
 # "We will be in touch if we need any additional information" is not a request for more details,
 # and nor is "if you require further details ... please visit our privacy policy": that offers details and points to a page.
-IF_WE_NEED = r'\bif (?:we|they|our team) (?:need|require)s?\b[^,.!?;]*|\b(?:if you (?:need|require|want)|for) (?:any )?(?:additional|more|further) (?:information|details)\b[^.!?;]*?\b(?:see|visit|refer|consult|click|go to)\b'
+# "If you have any additional information to add, feel free to reply" invites more; it does not demand it.
+IF_WE_NEED = r'\bif (?:we|they|our team) (?:need|require)s?\b[^,.!?;]*|\bif you have (?:any )?(?:additional|more|further|other) (?:information|details|context)\b[^.!?;]*?\b(?:feel free|you (?:may|can)|(?:are|be) welcome)\b[^.!?;]*|\b(?:if you (?:need|require|want)|for) (?:any )?(?:additional|more|further) (?:information|details)\b[^.!?;]*?\b(?:see|visit|refer|consult|click|go to)\b'
 # "We have processed your request and were unable to find any data" is not a deletion: nothing was held.
 NOTHING_FOUND = r'\b(?:processed|completed?)\b(?:(?!delet|remov|eras|suppress)[^!?]){0,80}?\b(?:(?:unable to|did not|could not|cannot) (?:find|locate)|found no)\b'
 # "It has not been processed yet" and "we need an additional 45 days" are not refusals: a sentence that says the
@@ -57,6 +58,16 @@ PROMISED = r'\b(?:processed|completed?)\b(?:(?!delet|remov|eras|suppress)[^!?]){
 # An out-of-office note says "unable to respond" or "cannot process email" about the sender's week, not about the request.
 AUTOMATIC = r'(?:(?:re|fwd?|aw|tr) ?: ?)*(?:auto(?:matic)?[- ]?(?:reply|response)|out of (?:the )?office) ?:'
 SET_ASIDE = {'done': NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN}
+# "Please reply within 15 days. If you do not, we will be unable to complete the request" warns of a refusal that has not
+# happened. NOT_YET stops at the comma, so the warning after it is set aside too, to the end of its sentence.
+# Only a missing answer from you or to them: "if you do not reside in California, we cannot" is a refusal and stays.
+# "Without your reply" warns only where it opens the sentence: "it was closed without a response and cannot be completed"
+# says it has already happened, and that is a refusal.
+IF_NO_ANSWER = (r'\bif (?:you|we) (?:do not|don\'?t|does not|doesn\'?t|did not|didn\'?t)(?:,| (?:reply|respond|verify|confirm|answer|complete|provide|hear|receive)\w*\b)'
+                r'|\bif we (?:receive|hear) no\b|(?:^|(?<=[.!?;:])) *without (?:a|your) (?:reply|response)\b')
+IF_NO_ANSWER = '(?:' + IF_NO_ANSWER + r')[^.!?;]{0,200}'
+# The local part of a mailbox meant for privacy requests, when a reply lists one per team.
+PRIVACY_INBOX = r'(?:privacy|dpo|gdpr|ccpa|dsar|dsr|data[._-]?(?:protection|privacy|requests?)|opt-?out|removals?)[\w.+-]*@'
 
 
 def set_aside(kind, flat):
@@ -65,9 +76,11 @@ def set_aside(kind, flat):
     square: that pattern looks ahead to the end of the sentence from every letter, so a long reply with no full stops
     (a table, a footer, a pasted log) held up everything behind it. Here each sentence is asked once where its last
     still-open word is; before that word the pattern always matches where it stands, and after it only a "once ..."
-    clause can."""
+    clause can. A warning about a missing answer (IF_NO_ANSWER) is taken out first; it starts at a fixed phrase and
+    stops within its sentence, so it adds no square time."""
     if kind != 'refused':
         return re.sub(SET_ASIDE[kind], ' ', flat)
+    flat = re.sub(IF_NO_ANSWER, ' ', flat)
     either, not_yet, out = re.compile(SET_ASIDE['refused']), re.compile(NOT_YET), []
     for piece in re.split(r'([.!?;])', flat):
         last, at = max((found.start() for found in re.finditer(STILL_OPEN_WORDS, piece)), default=-1), 0
@@ -167,7 +180,9 @@ def read_reply(state, ref, text):
     if kind == 'unclear':
         result['meaning'] += ' Then teach me, so I read the next one myself: teach KIND "a few words from it". KIND is one of: ' + ', '.join(k for k in MEANING if k != 'unclear') + '.'
     broker_domain = addresses.email_domain(broker.get('email'))
-    moved = next((a for a in re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', str(text).lower()) if kind == 'moved' and a != broker.get('email', '').lower() and broker_domain and addresses.email_domain(a) == broker_domain), '')
+    named = [a for a in re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', str(text).lower()) if kind == 'moved' and a != broker.get('email', '').lower() and broker_domain and addresses.email_domain(a) == broker_domain]
+    # "Contact the right team: sales@..., billing@..., privacy@..." names many; the privacy one is ours, not the first.
+    moved = next((a for a in named if re.match(PRIVACY_INBOX, a)), named[0] if named else '')
     # Their newer word makes what waits to go to them out of date (issues 49 and 50): a new excuse gets its own answer, and
     # "done", "nothing held", a bounce or a new address leaves nothing to send. "Received", a link to click or a reply
     # nobody can read changes nothing, so the mail waiting for them stays.
