@@ -104,6 +104,7 @@ def fetch(url, known=None):
 def read_more(problems=None):
     """Companies on no registry. A reported broker needs a name, a way to reach it, and evidence. A platform (its key
     starts with "app-") is a company you may hold an account with; what is listed was read on its own pages, linked as evidence. One that holds people of one place says so in "only"; nobody living elsewhere writes to it.
+    One that sells the contact details of people at work says so with "business": nobody writes to it unless they turn that on (issue #94).
     An entry that is left out is named in `problems`, when one is given, so a bad line in the list is seen instead of vanishing silently."""
     brokers = {}
     for file, group, prefix, source in ((MORE_LIST, 'brokers', 'more-', 'reported, with evidence'), (APPS_LIST, 'platforms', 'app-', 'platform, read on its own pages')):
@@ -111,7 +112,7 @@ def read_more(problems=None):
             name, email = ' '.join(str(entry.get('name', '')).split()), addresses.clean_email(entry.get('email'))
             if name_key(name) and (email or addresses.web_address(entry.get('rights_url')) or addresses.web_address(entry.get('website'))) and addresses.web_address(entry.get('evidence')):
                 brokers[prefix + name_key(name).replace(' ', '-')] = {'name': name[:200], 'email': email, 'website': str(entry.get('website') or '')[:300], 'rights_url': str(entry.get('rights_url') or '')[:300], 'source': source,
-                                                                    **{k: addresses.web_address(entry.get(k)) for k in ('delete_url', 'export_url') if addresses.web_address(entry.get(k))}, **({'only': sorted(set(entry['only']) & set(laws.PLACES))} if entry.get('only') else {})}
+                                                                    **{k: addresses.web_address(entry.get(k)) for k in ('delete_url', 'export_url') if addresses.web_address(entry.get(k))}, **({'only': sorted(set(entry['only']) & set(laws.PLACES))} if entry.get('only') else {}), **({'business': True} if entry.get('business') is True else {})}
             elif problems is not None:
                 if not name_key(name):
                     reason = 'it has no name'

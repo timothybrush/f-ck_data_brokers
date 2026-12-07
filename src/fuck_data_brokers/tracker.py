@@ -17,7 +17,7 @@ def prepare(state, limit=20, match='', forms=False, everything=False):
     for key, broker in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()):
         if len(made) >= limit:
             break
-        if key in asked or key in skipped or broker.get('same_as') or want not in broker['name'].lower() or key.startswith('app-') and not want or profile['place'] not in broker.get('only', laws.PLACES) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
+        if key in asked or key in skipped or broker.get('same_as') or want not in broker['name'].lower() or key.startswith('app-') and not want or profile['place'] not in broker.get('only', laws.PLACES) or not business_ok(state, broker, want) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
             continue
         ref = records.new_ref()
         subject, body = write_letter(profile, broker, key, law, ref, forms, everything)
@@ -27,6 +27,14 @@ def prepare(state, limit=20, match='', forms=False, everything=False):
         state['requests'][ref] = request
         made.append(request)
     return made
+
+
+def business_ok(state, broker, want):
+    """Issue #94: a company that sells the contact details of people at work (B2B lists for sales teams) is a class of
+    its own. It gets a letter only when the person asked for that class. Any other broker is always fine here.
+    state.get('business') is True once they ran "business on"; `want` is the text given to letters --match, lower case, '' if none.
+    Naming one in full writes to that one only: a word that merely appears in its name ("data") never opens the class."""
+    return not broker.get('business') or bool(state.get('business')) or want == broker['name'].lower()
 
 
 def write_letter(profile, broker, key, law, ref, forms, everything=False):
@@ -229,7 +237,8 @@ def status(state):
     return {'you': (state['profile'] or {}).get('name', ''), 'brokers_known': len(brokers), 'brokers_with_email': sum(1 for b in brokers.values() if b.get('email')),
             'requests': len(state['requests']), 'by_state': {STATE_WORDS[k]: v for k, v in sorted(counts.items())},
             'overdue': sum(1 for r in state['requests'].values() if r['state'] in ('sent', 'acknowledged', 'answered') and r['due_at'] and r['due_at'] < clock.now()),
-            'note': 'A sent letter is not a deletion. "Done" means the broker said so.'}
+            'work_contact_sellers': 'written to' if state.get('business') else 'not written to (run "business on" to change it)',
+            'note':'A sent letter is not a deletion. "Done" means the broker said so.'}
 
 
 def record_sent(state, refs):

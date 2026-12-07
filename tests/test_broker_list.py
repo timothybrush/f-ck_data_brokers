@@ -110,9 +110,10 @@ class BrokerListTests(FdbCase):
         shipped = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['brokers']
         self.assertTrue(shipped)
         for entry in shipped:
-            self.assertEqual(sorted(set(entry) - {'name', 'email', 'website', 'rights_url', 'evidence', 'checked', 'only'}), [], entry['name'])
+            self.assertEqual(sorted(set(entry) - {'name', 'email', 'website', 'rights_url', 'evidence', 'checked', 'only', 'business'}), [], entry['name'])
             self.assertRegex(entry['evidence'], r'^https://', entry['name'] + ' says where it was read')
             self.assertTrue(set(entry.get('only', [])) <= set(laws.PLACES), entry['name'])
+            self.assertIn(entry.get('business', True), (True,), entry['name'] + ': "business" is true or absent')
         found = registry.read_more()
         self.assertEqual(len(found), len(shipped))
         local = {key for key, broker in found.items() if broker.get('only') == ['eu'] and broker['email']}
@@ -122,6 +123,73 @@ class BrokerListTests(FdbCase):
         self.assertFalse(local & {r['broker'] for r in tracker.prepare(self.state, 9999) + tracker.prepare_forms(self.state, 9999)}, 'someone in California is never made to write to them')
         person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', '', 'Austria', 'eu')
         self.assertEqual(local & {r['broker'] for r in tracker.prepare(self.state, 9999)}, local, 'someone in the European Union is')
+
+    def test_a_seller_of_work_contacts_is_written_to_only_once_the_person_turns_it_on(self):  # issue 94
+        registry.MORE_LIST = Path(self.folder.name, 'more.json')
+        registry.MORE_LIST.write_text(json.dumps({'brokers': [
+            {'name': 'Prospect Lists Example', 'email': 'privacy@prospects.example.com', 'website': 'https://prospects.example.com', 'evidence': 'https://prospects.example.com/lists', 'checked': '2026-12-06', 'business': True},
+            {'name': 'People Finder Example', 'email': 'privacy@finder.example.com', 'website': 'https://finder.example.com', 'evidence': 'https://finder.example.com/about', 'checked': '2026-12-06'}]}), encoding='utf-8')
+        found = registry.read_more()
+        seller = next(key for key, broker in found.items() if broker.get('business'))
+        finder = next(key for key in found if key != seller)
+        self.assertNotIn('business', found[finder])
+        self.person('california')
+        roster.take(self.state, found)
+        written = {r['broker'] for r in tracker.prepare(self.state, 9999) + tracker.prepare_forms(self.state, 9999)}
+        self.assertIn(finder, written)
+        self.assertNotIn(seller, written, 'off until the person turns it on, for the routine too')
+        self.assertEqual(roster.find_brokers(self.state, 'Prospect')['brokers'][0]['status'], 'sells work contacts; written to only after "business on"')
+        self.assertTrue(tracker.status(self.state)['work_contact_sellers'].startswith('not written to'))
+        # A word that merely appears in its name does not bring it in; its whole name writes to that one company.
+        self.assertEqual(tracker.prepare(self.state, 9999, 'lists'), [])
+        named = tracker.prepare(self.state, 9999, 'prospect lists example')
+        self.assertEqual([r['broker'] for r in named], [seller])
+        del self.state['requests'][named[0]['ref']]
+        # Turned on, the next letters include it.
+        self.assertTrue(roster.business(self.state, True)['written_to'])
+        made = tracker.prepare(self.state, 9999)
+        self.assertEqual([r['broker'] for r in made], [seller])
+        # Turned off again, its unsent letter is thrown away and nothing new is written to it.
+        self.assertEqual(roster.business(self.state, False), {'written_to': False, 'companies': 1, 'what': roster.WORK_CONTACTS})
+        self.assertNotIn(made[0]['ref'], self.state['requests'])
+        self.assertEqual(tracker.prepare(self.state, 9999), [])
+        # A letter that already went out carries on: its replies and reminders are still the person's.
+        roster.business(self.state, True)
+        sent = tracker.prepare(self.state, 1)[0]
+        tracker.mark_sent(self.state, [sent['ref']])
+        roster.business(self.state, False)
+        self.assertEqual(self.state['requests'][sent['ref']]['state'], 'sent')
+        # Over MCP and on the command line it is the same switch; leaving out "on" only looks.
+        storage.save(self.state)
+        self.assertTrue(mcp_server.call_tool('fdb_business', {'on': 'yes'})['written_to'])
+        self.assertTrue(mcp_server.call_tool('fdb_business', {})['written_to'])
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            cli.main(['business', 'off'])
+        self.assertIn('1 companies on your list sell work contacts. They are not written to.', out.getvalue())
+        self.assertFalse(storage.load()['business'])
+
+    def test_a_list_update_that_marks_a_company_as_a_work_contact_seller_takes_back_its_unsent_letter(self):  # issue 94
+        registry.MORE_LIST = Path(self.folder.name, 'more.json')
+        entry = {'name': 'Prospect Lists Example', 'email': 'privacy@prospects.example.com', 'website': 'https://prospects.example.com', 'evidence': 'https://prospects.example.com/lists', 'checked': '2026-12-06'}
+        registry.MORE_LIST.write_text(json.dumps({'brokers': [entry]}), encoding='utf-8')
+        self.person('california')
+        roster.take(self.state, registry.read_more())
+        waiting = [r for r in tracker.prepare(self.state, 9999) if r['broker'].startswith('more-')]
+        self.assertEqual(len(waiting), 1, 'before it is marked, everyone writes to it')
+        registry.MORE_LIST.write_text(json.dumps({'brokers': [dict(entry, business=True)]}), encoding='utf-8')
+        with mock.patch.object(registry, 'SOURCES', [dict(source, url='') for source in registry.SOURCES]):
+            roster.load_brokers(self.state)
+        seller = waiting[0]['broker']
+        self.assertTrue(self.state['brokers'][seller]['business'], 'the mark reaches a copy of the list made before it')
+        self.assertNotIn(waiting[0]['ref'], self.state['requests'], 'the letter nobody saw yet is taken back')
+        self.assertNotIn(seller, {r['broker'] for r in tracker.prepare(self.state, 9999)})
+        # Someone who turned the class on keeps theirs.
+        roster.business(self.state, True)
+        kept = [r for r in tracker.prepare(self.state, 9999) if r['broker'] == seller]
+        self.assertEqual(len(kept), 1)
+        with mock.patch.object(registry, 'SOURCES', [dict(source, url='') for source in registry.SOURCES]):
+            roster.load_brokers(self.state)
+        self.assertIn(kept[0]['ref'], self.state['requests'])
 
     def test_a_registry_typo_is_corrected_in_every_copy_of_the_list(self):  # issue 48
         # Each person's run reads the live California registry again, so a correction lives in more_brokers.json, never in brokers.json.
@@ -206,7 +274,10 @@ class BrokerListTests(FdbCase):
         self.assertGreater(len(registry.usable(bundled['brokers'])), 100)
         for key, broker in bundled['brokers'].items():
             self.assertRegex(key, r'^(ca-\d+|or-[a-z]+-\d+|tx-\d+|more-[a-z0-9-]+|app-[a-z0-9-]+)$')
-            self.assertEqual(sorted(k for k in broker if k not in ('same_as', 'delete_url', 'export_url', 'only')), ['email', 'name', 'rights_url', 'source', 'website'])
+            self.assertEqual(sorted(k for k in broker if k not in ('same_as', 'delete_url', 'export_url', 'only', 'business')), ['email', 'name', 'rights_url', 'source', 'website'])
+            if 'business' in broker:
+                self.assertIs(broker['business'], True)
+                self.assertTrue(key.startswith('more-'), 'only a hand-added entry is marked as a seller of work contacts; registry entries are unchanged')
             if 'same_as' in broker:
                 self.assertIn(broker['same_as'], bundled['brokers'])
                 self.assertNotIn('same_as', bundled['brokers'][broker['same_as']], 'a duplicate points at a real entry, never at another duplicate')

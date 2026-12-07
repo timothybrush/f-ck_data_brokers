@@ -5208,6 +5208,7 @@
    "website": "https://cleanlist.ca"
   },
   "more-clodura-ai": {
+   "business": true,
    "email": "info@clodura.com",
    "name": "Clodura.AI",
    "rights_url": "",
@@ -5225,25 +5226,6 @@
    "source": "reported, with evidence",
    "website": "https://www.coloradoresidentdirectory.com"
   },
-  "more-companydata-com-consumer-data-b-v": {
-   "email": "info@companydata.com",
-   "name": "CompanyData.com Consumer Data B.V.",
-   "only": [
-    "australia",
-    "canada_other",
-    "eu",
-    "israel",
-    "japan",
-    "mexico",
-    "other",
-    "quebec",
-    "switzerland",
-    "uk"
-   ],
-   "rights_url": "",
-   "source": "reported, with evidence",
-   "website": "https://companydata.com"
-  },
   "more-contatus": {
    "email": "",
    "name": "Contatus",
@@ -5255,6 +5237,7 @@
    "website": "https://contatus.net.br"
   },
   "more-corpdata": {
+   "business": true,
    "email": "updates@corpdata.co.uk",
    "name": "Corpdata Ltd",
    "only": [
@@ -5317,6 +5300,7 @@
    "website": "https://databubble.co.uk"
   },
   "more-data-hq": {
+   "business": true,
    "email": "compliance@datahq.co.uk",
    "name": "Data HQ Limited",
    "only": [
@@ -5387,6 +5371,7 @@
    "website": "https://www.datacentric.es"
   },
   "more-datagma": {
+   "business": true,
    "email": "gdpr@datagma.com",
    "name": "Datagma",
    "rights_url": "",
@@ -5572,6 +5557,7 @@
    "website": "https://www.experian.co.uk"
   },
   "more-fastbase": {
+   "business": true,
    "email": "compliance@fastbase.com",
    "name": "Fastbase",
    "rights_url": "",
@@ -5742,6 +5728,7 @@
    "website": "https://kbdirect.ch"
   },
   "more-kaspr": {
+   "business": true,
    "email": "privacy@kaspr.io",
    "name": "Kaspr",
    "rights_url": "",
@@ -6216,6 +6203,7 @@
    "website": "https://www.saz.com"
   },
   "more-scott-s-directories-macrae-s": {
+   "business": true,
    "email": "privacyofficer@macraes.com",
    "name": "Scott's Directories (MacRAE'S)",
    "only": [
@@ -6287,6 +6275,7 @@
    "website": "https://comprarbasesdedatos.com"
   },
   "more-sprouts-ai": {
+   "business": true,
    "email": "privacy@sprouts.ai",
    "name": "Sprouts.ai",
    "rights_url": "",

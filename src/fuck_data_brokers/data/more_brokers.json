@@ -1,5 +1,5 @@
 {
- "about": "Data brokers that are on no official registry. Each entry needs a name, a privacy email or a privacy page, and a link to evidence that the company sells, rents or shares personal information. Every address here was read on the company's own pages on the date in \"checked\". A company that holds people of one place only lists it in \"only\" (the place names this tool uses, such as \"eu\"), and nobody living elsewhere is made to write to it. Entries are reviewed before they are merged. \"looked_at\" names companies that were checked and not added, with the reason, so nobody checks them twice. \"dead\" lists registry addresses that cannot receive mail, or that answer they are not read for privacy requests or cannot match a request that names a person, or whose company says on its own pages that it takes requests only through its form or by phone, with the reason; the company takes the address another registry lists for it. \"found\" gives, by registry key, the address read on the company's own pages for a company the registries leave with no working address, or only the request page when the company takes requests nowhere else; a working registry address always wins. \"same\" says, by registry key, that two entries are one company when a typo keeps their names from matching. \"left_out\" names, by registry key, a registrant nobody is written to, with the reason: it has closed, or its own pages show a business that does not trade people's data, so a letter would only hand it a name it never had.",
+ "about": "Data brokers that are on no official registry. Each entry needs a name, a privacy email or a privacy page, and a link to evidence that the company sells, rents or shares personal information. Every address here was read on the company's own pages on the date in \"checked\". A company that holds people of one place only lists it in \"only\" (the place names this tool uses, such as \"eu\"), and nobody living elsewhere is made to write to it. A company that sells the contact details of people at work (name, job, work email and phone, for sales teams) has \"business\": true, and nobody writes to it unless they turn that on. Entries are reviewed before they are merged. \"looked_at\" names companies that were checked and not added, with the reason, so nobody checks them twice. \"dead\" lists registry addresses that cannot receive mail, or that answer they are not read for privacy requests or cannot match a request that names a person, or whose company says on its own pages that it takes requests only through its form or by phone, with the reason; the company takes the address another registry lists for it. \"found\" gives, by registry key, the address read on the company's own pages for a company the registries leave with no working address, or only the request page when the company takes requests nowhere else; a working registry address always wins. \"same\" says, by registry key, that two entries are one company when a typo keeps their names from matching. \"left_out\" names, by registry key, a registrant nobody is written to, with the reason: it has closed, or its own pages show a business that does not trade people's data, so a letter would only hand it a name it never had.",
  "brokers": [
   {
    "name": "Acxiom Deutschland GmbH",
@@ -199,25 +199,6 @@
    "checked": "2026-12-02"
   },
   {
-   "name": "CompanyData.com Consumer Data B.V.",
-   "email": "info@companydata.com",
-   "website": "https://companydata.com",
-   "evidence": "https://companydata.com/consumer-data/",
-   "checked": "2026-12-02",
-   "only": [
-    "eu",
-    "uk",
-    "switzerland",
-    "australia",
-    "quebec",
-    "canada_other",
-    "mexico",
-    "japan",
-    "israel",
-    "other"
-   ]
-  },
-  {
    "name": "Contatus",
    "website": "https://contatus.net.br",
    "rights_url": "https://contatus.net.br/remover-dados",
@@ -235,7 +216,8 @@
    "only": [
     "uk"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "business": true
   },
   {
    "name": "Cotality Australia (RP Data Pty Ltd, formerly CoreLogic)",
@@ -275,7 +257,8 @@
    "only": [
     "uk"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "business": true
   },
   {
    "name": "Data Locator Group Ltd (Consumer Lifestyles, Surveys.co.uk)",
@@ -812,7 +795,8 @@
     "quebec",
     "canada_other"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "business": true
   },
   {
    "name": "Seawave Media Ltd",
@@ -1446,7 +1430,8 @@
    "email": "info@clodura.com",
    "website": "https://www.clodura.ai",
    "evidence": "https://www.clodura.ai/privacy-policy/",
-   "checked": "2026-12-05"
+   "checked": "2026-12-05",
+   "business": true
   },
   {
    "name": "Colorado Resident Directory",
@@ -1464,7 +1449,8 @@
    "email": "gdpr@datagma.com",
    "website": "https://datagma.com",
    "evidence": "https://datagma.com/en",
-   "checked": "2026-12-05"
+   "checked": "2026-12-05",
+   "business": true
   },
   {
    "name": "Drunk Drivers (drunkdrivers.org)",
@@ -1482,7 +1468,8 @@
    "email": "compliance@fastbase.com",
    "website": "https://www.fastbase.com",
    "evidence": "https://www.fastbase.com/privacy-policy",
-   "checked": "2026-12-05"
+   "checked": "2026-12-05",
+   "business": true
   },
   {
    "name": "FloridaParcels.com",
@@ -1500,7 +1487,8 @@
    "email": "privacy@kaspr.io",
    "website": "https://www.kaspr.io",
    "evidence": "https://www.kaspr.io/privacy-policy",
-   "checked": "2026-12-05"
+   "checked": "2026-12-05",
+   "business": true
   },
   {
    "name": "Ohio Resident Database",
@@ -1551,7 +1539,8 @@
    "email": "privacy@sprouts.ai",
    "website": "https://sprouts.ai",
    "evidence": "https://sprouts.ai/privacy-policy",
-   "checked": "2026-12-05"
+   "checked": "2026-12-05",
+   "business": true
   },
   {
    "name": "Classmates.com",
@@ -2625,6 +2614,11 @@
    "name": "Gutenberg AG (adressen.li)",
    "checked": "2026-12-02",
    "why": "Read 2026-12-02. It publishes the Liechtenstein phone book for Telecom Liechtenstein; nothing read shows it sells or rents the listings."
+  },
+  "more-companydata-com-consumer-data-b-v": {
+   "name": "CompanyData.com Consumer Data B.V.",
+   "checked": "2026-12-07",
+   "why": "Read 2026-12-07. Its consumer data page now sells identity, bank and risk checks that a client runs in its own onboarding, with the consumer's consent, and offers consumer records for campaigns only with opt-in and only on quote. CompanyData.com wrote on 2026-12-07 that it holds business data from official business registers only, that its only household data is postal addresses in the Netherlands without names, rented from other sources for one-off postal campaigns and being phased out, and that CompanyData.com Consumer Data B.V. will be dissolved. A letter naming a person cannot be matched to anything it holds."
   }
  }
 }

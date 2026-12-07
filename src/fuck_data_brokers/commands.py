@@ -288,6 +288,17 @@ def do_skip(state, text, undo):
     print(('No longer skipping ' if undo else 'Skipping ') + str(len(names)) + ' brokers' + (': ' + ', '.join(names[:8]) + (' ...' if len(names) > 8 else '') if names else '.'))
 
 
+def do_business(state, switch=None):
+    """Turn letters to work-contact sellers on or off. From the menu (no switch given) it explains and asks."""
+    if switch is None:
+        now = roster.business(state)
+        print('\n' + now['what'] + '\n\nRight now they are ' + ('written to.' if now['written_to'] else 'not written to.'))
+        switch = {'y': 'on', 'n': 'off'}.get(prompts.ask('Write to them? (y/n, Enter to leave it as it is)').lower()[:1], '')
+    done = roster.business(state, {'on': True, 'off': False}.get(switch))
+    print(str(done['companies']) + ' companies on your list sell work contacts. They are ' + ('written to: the next "letters" or "auto" includes them.' if done['written_to'] else 'not written to.')
+          + ('' if switch else ' Run "business on" or "business off" to change it.'))
+
+
 def do_noid(state, ref):
     result = tracker.form_demands_id(state, ref)
     print('\n' + result['broker'] + ': ' + result['meaning'])
