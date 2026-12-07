@@ -6,7 +6,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import errors, formcheck, pages, replies
+from fuck_data_brokers import addresses, errors, formcheck, pages, replies
 
 from .support import FdbCase
 
@@ -126,7 +126,7 @@ class FormCheckTests(FdbCase):
     def test_only_their_own_site_or_a_form_service_is_ever_read(self):
         broker = self.form_broker()
         for url, ok in [('https://broker1.example.com/privacy', True), ('https://www.broker1.example.com/x', True), ('https://privacyportal.onetrust.com/webform/a/b', True),
-                        ('https://acme-privacy.my.onetrust.com/webform/a/b', True), ('https://docs.google.com/forms/d/e/x/viewform', True), ('https://docs.google.com/document/d/x', False),
+                        ('https://acme-privacy.my.onetrust.com/webform/a/b', True), ('https://docs.google.com/forms/d/e/x/viewform', False), ('https://docs.google.com/document/d/x', False),
                         ('http://broker1.example.com/privacy', False), ('https://tracker.example.net/click?u=1', False), ('https://evil-onetrust.com/x', False)]:
             self.assertEqual(formcheck.form_host_allowed(url, broker), ok, url)
         with mock.patch.object(urllib.request.OpenerDirector, 'open') as opened:
@@ -145,6 +145,42 @@ class FormCheckTests(FdbCase):
         for elsewhere in ('http://broker1.example.com/privacy', 'https://tracker.example.net/x', 'ftp://broker1.example.com/f'):
             with self.assertRaises(errors.Oops, msg=elsewhere):
                 hop.redirect_request(asked, None, 302, 'Found', {}, elsewhere)
+
+    def test_a_google_form_is_theirs_only_when_their_record_names_it_or_their_own_site_sends_you_there(self):
+        """Anyone can make a Google Form, so a link to one proves nothing about whose it is. It counts as the broker's
+        only when it is the very form their record names, or their own site redirects to it. A reply that names
+        another is still read and the request still goes to their form: their own page, with the link set aside and
+        named, so the person can look at it themselves."""
+        theirs, stranger = ('https://docs.google.com/forms/d/e/1FAIpQLSeTheirOwnForm0123456789/viewform', 'https://docs.google.com/forms/d/e/1FAIpQLSeSomeoneElses0123456789/viewform')
+        broker = self.form_broker()
+        broker['rights_url'], broker['website'] = theirs, theirs  # as one registry has it: no site but the form
+        for url, ok in [(theirs, True), (theirs.replace('/viewform', '/viewform?usp=sf_link'), True), (stranger, False), ('https://docs.google.com/document/d/x', False),
+                        ('https://www.google.com/', False), ('https://docs.google.com/forms/u/0/', False)]:
+            self.assertEqual(formcheck.form_host_allowed(url, broker), ok, url)
+        broker['rights_url'], broker['website'] = '', 'https://broker1.example.com'
+        hop = formcheck.StayOnTheirSite(broker)
+        self.assertEqual(hop.redirect_request(urllib.request.Request('https://broker1.example.com/privacy'), None, 302, 'Found', {}, stranger).full_url, stranger,
+                         'their own site sending you there vouches for it')
+        for start in ('https://privacyportal.onetrust.com/webform/a/b', theirs):
+            with self.assertRaises(errors.Oops, msg=start):
+                hop.redirect_request(urllib.request.Request(start), None, 302, 'Found', {}, stranger)
+
+        request = self.sent_request()
+        broker = self.state['brokers'][request['broker']]
+        result = replies.read_reply(self.state, request['ref'], 'This mailbox is not monitored. Please fill in our deletion form: ' + stranger)
+        self.assertEqual((result['kind'], request['state']), ('use_form', 'form'), 'the reply is still read and the request still goes to their form')
+        self.assertNotIn('form_url', request)
+        self.assertEqual(formcheck.request_form(self.state, request), addresses.form_url(broker), 'their own page, not the stranger\'s form')
+        self.assertIn(stranger, result['meaning'], 'the link set aside is named')
+        with mock.patch.object(urllib.request.OpenerDirector, 'open') as opened:
+            opened.return_value.__enter__.return_value.read.return_value = GOOGLE_FORM.encode()
+            found = formcheck.form_check(self.state, request['ref'], stranger)
+        self.assertEqual(opened.call_args[0][0].full_url, stranger, 'a form the person gives themselves is read for them')
+        self.assertIn('anyone can make one', found['meaning'])
+        self.assertNotIn('form_url', request, 'and reading it does not make it theirs')
+        broker['rights_url'] = theirs
+        replies.read_reply(self.state, request['ref'], 'Please fill in our deletion form: ' + theirs)
+        self.assertEqual(request.get('form_url'), theirs, 'the form their record names is kept')
 
     def test_a_label_around_its_box_names_that_box_and_an_odd_page_is_unknown_not_a_crash(self):
         broker = self.form_broker()

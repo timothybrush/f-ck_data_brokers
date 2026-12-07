@@ -1,5 +1,6 @@
 """Email and web addresses, read the way registries and brokers actually write them."""
 
+import email.utils
 import re
 
 
@@ -11,6 +12,20 @@ def clean_email(value):
 def email_domain(address):
     found = clean_email(address)
     return found.rsplit('@', 1)[1] if '@' in found else ''
+
+
+def sender(header):
+    """Who a mail is from: the address inside <...>. One written into the name in front of it is not the sender:
+    "privacy@broker.example" <someone@elsewhere.example> is someone@elsewhere.example."""
+    return email.utils.parseaddr(str(header or ''))[1].strip().lower()
+
+
+def plain_domain(address):
+    """The domain of an address, only when all of it is a plain domain name. clean_email stops at the first character
+    it does not take, so x@broker.example_x.elsewhere.example, or the same with a Cyrillic letter, reads as broker.example;
+    here such a domain reads as nothing, so it never passes for the broker's."""
+    local, _, domain = str(address or '').strip().lower().rpartition('@')
+    return domain if local and re.fullmatch(r'[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}', domain) else ''
 
 
 def web_address(value):

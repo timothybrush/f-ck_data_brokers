@@ -72,7 +72,7 @@ def smtp_send(profile, items, password=None, sent=lambda item, bounced=False: No
             message['Date'], message['Message-ID'] = email.utils.formatdate(), email.utils.make_msgid(domain=profile['email'].rsplit('@', 1)[-1])
             try:
                 server.send_message(message)
-                sent(item)
+                sent(dict(item, message_id=message['Message-ID']))  # a true bounce carries this ID back; see inbound.believed_bounce
             except smtplib.SMTPRecipientsRefused:
                 sent(item, bounced=True)
 

@@ -241,3 +241,77 @@ class InboxTests(FdbCase):
         self.assertEqual([item['kind'] for item in found], ['stranger', 'stranger', 'stranger'])
         self.assertEqual((sheet['state'], emailed['state']), ('sent', 'sent'))
         self.assertIn('an unknown address', found[0]['meaning'])
+
+    def test_a_sender_that_only_looks_like_the_broker_changes_nothing(self):
+        """The broker's address written into the name in front of <...>, or a domain that only starts like theirs, is
+        someone else: such mail once closed a request as done."""
+        request = self.sent_request('california')
+        broker = self.state['brokers'][request['broker']]
+        domain = broker['email'].split('@')[1]
+        Mailbox, _ = self.imap_server({request['ref']: {
+            b'1': self.raw_mail('"' + broker['email'] + '" <thief@collector.example.net>', 'Re: ' + request['subject'], 'We have deleted your personal information.', '<name@x.example>'),
+            b'2': self.raw_mail('privacy@' + domain + '_x.collector.example.net', 'Re: ' + request['subject'], 'We have deleted your personal information.', '<alike@x.example>'),
+            b'3': self.raw_mail('Their Privacy Team <PRIVACY@' + domain.upper() + '>', 'Re: ' + request['subject'], 'We have deleted your personal information.', '<real@x.example>')}})
+        os.environ['FDB_IMAP_HOST'] = 'imap.example.com'
+        found = inbound.inbox(self.state, 'app-password-for-test', Mailbox)
+        self.assertEqual([item['kind'] for item in found], ['stranger', 'stranger', 'done'], 'only the broker\'s own address, inside <...>, is the broker')
+        self.assertIn('thief@collector.example.net', found[0]['meaning'], 'the person is told who really wrote')
+        self.assertEqual(request['state'], 'done')
+
+    def test_a_bounce_is_believed_only_from_your_provider_the_broker_or_with_the_letters_id(self):
+        """Anyone can write "mailer-daemon" in front of their own domain, and a bounce closes a request. So a bounce is
+        believed only when it carries the ID the letter went out with, or comes from your own provider's mail server or
+        from the broker's own domain. Any other is listed for you and changes nothing. Mail that cannot be read is
+        listed too, and the rest is still read."""
+        person.set_profile(self.state, 'Avery Exampleton', 'avery@example.org', 'Sampleville', 'CA', 'USA', 'california')
+        for n in range(1, 6):  # no website, so no form: a believed bounce closes the request
+            self.state['brokers']['b-' + str(n)] = {'name': 'Broker ' + str(n), 'email': 'privacy@broker' + str(n) + '.example.com', 'website': ''}
+        made = {r['broker']: r for r in tracker.prepare(self.state, 10)}
+        os.environ['FDB_SMTP_HOST'] = 'mail.example.org'
+        seen, server, no_wait = self.mail_server()
+        with server, no_wait:
+            tracker.send_all(self.state, 10, 'app-password-for-test')
+        went = {message['To']: message['Message-ID'] for message in seen['messages']}
+        self.assertEqual(made['b-2']['sent_ids'], [went['privacy@broker2.example.com']], 'the ID each letter went out with is kept')
+
+        def bounce(sender, key, carries_id=False):
+            to, request = self.state['brokers'][key]['email'], made[key]
+            copy = 'To: ' + to + '\nSubject: ' + request['subject'] + '\n' + ('Message-ID: ' + request['sent_ids'][0] + '\n' if carries_id else '')
+            return ('From: ' + sender + '\nSubject: Undelivered Mail Returned to Sender\nMessage-ID: <' + key + '@bounce.example>\nMIME-Version: 1.0\n'
+                    'Content-Type: multipart/report; report-type=delivery-status; boundary="b"\n\n'
+                    '--b\nContent-Type: text/plain\n\nYour message to ' + to + ' could not be delivered: the address does not exist.\n'
+                    '--b\nContent-Type: message/delivery-status\n\nFinal-Recipient: rfc822; ' + to + '\nAction: failed\nStatus: 5.1.1\n'
+                    '--b\nContent-Type: text/rfc822-headers\n\n' + copy + '--b--\n').encode()
+        odd = ('From: privacy@broker5.example.com\nSubject: Re: ' + made['b-5']['subject'] + '\nMessage-ID: <odd@broker5.example>\n'
+               'Content-Type: text/plain; charset=x-no-such-charset\n\nWe have deleted your data.\n').encode()
+        Mailbox, _ = self.imap_server({'all': {
+            b'1': bounce('Mail Delivery System <MAILER-DAEMON@collector.example.net>', 'b-1'),  # a stranger's, with no ID
+            b'2': odd,  # a charset nobody knows: reading it raises
+            b'3': bounce('Mail Delivery System <mailer-daemon@relay.elsewhere.example>', 'b-2', carries_id=True),  # someone else's server, with the ID
+            b'4': bounce('Mail Delivery Subsystem <mailer-daemon@mx.example.org>', 'b-3'),  # your own provider's server
+            b'5': bounce('postmaster@mx.broker4.example.com', 'b-4')}})  # the broker's own mail server
+        os.environ['FDB_IMAP_HOST'] = 'imap.example.org'
+        found = inbound.inbox(self.state, 'app-password-for-test', Mailbox)
+        self.assertEqual([(item['ref'], item['kind']) for item in found], [(made['b-1']['ref'], 'unconfirmed'), (made['b-5']['ref'], 'unreadable'), (made['b-2']['ref'], 'bounced'),
+                                                                          (made['b-3']['ref'], 'bounced'), (made['b-4']['ref'], 'bounced')])
+        self.assertEqual((made['b-1']['state'], made['b-5']['state']), ('sent', 'sent'), 'the stranger\'s bounce and the mail that could not be read changed nothing')
+        self.assertEqual(found[0]['reads_as'], 'bounced')
+        self.assertIn('collector.example.net', found[0]['meaning'], 'the person is told who really wrote')
+        self.assertIn('reply', found[1]['meaning'], 'and how to hand over what could not be read')
+        self.assertEqual(inbound.inbox(self.state, 'app-password-for-test', Mailbox), [], 'none of it is read twice')
+
+    def test_a_mailbox_that_cannot_be_read_never_stops_the_scheduled_run(self):
+        self.sent_request('california')
+        with mock.patch.object(inbound, 'inbox', mock.Mock(side_effect=LookupError('unknown encoding: x-no-such-charset'))):
+            done = tracker.routine(self.state, 1, read=True)
+        self.assertTrue(any(note.startswith('Your mailbox was not read') for note in done['notes']), done['notes'])
+        self.assertIn('send_page', done, 'the rest of the run still happened')
+
+    def test_the_reading_server_stays_with_the_sending_servers_company(self):
+        """The app password goes to the reading server, so a name that only contains "smtp" is never rewritten into
+        another company's domain: mail.smtp2go.com is not mail.imap2go.com."""
+        self.assertEqual(inbound.imap_host({'email': 'avery@gmail.com'}), 'imap.gmail.com')
+        for sending, reading in (('smtp.gmail.com', 'imap.gmail.com'), ('smtp.mail.yahoo.com', 'imap.mail.yahoo.com'), ('smtp.mail.me.com', 'imap.mail.me.com'),
+                                 ('mail.example.org', 'mail.example.org'), ('mail.smtp2go.com', 'mail.smtp2go.com'), ('smtp.smtpmail.example', 'imap.smtpmail.example')):
+            os.environ['FDB_SMTP_HOST'] = sending
+            self.assertEqual(inbound.imap_host({'email': 'avery@example.org'}), reading, sending)

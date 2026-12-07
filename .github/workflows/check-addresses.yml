@@ -10,6 +10,8 @@ name: Find addresses that cannot receive mail
 # - If a twentieth of the list looks dead at once, that is a lookup fault, and nothing is changed.
 # - Entries a person added by hand are never removed by this job.
 # - The tests run before and after, so a list that breaks the tool is never committed.
+# - The tests and the lookups run in a job that holds no secret. The deploy key opens only in a second job, which runs
+#   none of this repository's code: it takes the one list file, checks it still has the list's shape, and pushes it.
 
 on:
   schedule:
@@ -17,7 +19,8 @@ on:
   workflow_dispatch:
 
 # main is protected, and the job's own token may not push to it. The list is pushed with a deploy key kept in the
-# list-jobs environment, which only a run on main can open. That push also starts "Find new data brokers".
+# list-jobs environment, which only a run on main can open, and only the push job does. That push also starts
+# "Find new data brokers".
 permissions:
   contents: read
 
@@ -28,13 +31,13 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    environment: list-jobs
     timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.keep.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ssh-key: ${{ secrets.LIST_DEPLOY_KEY }}
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -120,19 +123,91 @@ jobs:
           EOF
       - name: Tests pass with the new list
         run: python -m unittest
-      - name: Commit if an address died or came back
+      - name: Keep the list if an address died or came back
+        id: keep
         run: |
           if git diff --quiet -- src/fuck_data_brokers/data/more_brokers.json; then
             echo "No address changed."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/fuck_data_brokers/data/more_brokers.json
+          mkdir -p "$RUNNER_TEMP/list"
+          cp src/fuck_data_brokers/data/more_brokers.json "$RUNNER_TEMP/list/more_brokers.json"
           {
             tail -n 1 check.txt
             echo
             grep -E '^(dead|back|problem): ' check.txt || true
-          } > message.txt
-          git commit -F message.txt
-          git push || { git pull --rebase && git push; }
+          } > "$RUNNER_TEMP/list/message.txt"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.keep.outputs.changed == 'true'
+        with:
+          name: address-list
+          path: ${{ runner.temp }}/list/
+          retention-days: 1
+
+  push:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment: list-jobs
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.LIST_DEPLOY_KEY }}
+          persist-credentials: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: address-list
+          path: ${{ runner.temp }}/list/
+      - name: Check the list and push it
+        env:
+          LIST: src/fuck_data_brokers/data/more_brokers.json
+          NEW: ${{ runner.temp }}/list/more_brokers.json
+          MESSAGE: ${{ runner.temp }}/list/message.txt
+        run: |
+          # Nothing from this repository runs here: these lines, git, and Python's own json module with -I, which never
+          # imports from the folder it runs in. Each check that fails pushes nothing and says why; the next run tries again.
+          if [ ! -f "$NEW" ] || [ -L "$NEW" ] || [ ! -f "$MESSAGE" ] || [ -L "$MESSAGE" ]; then
+            echo "::warning::The list job handed over no list file, so nothing was pushed."
+            exit 0
+          fi
+          if ! python3 -I - "$LIST" "$NEW" <<'PY'
+          import json, sys
+          old, new = (json.load(open(path, encoding='utf-8')) for path in sys.argv[1:3])
+          same = isinstance(new, dict) and set(new) == set(old) and all(type(new[key]) is type(old[key]) for key in old)
+          sys.exit(0 if same and len(new['brokers']) * 2 >= len(old['brokers']) else 1)
+          PY
+          then
+            echo "::warning::The new list does not have the old one's shape, or lost more than half its brokers at once, so nothing was pushed."
+            exit 0
+          fi
+          cp "$NEW" "$LIST"
+          if git diff --quiet -- "$LIST"; then
+            echo "main already has this list."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$LIST"
+          git commit -q -F "$MESSAGE"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main 2> "$RUNNER_TEMP/push.txt"; then
+              cat "$RUNNER_TEMP/push.txt"
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/push.txt"
+            if grep -qE 'rejected.*(fetch first|non-fast-forward)' "$RUNNER_TEMP/push.txt"; then
+              # main moved while this ran: put the one commit on top of the new main and try again.
+              if ! git pull -q --rebase origin main; then
+                git rebase --abort || true
+                echo "::warning::main changed the same list while this ran, so nothing was pushed. The next run starts from the new main."
+                exit 0
+              fi
+            fi
+            sleep $((attempt * 10))
+          done
+          # Not a race, and three tries failed: most likely the deploy key. No later run can fix that, so say it loudly.
+          echo "::error::The list could not be pushed to main. Check LIST_DEPLOY_KEY in the list-jobs environment and the deploy key on the repository."
+          exit 1

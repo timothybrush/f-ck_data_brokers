@@ -115,7 +115,11 @@ def send_all(state, limit=20, password=None):
             request.update(state='form', via='form', body=templates.form_text(profile, request['law'], item['ref'])) if addresses.form_url(state['brokers'][request['broker']]) else request.update(state='bounced')
             records.log(request, 'Bounced: ' + item['to'] + ' does not exist.')
             done.append(item['ref'] + ' (bounced: ' + item['to'] + ' does not exist)')
-        elif item['label'] == 'request':
+            storage.save(state)
+            return
+        if item.get('message_id'):  # the last few IDs its letters went out with: a bounce that carries one is believed
+            request['sent_ids'] = (request.get('sent_ids') or [])[-9:] + [item['message_id']]
+        if item['label'] == 'request':
             mark_sent(state, [item['ref']])
             done.append(item['ref'])
         else:
@@ -208,8 +212,8 @@ def routine(state, limit=20, send=False, read=False):
     if read:
         try:
             done['notes'].append(str(len(inbound.inbox(state))) + ' new replies read from your mailbox.')
-        except (errors.Oops, OSError) as problem:
-            done['notes'].append('Your mailbox was not read: ' + str(problem)[:200])
+        except Exception as problem:  # whatever went wrong there, the rest of the run still happens
+            done['notes'].append('Your mailbox was not read: ' + (str(problem) or type(problem).__name__)[:200])
     chased = chase(state)
     done['forms_waiting'] = sum(1 for r in state['requests'].values() if records.form_waiting(r))
     done['reminders_written'], done['complaints_ready'] = len(chased['reminders']), len(chased['complaints'])

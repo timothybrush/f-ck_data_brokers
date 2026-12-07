@@ -300,6 +300,18 @@ class ReplyTests(FdbCase):
                            'We have received your request and will respond within 45 days.': 'received'}.items():
             self.assertEqual(replies.classify(text), kind, text)
 
+    def test_an_address_that_only_looks_like_the_brokers_is_never_written_to(self):
+        """broker.com_x.elsewhere.example and broker.com + a Cyrillic а + .elsewhere.example start like the broker's domain,
+        and are someone else's: a "moved" reply naming one once sent the whole letter there."""
+        request = self.sent_request()
+        broker = self.state['brokers'][request['broker']]
+        address, domain = broker['email'], broker['email'].split('@')[1]
+        for fake in ('privacy@' + domain + '_x.collector.example.net', 'privacy@' + domain + 'а.collector.example.net', 'privacy@' + domain + 'а'):
+            found = replies.read_reply(self.state, request['ref'], 'This mailbox is no longer monitored. Please send your request to ' + fake + ' instead.')
+            self.assertEqual((found['kind'], broker['email'], request['state']), ('moved', address, 'sent'), fake)
+        found = replies.read_reply(self.state, request['ref'], 'This mailbox is no longer monitored. Please send your request to DPO@' + domain.upper() + ' instead.')
+        self.assertEqual((broker['email'], request['state']), ('dpo@' + domain, 'draft'), 'their own domain is still believed')
+
     def test_a_reply_finds_its_own_request_and_an_empty_paste_is_refused(self):
         request = self.sent_request()
         other = tracker.prepare(self.state, 1)[0]

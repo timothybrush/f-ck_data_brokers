@@ -17,6 +17,7 @@ from . import VERSION, addresses, clock, errors, records
 # shortener, a stranger's site) is left alone.
 FORM_HOSTS = ('onetrust.com', 'dporganizer.com', 'datagrail.io', 'ketch.com', 'transcend.io', 'securiti.ai', 'truyo.com', 'osano.com', 'trustarc.com')
 GOOGLE_FORMS = re.compile(r'https://docs\.google\.com/forms/', re.IGNORECASE)
+GOOGLE_FORM_ID = re.compile(r'https://docs\.google\.com/forms/d/(?:e/)?([A-Za-z0-9_-]{10,})', re.IGNORECASE)
 
 # What a field asks for, read from its label. The first match wins, so "Email address" is an email, not an address.
 ASKS = [
@@ -51,14 +52,36 @@ def registered_domain(host):
     return '.'.join(parts[-3:] if len(parts) > 2 and len(parts[-1]) == 2 and parts[-2] in ('co', 'com', 'org', 'net', 'gov', 'ac') else parts[-2:])
 
 
-def form_host_allowed(url, broker):
-    """A form page we may read: https, and on the broker's own domain or a known privacy form service."""
+def google_form(url):
+    """Which Google Form a link opens, or nothing."""
+    found = GOOGLE_FORM_ID.match(str(url or '').strip())
+    return found.group(1) if found else ''
+
+
+def their_domains(broker):
+    """The broker's own domains: its mail domain and the sites in its record. A Google Form in its record does not make
+    all of google.com theirs."""
+    sites = [addresses.web_address(broker.get(k)) for k in ('website', 'rights_url')]
+    return ({registered_domain(addresses.email_domain(broker.get('email')))} | {registered_domain(urllib.parse.urlsplit(site).hostname or '') for site in sites if not GOOGLE_FORMS.match(site)}) - {''}
+
+
+def form_host_allowed(url, broker, vouched=''):
+    """A form page we may read: https, and on the broker's own domain or a known privacy form service. Anyone can make
+    a Google Form, so one counts only when it is the very form the broker's record names, or the one `vouched` for:
+    where their own site sent us, or a form the person gave us to read themselves."""
     parsed = urllib.parse.urlsplit(str(url))
     host = (parsed.hostname or '').lower()
     if parsed.scheme != 'https' or not host:
         return False
-    theirs = {registered_domain(addresses.email_domain(broker.get('email')))} | {registered_domain(urllib.parse.urlsplit(addresses.web_address(broker.get(k))).hostname or '') for k in ('website', 'rights_url')}
-    return bool(GOOGLE_FORMS.match(url)) or registered_domain(host) in (theirs - {''}) or any(host == h or host.endswith('.' + h) for h in FORM_HOSTS)
+    if GOOGLE_FORMS.match(url):
+        return bool(google_form(url)) and google_form(url) in {google_form(broker.get(k)) for k in ('rights_url', 'website')} | {google_form(vouched)}
+    return registered_domain(host) in their_domains(broker) or any(host == h or host.endswith('.' + h) for h in FORM_HOSTS)
+
+
+def strangers_forms(text, broker):
+    """Google Forms a reply links to that are not the broker's own, as far as anyone can tell: set aside, and named."""
+    found = (url.rstrip('.,;:!?') for url in re.findall(r'https://[^\s"<>\'\])]+', html.unescape(str(text))))
+    return sorted({url for url in found if GOOGLE_FORMS.match(url) and not form_host_allowed(url, broker)})
 
 
 def form_link(text, broker, profile, ref=''):
@@ -85,16 +108,17 @@ class StayOnTheirSite(urllib.request.HTTPRedirectHandler):
         self.broker = broker
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not form_host_allowed(newurl, self.broker):  # refused before it is asked for: no request ever reaches it
+        sent_by_them = registered_domain(urllib.parse.urlsplit(req.full_url).hostname or '') in their_domains(self.broker)  # their own site vouches for a Google Form
+        if not form_host_allowed(newurl, self.broker, newurl if sent_by_them else ''):  # refused before it is asked for: no request ever reaches it
             where = urllib.parse.urlsplit(newurl)
             raise errors.Oops('Their page sent me on to ' + where.scheme + '://' + (where.hostname or '') + ', which is not ' + self.broker['name'] + '\'s own https site or a privacy form service, so I stopped.')
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def read_page(url, broker):
+def read_page(url, broker, vouched=''):
     """Fetch one form page, the way a browser asks for it, but with no cookies and nothing about you. A redirect is
     followed only while every hop stays on the broker's domain or the form services."""
-    if not form_host_allowed(url, broker):
+    if not form_host_allowed(url, broker, vouched):
         raise errors.Oops('That page is not on ' + broker['name'] + '\'s own website or a privacy form service, so it is not read.')
     asked = urllib.request.Request(url, headers={'User-Agent': 'fuck_data_brokers/' + VERSION + ' (reads what a privacy form asks for)', 'Accept': 'text/html,*/*'})
     with urllib.request.build_opener(StayOnTheirSite(broker)).open(asked, timeout=30) as response:  # nosec B310
@@ -290,13 +314,16 @@ def form_check(state, ref, url=''):
     if not request:
         raise errors.Oops('No request with reference ' + str(ref) + '.')
     broker = state['brokers'][request['broker']]
-    url = str(url or '').strip() or request_form(state, request)
+    given = str(url or '').strip()  # a Google Form the person gives is read for them; reading it does not make it the broker's
+    url = given or request_form(state, request)
     if not url:
         raise errors.Oops(broker['name'] + ' has no form page on record. Give its address.')
     try:
-        found = check_form(url, broker)
+        found = check_form(url, broker, read=lambda page, whose: read_page(page, whose, given))
     except (urllib.error.URLError, OSError, ValueError) as problem:
         raise errors.Oops('Their form could not be read: ' + (str(getattr(problem, 'reason', '') or problem) or type(problem).__name__)[:160]) from None
+    if GOOGLE_FORMS.match(url) and not form_host_allowed(url, broker):
+        found['meaning'] = ('This Google Form is not the one in ' + broker['name'] + '\'s record, and anyone can make one: fill it in only if you know it is theirs. ') + found['meaning']
     request['form_check'] = {k: found[k] for k in ('url', 'made_with', 'needs', 'may_need', 'optional', 'checked', 'meaning')}
     records.log(request, 'Form read: ' + (', '.join(found['needs']) or 'nothing') + ' beyond what the letter gave.')
     return {'ref': request['ref'], 'broker': broker['name'], **found}
