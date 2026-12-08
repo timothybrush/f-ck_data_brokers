@@ -1563,6 +1563,36 @@
     "eu"
    ],
    "checked": "2026-12-08"
+  },
+  {
+   "name": "MKD Groupe",
+   "email": "dpo@mkdgroupe.com",
+   "website": "https://mkdgroupe.com",
+   "evidence": "https://mkdgroupe.com/fichiers-btoc/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "MV GROUP (Profilia)",
+   "email": "dpo@mv-group.fr",
+   "website": "https://www.mv-group.fr",
+   "evidence": "https://www.mv-group.fr/expertises/megabases/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "CAPENCY (Rekkolt, DQE)",
+   "email": "info@capency.com",
+   "website": "https://www.rekkolt.com",
+   "evidence": "https://www.rekkolt.com/megabase-location-enrichissement",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
   }
  ],
  "looked_at": {
@@ -2250,7 +2280,11 @@
   "Zlookup (zlookup.com)": "Read 2026-12-05. Free worldwide reverse phone lookup; its privacy page has only a hello@ address for questions about the policy and no removal or opt-out route.",
   "ZoSearch (zosearch.com)": "Tried 2026-12-05. Connection timed out, the site never answered.",
   "Zumper, Inc. (zumper.com)": "Tried 2026-12-05. Home page returned status 406.",
-  "Dekuple (ADLPartner)": "Read 2026-12-08. Its own privacy policy names only companies of its group and service providers as recipients of personal data; no sale or rental of data is mentioned."
+  "Dekuple (ADLPartner)": "Read 2026-12-08. Its own privacy policy names only companies of its group and service providers as recipients of personal data; no sale or rental of data is mentioned.",
+  "DBC (dbcfrance.com)": "Read 2026-12-08. A French list broker that rents consumer files owned by its partners; its privacy page calls it a processor that does not handle requests from the people in those files itself, so a letter belongs with the partner that collected the data.",
+  "Ideabase (Ideactif)": "Read 2026-12-08. It rents consumer and business files supplied by commercial partners, and its data protection page says it only helps its clients answer requests; the partners keep the data.",
+  "Direct Fichiers": "Read 2026-12-08. A French list broker that says it neither holds nor hosts any data; it sources files from other suppliers for each order.",
+  "CALOGA": "Read 2026-12-08. A French list broker fined by the CNIL on 15 May 2025 (SAN-2025-002); the CNIL notice says it stopped all activity in 2024."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",

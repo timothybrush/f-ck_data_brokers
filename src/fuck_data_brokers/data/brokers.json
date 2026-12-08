@@ -5165,6 +5165,16 @@
    "source": "reported, with evidence",
    "website": "https://capaneo.de"
   },
+  "more-capency-rekkolt-dqe": {
+   "email": "info@capency.com",
+   "name": "CAPENCY (Rekkolt, DQE)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.rekkolt.com"
+  },
   "more-choose-leads": {
    "email": "compliance@chooseleads.co.uk",
    "name": "Choose Leads Limited",
@@ -5886,6 +5896,16 @@
    "source": "reported, with evidence",
    "website": "https://www.mediaposte.fr"
   },
+  "more-mkd-groupe": {
+   "email": "dpo@mkdgroupe.com",
+   "name": "MKD Groupe",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://mkdgroupe.com"
+  },
   "more-moneyhouse-neue-z-rcher-zeitung-ag": {
    "email": "contact@moneyhouse.ch",
    "name": "Moneyhouse (Neue Zürcher Zeitung AG)",
@@ -5906,6 +5926,16 @@
    "rights_url": "https://www.mugshots.org/remove",
    "source": "reported, with evidence",
    "website": "https://www.mugshots.org"
+  },
+  "more-mv-group-profilia": {
+   "email": "dpo@mv-group.fr",
+   "name": "MV GROUP (Profilia)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.mv-group.fr"
   },
   "more-myoffers-2019": {
    "email": "compliance@myoffersltd.co.uk",
