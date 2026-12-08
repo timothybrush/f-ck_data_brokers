@@ -3,7 +3,7 @@
 import json
 import re
 
-from . import addresses, clock, errors, formcheck, laws, outbound, person, records, storage, templates
+from . import addresses, clock, errors, formcheck, laws, outbound, person, records, storage, templates, tracker
 
 
 # What a broker's reply usually means. Checked in this order; the first match wins.
@@ -23,7 +23,7 @@ REPLY_RULES = [
     ('use_form', r'\b(?:web ?form|online form|our form|privacy (?:portal|center|request page)|opt[- ]?out (?:form|page|portal)|submit (?:your|the|a) request (?:through|via|using|at|on)|complete (?:the|our) (?:form|portal)|(?:do|does) not (?:accept|process)[^.!?]{0,60}(?:by|via|through|over) e-?mail|(?:sent|submitted|received) (?:by|via|through) e-?mail (?:are|is) not (?:processed|accepted)|not intended for privacy[- ]related requests|not monitored)\b|\b(?:this|the|our) (?:e-?mail address|address|inbox|mailbox)\b[^.!?]{0,40}\b(?:does not|cannot|will not) (?:accept|process|take)\b|\b(?:please|you (?:must|need to|will need to|have to))\b[^.!?]{0,80}\b(?:use|complete|submit|fill (?:in|out))\b[^.!?]{0,60}\b(?<!contact )(?:form|portal|privacy (?:choices|cent(?:er|re)))\b|\b(?:to|can|may) (?:opt[- ]?out|submit (?:a|your) request|exercise your (?:privacy )?rights)\b[^.!?]{0,80}\b(?:visit|go to|use|using)\b|\bplease visit\b[^.!?]{0,80}\b(?:opt[- ]?out|privacy|request)'),
     ('refused', r'\b(?:unable to (?:process|verify|honou?r|complete|fulfil)|cannot (?:process|verify|honou?r|complete|fulfil)|can\'?t (?:process|verify)|(?:is|has been|are) (?:denied|declined|rejected)|we (?:deny|decline)|not (?:subject to|covered by|applicable)|does not apply|exempt|(?:only|solely) (?:to|for) residents|will not be (?:taking action|acting) on)\b|\b(?:have|has) not (?:been )?(?:deleted|removed|erased|processed)\b|\bcannot be (?:deleted|removed|erased|processed|completed|honou?red)\b'),
     ('received', r'\b(?:received|receipt of|acknowledge|thank you for (?:contacting|your)|ticket|case (?:number|id)|(?:will|\'ll) (?:respond|review|process|get back|delete|remove|erase)|will be (?:deleted|removed|erased|suppressed|processed|completed)|(?:aim|try|strive) to (?:respond|reply|get back)|request has been (?:successfully )?(?:submitted|logged|created))\b'
-                 r'|\b(?:not (?:been )?(?:completed|processed|finished) yet|(?:stays?|remains?) open|on file|in progress|pending|under review|being (?:processed|reviewed)|will (?:email|contact|notify|update) you|will be in touch)\b'),
+                 r'|\b(?:not (?:been )?(?:completed|processed|finished) yet|(?:stays?|remains?) open|on file|in progress|pending|under review|being (?:processed|reviewed)|will (?:email|contact|notify|update|reach out to) you|will be in touch)\b'),
 ]
 
 MEANING = {
@@ -50,7 +50,8 @@ NOT_YET = r'\b(?:once|when|after|until|as soon as|if)\b[^,.!?;]*'
 # "We will be in touch if we need any additional information" is not a request for more details,
 # and nor is "if you require further details ... please visit our privacy policy": that offers details and points to a page.
 # "If you have any additional information to add, feel free to reply" invites more; it does not demand it.
-IF_WE_NEED = r'\bif (?:we|they|our team) (?:need|require)s?\b[^,.!?;]*|\bif you have (?:any )?(?:additional|more|further|other) (?:information|details|context)\b[^.!?;]*?\b(?:feel free|you (?:may|can)|(?:are|be) welcome)\b[^.!?;]*|\b(?:if you (?:need|require|want)|for) (?:any )?(?:additional|more|further) (?:information|details)\b[^.!?;]*?\b(?:see|visit|refer|consult|click|go to)\b'
+# "If additional information is needed, we will contact you" says it in the passive (issue 97).
+IF_WE_NEED = r'\bif (?:we|they|our team) (?:need|require)s?\b[^,.!?;]*|\bif (?:any )?(?:additional|more|further|other) (?:information|details|identifiers) (?:is|are) (?:needed|required|necessary)\b[^,.!?;]*|\bif you have (?:any )?(?:additional|more|further|other) (?:information|details|context)\b[^.!?;]*?\b(?:feel free|you (?:may|can)|(?:are|be) welcome)\b[^.!?;]*|\b(?:if you (?:need|require|want)|for) (?:any )?(?:additional|more|further) (?:information|details)\b[^.!?;]*?\b(?:see|visit|refer|consult|click|go to)\b'
 # "We have processed your request and were unable to find any data" is not a deletion: nothing was held.
 NOTHING_FOUND = r'\b(?:processed|completed?)\b(?:(?!delet|remov|eras|suppress)[^!?]){0,80}?\b(?:(?:unable to|did not|could not|cannot) (?:find|locate)|found no)\b'
 # "It has not been processed yet" and "we need an additional 45 days" are not refusals: a sentence that says the
@@ -60,9 +61,13 @@ STILL_OPEN = r'[^.!?;]*' + STILL_OPEN_WORDS + r'[^.!?;]*'
 # "Your request has been processed and your record will be removed within 30 days" is a promise, not a deletion:
 # nothing is gone yet, so the request stays open and is chased like any other.
 PROMISED = r'\b(?:processed|completed?)\b(?:(?!delet|remov|eras|suppress)[^!?]){0,120}?\b(?:if (?:present|found|it exists)|will be (?:deleted|removed|erased|suppressed)|within \d+ (?:business |calendar |working )?days)\b'
+# "We will send you an email confirming that your record has been opted out" tells what a later email will say (issue 97).
+# Set aside from the promise to the end of its sentence; "we can confirm it has been deleted" and "it has been deleted,
+# and you will receive a confirmation" still say it happened.
+WILL_TELL = r'\b(?:will|[\'’]ll|shall) (?:send|e-?mail|notify|write|confirm|let you know|receive)\b[^.!?;]*'
 # An out-of-office note says "unable to respond" or "cannot process email" about the sender's week, not about the request.
 AUTOMATIC = r'(?:(?:re|fwd?|aw|tr) ?: ?)*(?:auto(?:matic)?[- ]?(?:reply|response)|out of (?:the )?office) ?:'
-SET_ASIDE = {'done': NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN}
+SET_ASIDE = {'done': NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + WILL_TELL,'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN}
 # "Please reply within 15 days. If you do not, we will be unable to complete the request" warns of a refusal that has not
 # happened. NOT_YET stops at the comma, so the warning after it is set aside too, to the end of its sentence.
 # Only a missing answer from you or to them: "if you do not reside in California, we cannot" is a refusal and stays.
@@ -177,10 +182,15 @@ def read_reply(state, ref, text):
     request = state['requests'].get(ref)
     if not request:
         raise errors.Oops('No request with reference ' + ref + '.')
+    noted = ''
     if request['state'] == 'draft':
-        raise errors.Oops('That letter has not been sent yet.')
+        # Issue 96: the letter went from the send page and nobody told the tool, or it went once and was redrafted to a
+        # new address the broker gave (sent_at is set then). A reply naming the request says it reached them, so it is
+        # recorded as sent (an earlier sent_at is kept; the deadline counts from today) and read like any other reply.
+        tracker.mark_sent(state, [ref])
+        noted = ' (It was still down as not sent. Their reply says it reached them, so it is recorded as sent now.)'
     broker, kind = state['brokers'][request['broker']], classify(without_our_words(text, our_letters(state, request)), state.get('learned', ()))
-    result = {'ref': ref, 'broker': broker['name'], 'kind': kind, 'meaning': MEANING[kind], 'answer': None}
+    result = {'ref': ref, 'broker': broker['name'], 'kind': kind, 'meaning': MEANING[kind] + noted, 'answer': None}
     records.log(request, 'Reply: ' + kind + '.')
     if kind == 'unclear':
         result['meaning'] += ' Then teach me, so I read the next one myself: teach KIND "a few words from it". KIND is one of: ' + ', '.join(k for k in MEANING if k != 'unclear') + '.'

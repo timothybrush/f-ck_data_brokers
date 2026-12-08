@@ -1,6 +1,6 @@
 """Manual mode, for humans: the paged menu."""
 
-from . import commands, intro, prompts, roster, storage, tracker
+from . import commands, intro, pages, prompts, roster, storage, tracker
 
 
 BANNER = '''
@@ -10,7 +10,7 @@ BANNER = '''
 
 
 MENU = [('setup', 'Set up or edit my details', commands.do_setup), ('brokers', 'Browse brokers by region', commands.browse_brokers), ('letters', 'Prepare deletion letters for review', commands.do_letters),
-        ('send', 'Send reviewed letters by email', commands.do_send), ('forms', 'Brokers with only a web form', commands.do_forms), ('reply', 'A broker answered. What now?', commands.do_reply), ('chase', 'Chase the quiet ones, complain about the rest', commands.do_chase),
+        ('send', pages.MENU_SEND, commands.send_menu), ('forms', 'Brokers with only a web form', commands.do_forms), ('reply', 'A broker answered. What now?', commands.do_reply), ('chase', 'Chase the quiet ones, complain about the rest', commands.do_chase),
         ('status', 'Where things stand', lambda state: prompts.show(tracker.status(state))), ('more', 'More you can do for free', commands.do_more), ('inbox', 'Read their replies from my mailbox', commands.do_inbox), ('apps', 'Social media, shops and big tech', lambda state: prompts.show(roster.apps(state))), ('persona', 'Be someone else for the trackers', commands.persona_menu), ('business', 'Sellers of work contacts: write to them too?', commands.do_business)]
 
 

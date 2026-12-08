@@ -9,7 +9,7 @@ import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import commands, errors, laws, outbound, pages, person, roster, storage, templates, tracker
+from fuck_data_brokers import commands, errors, laws, menu, outbound, pages, person, prompts, roster, storage, templates, tracker
 
 from .support import FdbCase, REGISTRY
 
@@ -32,6 +32,34 @@ class SendingTests(FdbCase):
         send_page.unlink()
         storage.save(self.state)
         self.assertFalse(send_page.exists())
+
+    def test_letters_sent_with_the_send_page_are_recorded_from_the_menu(self):
+        """Issue #96: the menu said to run "sent all", a command it cannot take, so letters sent with the page's buttons
+        stayed drafts: nothing chased them and a broker's reply to one was refused. Its send step asks first, no password."""
+        person.set_profile(self.state, 'Avery Exampleton', 'avery@gmail.com', '', '', '', 'california')
+        roster.import_registry(self.state, REGISTRY)
+        letters = [r['ref'] for r in tracker.prepare(self.state, 5)]
+        storage.save(self.state)
+        self.assertTrue(pages.MENU_SEND in Path(pages.write_send_page(self.state)).read_text(encoding='utf-8'), 'the page says how, for the menu too')
+        seen, server, no_wait = self.mail_server()
+
+        def menu_with(*typed):
+            typed, passwords = iter(('4',) + typed), []
+            with server, no_wait, contextlib.redirect_stdout(io.StringIO()), \
+                    mock.patch.object(prompts, 'read_prompt', lambda prompt, secret=False: passwords.append(prompt) or 'app-password-for-test' if secret else next(typed)):
+                with self.assertRaises(StopIteration):  # the menu asks for its next choice: everything typed was used
+                    menu.menu()
+            requests = storage.load()['requests']
+            return [ref for ref in letters if requests[ref]['state'] == 'sent'], passwords
+
+        self.assertEqual(menu_with('y', letters[0] + ' ' + letters[1]), (letters[:2], []), 'the ones named, and no password')
+        self.assertEqual(menu_with('y', ''), (letters, []), 'Enter: every letter on the send page')
+        self.assertEqual(seen['messages'], [], 'nothing was sent by the tool')
+        state = storage.load()  # the menu saved its own copy
+        letters += [r['ref'] for r in tracker.prepare(state, 2)]
+        storage.save(state)
+        sent, passwords = menu_with('n')
+        self.assertEqual((sent, len(passwords), len(seen['messages'])), (letters, 1, 2), '"no": the tool sends them, as before')
 
     def test_the_send_page_needs_no_password_and_escapes_what_brokers_put_in_their_names(self):
         person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', '', '', '', 'uk')

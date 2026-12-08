@@ -178,7 +178,7 @@ def do_letters(state, limit=20, match=None, everything=False):
     if len(made) > 5:
         print('  ... and ' + str(len(made) - 5) + ' more.')
     print('\nSending costs nothing. Use the free mailbox you already have. Two ways:')
-    print('  1. Open this page and click one button per letter, then run "sent all":')
+    print('  1. Open this page and click one button per letter, then run "sent all" (in the menu: "' + pages.MENU_SEND + '", then yes):')
     print('       ' + pages.write_send_page(state))
     print('  2. Or run "send" and let this tool send them all. ' + outbound.SMTP_HELP)
     print('\nTip: a separate free address just for this keeps their replies out of your real inbox.')
@@ -192,7 +192,7 @@ def do_forms(state, limit=10, match=''):
         return
     print('\n' + str(len(waiting)) + ' brokers insist on their own form. Of course they do.')
     print('Open this page. It has each form and your details ready to paste:\n  ' + pages.write_forms_page(state))
-    print('You press submit and you do the CAPTCHA. Then run "sent" with the references you finished.')
+    print('You press submit and you do the CAPTCHA. Then run "sent" with the references you finished (in the menu: "' + pages.MENU_SEND + '", then yes).')
     print('If a form demands a photo of your ID, close the tab and run "noid" with its reference. The request carries on without it.')
 
 
@@ -205,6 +205,17 @@ def do_send(state, limit=20):
     password = None if os.environ.get('FDB_SMTP_PASS') or not outbound.smtp_host(state['profile']) else prompts.read_prompt('App password for ' + state['profile']['email'] + ' (not saved): ', secret=True)
     done = tracker.send_all(state, limit, password)
     print(('Sent: ' + ', '.join(done) + '\nThe clock is running. They hate that.') if done else 'Nothing is waiting to be sent.')
+
+
+def send_menu(state):
+    """The menu's send step. The free way is the send page's buttons, and the menu had no way to say they were used: a
+    letter sent from the page stayed a draft, nothing chased it, and the broker's reply to it was refused (issue #96)."""
+    if records.unsent(state) or any(records.form_waiting(r) for r in state['requests'].values()):
+        if prompts.ask('\nDid you send them yourself, with the buttons on your send page or forms page? (y/N)').lower() in ('y', 'yes'):
+            refs = prompts.ask('Which ones? Their references, with spaces between them (Enter for every letter on your send page)').split()
+            print('Marked as sent: ' + (', '.join(tracker.record_sent(state, refs or ['all'])) or 'nothing') + '\nThe clock is running. They hate that.')
+            return
+    do_send(state)
 
 
 def do_reply(state, ref=None, file=None):

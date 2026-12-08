@@ -242,6 +242,27 @@ class ReplyTests(FdbCase):
             self.assertEqual(replies.classify(text), kind, text)
         self.assertIn('expire', replies.MEANING['click_link'])
 
+    def test_what_may_be_needed_or_a_later_email_will_say_is_not_what_happened(self):
+        # Issue 97: a condition said in the passive was read as a demand, and what a later email will confirm as done.
+        for text, kind in {
+            'If additional information is needed, we will contact you.': 'received',
+            'You will receive a follow-up confirming the completion of your request, or if additional information is needed to verify your identity, we will reach out to you.': 'received',
+            'If more details are required, we will reach out to you.': 'received',
+            # ... a demand, said plainly or next to a condition, is still one,
+            'Please provide additional information to verify your identity.': 'wants_details',
+            'We need additional information. If more details are required, we will ask.': 'wants_details',
+            'If more information is required, please send your date of birth and address.': 'wants_details',
+            # ... and so is a deletion said now, with or without a confirmation still to come.
+            'We can confirm that your record has been opted out.': 'done',
+            'Your record has been opted out. We will send you a confirmation email.': 'done',
+            'Your data has been deleted, and you will receive an email confirming this.': 'done',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        for text in ('After you verify, we will send you an email confirming that the record you selected has been opted out.',
+                     'We will send you an email confirming that your record has been opted out.',
+                     "You'll receive an email once we confirm that your information has been removed."):
+            self.assertNotEqual(replies.classify(text), 'done', text)
+
     def test_a_reply_it_cannot_read_is_taught_once_and_read_from_then_on(self):
         request = self.sent_request('california')
         odd = 'Your file is now in the purge queue with our vendor.'
@@ -331,6 +352,25 @@ class ReplyTests(FdbCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(cli.main(['reply', str(reply)]), 0, 'a file alone is enough')
         self.assertEqual(storage.load()['requests'][other['ref']]['state'], 'no_record')
+
+    def test_a_reply_to_a_letter_sent_by_hand_and_never_recorded_is_read(self):
+        """Issue 96: the letter went from the send page's Gmail button and nobody told the tool, so the broker's reply was
+        refused with "That letter has not been sent yet". A reply that names the request is proof that it went."""
+        self.person()
+        request = tracker.prepare(self.state, 1)[0]
+        result = replies.read_reply(self.state, request['ref'], 'Thank you for contacting us. We have received your request.')
+        self.assertEqual(result['kind'], 'received')
+        self.assertNotEqual(request['state'], 'draft', 'recorded as gone, so it is chased and never offered again')
+        self.assertTrue(request['sent_at'] and request['due_at'], 'the clock runs')
+        self.assertNotIn(request['ref'], [item['ref'] for item in records.unsent(self.state)])
+        # A letter redrafted to a new address the broker gave went out once already: its next reply is read too.
+        moved = self.sent_request()
+        broker = self.state['brokers'][moved['broker']]
+        domain, sent_at = broker['email'].split('@')[1], moved['sent_at']
+        replies.read_reply(self.state, moved['ref'], 'This inbox is no longer monitored. Please send your request to dpo@' + domain + ' instead.')
+        self.assertEqual(moved['state'], 'draft')
+        self.assertEqual(replies.read_reply(self.state, moved['ref'], 'Your information has been deleted.')['kind'], 'done')
+        self.assertEqual(moved['sent_at'], sent_at, 'the day it first went out is kept')
 
     def test_our_own_letters_quoted_back_are_not_read_as_the_broker_speaking(self):
         for place in laws.PLACES:  # every law's letter, each broker a new request

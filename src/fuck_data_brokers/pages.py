@@ -48,7 +48,7 @@ def write_send_page(state):
                      '<button data-copy="' + e(body) + '">Copy letter</button></p><pre>' + e(body) + '</pre></section>')
     return write_page('send.html', 'Letters to send', 'letters to send', 'Each button opens a ready letter in your own email. Press send, then come back for the next one. '
                       'If "Open in my mail app" does nothing, use the copy buttons and paste the letter into the mail you use in your browser. '
-                      'When you are done, run <code>sent all</code> so the clock starts. To leave one out, run <code>skip</code> with its reference first.', cards)
+                      'When you are done, run <code>sent all</code> so the clock starts (in the menu: &quot;' + MENU_SEND + '&quot;, then yes). To leave one out, run <code>skip</code> with its reference first.', cards)
 
 
 PAGE = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title>'
@@ -67,6 +67,8 @@ def mailto(to, subject, body):
 
 
 MAILTO_LIMIT = 1900  # some mail programs cut a longer link short, and a letter cut in half is worse than none
+# The menu step that records what you sent from these pages; someone in the menu cannot type "sent" (issue #96).
+MENU_SEND = 'Send reviewed letters by email'
 
 
 def mail_link(to, subject, body):
@@ -97,4 +99,4 @@ def write_forms_page(state):
     return write_page('forms.html', 'Forms to fill in', 'brokers that hide behind a form', 'These ones will not act on an email, so you fill in their form. Open it, pick "delete" and "do not sell or share", '
                       'paste your details, do their CAPTCHA, submit. Give them only what is on this page. If a form demands a photo of your ID, close the tab '
                       'and run <code>noid</code> with that reference: the request carries on without the form. '
-                      'When you are done, run <code>sent</code> with the references you submitted.', cards)
+                      'When you are done, run <code>sent</code> with the references you submitted (in the menu: &quot;' + MENU_SEND + '&quot;, then yes).', cards)
