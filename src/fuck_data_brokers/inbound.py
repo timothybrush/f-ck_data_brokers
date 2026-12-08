@@ -205,5 +205,6 @@ def inbox(state, password=None, connect=imaplib.IMAP4_SSL):
                     out.append(found)
     except imaplib.IMAP4.error as problem:
         raise errors.Oops('Your mailbox said no (' + str(problem)[:120] + '). It wants an app password, and mail-app access (IMAP) switched on in your email settings.')
-    state['read'] = sorted(seen)
+    finally:  # mail already acted on stays recorded when a run stops partway; read again, a refusal would count twice
+        state['read'] = sorted(seen)
     return out

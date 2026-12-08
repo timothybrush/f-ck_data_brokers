@@ -1553,6 +1553,16 @@
     "us_other"
    ],
    "checked": "2026-12-06"
+  },
+  {
+   "name": "EDICTALYS (OptinPlay)",
+   "email": "contact@edictalys.fr",
+   "website": "https://www.optinplay.com",
+   "evidence": "https://www.optinplay.com/fichier-email-btoc-location.html",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
   }
  ],
  "looked_at": {
@@ -2239,7 +2249,8 @@
   "ZipRecruiter, Inc. (ziprecruiter.com)": "Tried 2026-12-05. Its robots file asks readers to stay out, so nothing was read.",
   "Zlookup (zlookup.com)": "Read 2026-12-05. Free worldwide reverse phone lookup; its privacy page has only a hello@ address for questions about the policy and no removal or opt-out route.",
   "ZoSearch (zosearch.com)": "Tried 2026-12-05. Connection timed out, the site never answered.",
-  "Zumper, Inc. (zumper.com)": "Tried 2026-12-05. Home page returned status 406."
+  "Zumper, Inc. (zumper.com)": "Tried 2026-12-05. Home page returned status 406.",
+  "Dekuple (ADLPartner)": "Read 2026-12-08. Its own privacy policy names only companies of its group and service providers as recipients of personal data; no sale or rental of data is mentioned."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",

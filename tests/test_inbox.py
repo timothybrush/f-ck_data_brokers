@@ -220,6 +220,46 @@ class InboxTests(FdbCase):
         box[b'1'] = self.raw_mail('privacy@' + domain, 'Re: ' + request['subject'], 'We have received your request. Ticket 101.', None, headers={'Date': 'Mon, 30 Nov 2026 10:00:00 +0000', 'X-Server-Tag': 'fetch-2'})
         self.assertEqual(inbound.inbox(self.state, 'app-password-for-test', Mailbox), [])
 
+    def test_a_run_that_stops_partway_keeps_the_mail_it_already_read(self):
+        """A mailbox that goes quiet after a refusal was read must not make the next run read that refusal again: the answer
+        already sent would then count as ignored, and a second refusal and a final notice would follow."""
+        request = self.sent_request('california')
+        ref, broker = request['ref'], self.state['brokers'][request['broker']]
+        domain = broker['email'].split('@')[1]
+        Mailbox, _ = self.imap_server({ref: {
+            b'1': self.raw_mail('privacy@' + domain, 'Re: ' + request['subject'], "Please respond to this email with a copy of your driver's license or passport.", '<first@example.com>'),
+            b'2': self.raw_mail('privacy@' + domain, 'Re: ' + request['subject'], 'We have received your request. Ticket 101.', '<second@example.com>')}})
+        quiet = [b'2']  # the messages whose body the server never delivers
+
+        class Drops(Mailbox):
+            def fetch(self, number, what):
+                if what == '(BODY.PEEK[])' and number in quiet:
+                    raise TimeoutError('timed out')
+                return super().fetch(number, what)
+
+        os.environ['FDB_IMAP_HOST'], os.environ['FDB_SMTP_HOST'] = 'imap.example.com', 'mail.example.com'
+        with self.assertRaises(TimeoutError):
+            inbound.inbox(self.state, 'app-password-for-test', Drops)
+        self.assertEqual(request['answers'], ['wants_id'], 'the first message was read and answered')
+        self.assertEqual(request['state'], 'answered')
+        self.assertEqual(self.state.get('read'), ['<first@example.com>'], 'it is recorded as read although the run stopped')
+        self.assertEqual([item['label'] for item in self.state['mail']], ['answer-wants_id'])
+
+        seen, server, no_wait = self.mail_server()
+        with server, no_wait:
+            tracker.send_all(self.state, 10, 'app-password-for-test')
+        self.assertEqual([str(message['To']) for message in seen['messages']], [broker['email']], 'the answer went out')
+        self.assertEqual(self.state['mail'], [])
+
+        quiet.clear()
+        found = inbound.inbox(self.state, 'app-password-for-test', Drops)
+        self.assertEqual([item['kind'] for item in found], ['received'], 'only the message the first run never got is read now')
+        self.assertEqual(request['answers'], ['wants_id'], 'the refusal is not counted a second time')
+        self.assertEqual(request['state'], 'answered')
+        self.assertNotIn('notice_due', request)
+        self.assertEqual(self.state['mail'], [], 'no final notice is queued')
+        self.assertEqual(self.state['read'], ['<first@example.com>', '<second@example.com>'])
+
     def test_inbox_never_matches_empty_domains(self):
         self.person('california')
         self.state['brokers']['form-only'] = {'name': 'Form Only Broker Inc', 'email': '', 'website': 'https://formonly.example.com'}
