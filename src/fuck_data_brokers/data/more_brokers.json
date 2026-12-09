@@ -2850,6 +2850,11 @@
    "name": "CompanyData.com Consumer Data B.V.",
    "checked": "2026-12-07",
    "why": "Read 2026-12-07. Its consumer data page now sells identity, bank and risk checks that a client runs in its own onboarding, with the consumer's consent, and offers consumer records for campaigns only with opt-in and only on quote. CompanyData.com wrote on 2026-12-07 that it holds business data from official business registers only, that its only household data is postal addresses in the Netherlands without names, rented from other sources for one-off postal campaigns and being phased out, and that CompanyData.com Consumer Data B.V. will be dissolved. A letter naming a person cannot be matched to anything it holds."
+  },
+  "ca-1141": {
+   "name": "Baron App, Inc.",
+   "checked": "2026-12-09",
+   "why": "Read 2026-12-09. California lists Baron App, Inc., the company behind Cameo, with candl.app as its website. Cameo's privacy policy says its birthday reminder app, Candl, has been discontinued and all associated personal data deleted. Mail to safety@cameo.com, the address California gives, is answered that the address is no longer read and that Candl has been sunset and all data associated with it deleted. Reported with that answer in issue 114."
   }
  }
 }
