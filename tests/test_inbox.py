@@ -1,12 +1,14 @@
 """Reading replies from the person's own mailbox, through a stand-in IMAP server."""
 
+import contextlib
 import imaplib
+import io
 import json
 import os
 import re
 from unittest import mock
 
-from fuck_data_brokers import clock, errors, inbound, person, tracker
+from fuck_data_brokers import clock, commands, errors, inbound, person, tracker
 
 from .support import FdbCase
 
@@ -60,6 +62,7 @@ class InboxTests(FdbCase):
 
             def select(self, folder, readonly=False):
                 calls.append(('select', folder, readonly))
+                return 'OK', [b'1']
 
             def search(self, charset, *criteria):
                 calls.append(('search',) + criteria)
@@ -74,6 +77,72 @@ class InboxTests(FdbCase):
                 return 'OK', [b'9 (FLAGS (\\Seen))', (b'x', raw), b')'] if raw else [number + b' (BODY[] NIL)']
 
         return Mailbox, calls
+
+    def test_replies_a_mail_rule_filed_in_another_folder_are_read_and_a_missing_folder_is_named(self):
+        request = self.sent_request('california')
+        broker = self.state['brokers'][request['broker']]
+        filed = {b'1': self.raw_mail('Privacy Team <noreply@' + broker['email'].split('@')[1] + '>', 'Re: ' + request['subject'],
+                                     'Your information has been deleted.', '<filed@example.com>')}
+        # Keyed by the wire form of each name, in modified UTF-7 and quoted when the name holds a space.
+        folders, selected = {'INBOX': {}, 'Brokers': {}, 'Donn&AOk-es': filed, '"Broker Replies"': {}}, []
+
+        class Mailbox:
+            def __init__(self, host, ssl_context=None):
+                self.open = None
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *problem):
+                return False
+
+            def login(self, user, password):
+                pass
+
+            def select(self, folder, readonly=False):
+                folder.encode('ascii')  # imaplib sends the name as ASCII, as a real server connection does
+                selected.append((folder, readonly))
+                self.open = folders.get(folder)
+                return ('OK', [b'1']) if self.open is not None else ('NO', [b'Mailbox does not exist'])
+
+            def search(self, charset, *criteria):
+                return 'OK', [b' '.join(sorted(self.open))]
+
+            def fetch(self, number, what):
+                if what.startswith('(INTERNALDATE'):
+                    return imap_heads(self.open, number)
+                return 'OK', [(b'x', self.open[number]), b')']
+
+        with mock.patch.dict(os.environ, {'FDB_IMAP_HOST': 'imap.example.com'}):
+            os.environ.pop('FDB_IMAP_FOLDERS', None)
+            self.assertEqual(inbound.inbox(self.state, 'app-password-for-test', Mailbox), [], 'unset, only INBOX is read')
+            self.assertEqual(selected, [('INBOX', True)])
+            os.environ['FDB_IMAP_FOLDERS'] = 'INBOX, Brokers ,Missing,Données,Broker Replies'
+            missing = []
+            self.assertEqual([item['kind'] for item in inbound.inbox(self.state, 'app-password-for-test', Mailbox, missing=missing)], ['done'])
+            self.assertEqual(request['state'], 'done')
+            self.assertEqual(selected[1:], [('INBOX', True), ('Brokers', True), ('Missing', True), ('Donn&AOk-es', True), ('"Broker Replies"', True)])
+            self.assertEqual(missing, ['Missing'], 'a folder the server does not have is named, and the rest are still read')
+            self.assertEqual(inbound.inbox(self.state, 'app-password-for-test', Mailbox), [], 'a filed reply is read once')
+
+    def test_a_folder_name_goes_out_as_imap_takes_it(self):
+        for name, wire in (('INBOX', 'INBOX'), ('Données', 'Donn&AOk-es'), ('A&B', 'A&-B'), ('Broker Replies', '"Broker Replies"'),
+                           ('~peter/mail/日本語/台北', '~peter/mail/&ZeVnLIqe-/&U,BTFw-')):  # the last is RFC 3501's own example
+            self.assertEqual(inbound.imap_folder(name), wire, name)
+
+    def test_the_inbox_command_names_a_folder_it_could_not_find(self):
+        self.sent_request('california')
+
+        def found_nothing(state, password=None, connect=None, missing=None):
+            missing.append('Brokres')
+            return []
+
+        out = io.StringIO()
+        with mock.patch.object(inbound, 'inbox', found_nothing), mock.patch.dict(os.environ, {'FDB_SMTP_PASS': 'app-password-for-test', 'FDB_IMAP_HOST': 'imap.example.com'}), \
+                contextlib.redirect_stdout(out):
+            commands.do_inbox(self.state)
+        self.assertIn('No new replies.', out.getvalue())
+        self.assertIn(inbound.MISSING_FOLDERS + 'Brokres', out.getvalue())
 
     def test_replies_are_read_from_the_persons_own_mailbox_without_changing_it(self):
         request = self.sent_request('california')
@@ -173,6 +242,7 @@ class InboxTests(FdbCase):
 
             def select(self, folder, readonly=False):
                 assert readonly
+                return 'OK', [b'1']
 
             def search(self, charset, *criteria):
                 searched.append(criteria)

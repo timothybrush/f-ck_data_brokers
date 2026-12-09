@@ -250,8 +250,11 @@ def do_chase(state):
 
 
 def do_inbox(state):
-    found = inbound.inbox(state, None if not inbound.imap_host(person.need_profile(state)) or os.environ.get('FDB_SMTP_PASS') else prompts.read_prompt('App password for ' + state['profile']['email'] + ' (not saved): ', secret=True))
+    missing = []
+    found = inbound.inbox(state, None if not inbound.imap_host(person.need_profile(state)) or os.environ.get('FDB_SMTP_PASS') else prompts.read_prompt('App password for ' + state['profile']['email'] + ' (not saved): ', secret=True), missing=missing)
     print('\n\n'.join(item['broker'] + ': ' + item['meaning'] for item in found) or 'No new replies.')
+    if missing:
+        print('\n' + inbound.MISSING_FOLDERS + ', '.join(missing))
     if any(item['answer'] for item in found):
         print('\nYour answers are written. Send them from your send page, or run "send":\n  ' + pages.write_send_page(state))
 

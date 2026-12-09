@@ -211,7 +211,10 @@ def routine(state, limit=20, send=False, read=False):
     prepare_forms(state, limit)
     if read:
         try:
-            done['notes'].append(str(len(inbound.inbox(state))) + ' new replies read from your mailbox.')
+            missing = []
+            done['notes'].append(str(len(inbound.inbox(state, missing=missing))) + ' new replies read from your mailbox.')
+            if missing:
+                done['notes'].append(inbound.MISSING_FOLDERS + ', '.join(missing))
         except Exception as problem:  # whatever went wrong there, the rest of the run still happens
             done['notes'].append('Your mailbox was not read: ' + (str(problem) or type(problem).__name__)[:200])
     chased = chase(state)

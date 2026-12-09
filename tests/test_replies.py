@@ -114,6 +114,10 @@ class ReplyTests(FdbCase):
             'Thanks for getting in touch with us. We aim to get back to all of our customers within 24 hours.': 'received',
             'Your request has been successfully submitted. Your Request ID is shown below.': 'received',
             'If you are asking us to delete your personal data, we can confirm that we will delete all personal data associated with your email.': 'received',
+            'If you are a US resident writing about your rights under state privacy laws, you should submit your request using our webforms. More information about our privacy policies can be found at: https://example.com/privacy/.': 'use_form',
+            'To submit a request to opt out, delete, or access personal information, please use our online privacy request form. All other fields are optional, though providing additional identifiers helps us locate and match your information.': 'use_form',
+            'Thank you for submitting our online privacy request form. Your request has been received and will be processed.': 'received',
+            'We have received your request through our online privacy request form. Your personal information has been deleted.': 'done',
         }
         # And what those wider rules must leave alone: "we could not find you" followed by a demand is still the demand, so it
         # gets its answer; thanks for a form is a receipt; a contact form in a footer is not a demand; a deletion is still done.

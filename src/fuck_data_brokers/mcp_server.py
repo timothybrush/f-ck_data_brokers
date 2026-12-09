@@ -91,8 +91,9 @@ def run_tool(name, args):
     elif name == 'fdb_check_inbox':
         if not os.environ.get('FDB_SMTP_PASS'):
             raise errors.Oops('Reading the mailbox from here needs FDB_SMTP_PASS set to an app password, which only the person can create. Without it, ask them to paste each reply and use fdb_read_reply.')
-        found = inbound.inbox(state)
-        out = {'new_replies': len(found), 'replies': found}
+        missing = []
+        found = inbound.inbox(state, missing=missing)
+        out = {'new_replies': len(found), 'replies': found, **({'folders_not_found': missing} if missing else {})}
         if any(item['answer'] for item in found):
             out.update(send_page=pages.write_send_page(state), next='Answers are written, not sent. Show them to the person and ask before fdb_send.')
     elif name == 'fdb_send':
