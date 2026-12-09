@@ -79,6 +79,22 @@ class CliTests(FdbCase):
         self.assertNotIn('Alpha Forms Inc', page)
         self.assertNotIn('Gamma Forms Ltd', page)
 
+    def test_cli_reply_offers_the_requests_a_reply_without_its_reference_may_answer(self):
+        # Issue 115: the broker rewrote the subject line. "find" shows each letter's reference, and "reply" offers the
+        # requests to the company the reply names, by number.
+        request = self.sent_request('california')
+        broker = self.state['brokers'][request['broker']]
+        storage.save(self.state)
+        with contextlib.redirect_stdout(io.StringIO()) as shown:
+            self.assertEqual(cli.main(['find', broker['name']]), 0)
+        self.assertIn('\n      ' + request['ref'] + '  sent ', shown.getvalue())
+        reply = Path(self.folder.name, 'reply.txt')
+        reply.write_text('From: privacy@' + broker['email'].split('@')[1] + '\nSubject: Your privacy request\n\nYour information has been deleted.', encoding='utf-8')
+        with mock.patch('builtins.input', lambda prompt='': '1'), contextlib.redirect_stdout(io.StringIO()) as shown:
+            self.assertEqual(cli.main(['reply', str(reply)]), 0)
+        self.assertIn('  1. ' + request['ref'] + '  ' + broker['name'] + '  sent ', shown.getvalue())
+        self.assertEqual(storage.load()['requests'][request['ref']]['state'], 'done')
+
     def test_cli_sent_all_records_and_reports_queued_follow_up_mail(self):
         request = self.sent_request('california')
         ref = request['ref']

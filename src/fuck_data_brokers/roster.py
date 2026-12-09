@@ -3,7 +3,7 @@
 import json
 import secrets
 
-from . import addresses, errors, laws, person, records, registry, templates
+from . import addresses, clock, errors, laws, person, records, registry, templates
 
 
 def import_registry(state, text=None):
@@ -118,8 +118,11 @@ def find_brokers(state, text='', limit=50):
     asked = {r['broker']: 'already asked' if went(r) else 'form sheet written, not submitted' if r.get('via') == 'form' else 'letter written, not sent'
              for r in sorted(state['requests'].values(), key=went)}
     later = 'not asked yet' if state.get('business') else 'sells work contacts; written to only after "business on"'
+    letters = {}  # issue 115: the reference a reply needs, when the broker rewrote the subject line
+    for r in sorted(state['requests'].values(), key=lambda r: r.get('sent_at') or 0):
+        letters.setdefault(r['broker'], []).append({'ref': r['ref'], 'state': r['state'], 'sent': clock.day(r['sent_at']) if r.get('sent_at') else ''})
     found = [{'name': b['name'], 'email': b.get('email', ''), 'website': b.get('website', ''), 'from': b.get('source', ''),
-              'status': 'skipped by you' if key in skipped else asked.get(key, later if b.get('business') else 'not asked yet')}
+              'status': 'skipped by you' if key in skipped else asked.get(key, later if b.get('business') else 'not asked yet'), 'requests': letters.get(key, [])}
              for key, b in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()) if want in b['name'].lower()]
     return {'matching': len(found), 'brokers': found[:limit]}
 

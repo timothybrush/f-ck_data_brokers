@@ -3,12 +3,12 @@
 import json
 import re
 
-from . import addresses, clock, errors, formcheck, laws, outbound, person, records, storage, templates, tracker
+from . import addresses, clock, errors, formcheck, inbound, laws, outbound, person, records, registry, storage, templates, tracker
 
 
 # What a broker's reply usually means. Checked in this order; the first match wins.
 REPLY_RULES = [
-    ('bounced', r'\b(?:undeliverable|delivery (?:status notification|has failed|failed|incomplete)|could ?n[o\']t be delivered|address (?:not found|couldn\'?t be found)|mailbox (?:unavailable|not found|is full)|user unknown|no such (?:user|recipient|address)|recipient address rejected|mailer-daemon)\b'),
+    ('bounced', r'\b(?:undeliverable|delivery (?:status notification|has failed|failed|incomplete)|could ?n[o\']t be delivered|undelivered mail returned|failed permanently|host or domain name not found|address (?:not found|couldn\'?t be found)|mailbox (?:unavailable|not found|is full)|user unknown|no such (?:user|recipient|address)|recipient address rejected|mailer-daemon)\b'),
     ('done', r'\b(?:has|have) (?:now |since |already )?been (?:deleted|removed|erased|suppressed|opted out|processed|completed)\b|\b(?:we have|we\'ve) (?:now |since |already )?(?:deleted|removed|erased|suppressed|completed|processed|opted you out)\b|\bwe (?:deleted|removed|erased|suppressed)\b|\b(?:was|were) (?:deleted|removed|erased|suppressed)\b|\bsuccessfully (?:deleted|removed|opted|processed)\b|\brequest (?:is|has been) complete'),
     ('click_link', r'\b(?:click|follow|open|use) (?:on )?(?:the|this) (?:link|button)\b|\bverification (?:link|code)\b|\b(?:verify|confirm) your e-?mail\b|\b(?:verify|confirm)\b[^.!?]{0,60}\b(?:link|button)\b'),
     ('wants_id', r'\b(?:government[- ]issued|photo id|driver\'?s licen[cs]e|passport|identity document|proof of identity|copy of (?:your )?id|notari[sz]ed|power of attorney)\b'),
@@ -45,6 +45,15 @@ MEANING = {
 # sentence, and is removed before the rules named for it are checked.
 # "You do not need to fill in the opt-out form" is not a demand to use the form (checked for every rule).
 NOT_NEEDED = r'\b(?:(?:do|does|did) not|don\'?t|doesn\'?t|no) need to\b[^.!?;]*'
+# "We have not asked for any additional information" and "we do not require government identification" deny a demand;
+# read as the demand, they got an answer about an ID or details nobody asked for. Set aside to the next comma or "but",
+# so "we do not require ID, but please send your date of birth" is still a demand for details.
+NOT_ASKED = (r'\b(?:(?:do|does|did|have|has|had) not|don[\'’]?t|doesn[\'’]?t|didn[\'’]?t|haven[\'’]?t|hasn[\'’]?t|never)'
+             r' (?:ask(?:ed)?|request(?:ed)?|require[ds]?|need(?:ed)?|demand(?:ed)?)\b(?:(?!\bbut\b| - |[–—])[^.!?;,:])*'
+             # "Your message states that we required an identity document" quotes our letter back to deny it
+             r'|\b(?:states?|claims?|says|said|suggests?) that (?:we|[\w.\'’ -]{1,40}) (?:required|asked|demanded|requested)\b(?:(?! - |[–—])[^.!?;,:])*')
+# A colon or a dash ends the denial as a comma does: "we do not require a notarized letter - please send a copy of your ID"
+# still asks for the ID.
 # "We will write once all actions have been completed" is not done; "after review, it has been deleted" still is.
 NOT_YET = r'\b(?:once|when|after|until|as soon as|if)\b[^,.!?;]*'
 # "We will be in touch if we need any additional information" is not a request for more details,
@@ -149,7 +158,7 @@ def share(state):  # what you taught it, with nothing about you in it; post it a
 
 
 def classify(text, learned=()):
-    flat = re.sub(NOT_NEEDED, ' ', ' '.join(str(text).lower().split()))
+    flat = re.sub(NOT_ASKED, ' ', re.sub(NOT_NEEDED, ' ', ' '.join(str(text).lower().split())))
     said = {}
 
     def words_for(kind):  # the reply as a rule for this meaning reads it, or None where something in it rules the meaning out
@@ -173,6 +182,38 @@ def find_ref(state, text):
         if ref in state['requests']:
             return ref
     return ''
+
+
+def maybe_refs(state, text, most=9):
+    """Requests a reply with no reference could answer (issue 115). Brokers rewrite subject lines, and the reference goes
+    with them; what stays is the broker: its mail domain on a pasted From line or in a signature, or its name in the letter
+    it quotes. A mail provider's domain says nothing, and a name counts only as whole words, without its legal form.
+    Nothing is recorded from this: the person picks. A name is the weaker sign, since footers and dates carry names too
+    ("Follow us on LinkedIn", "Wednesday"), and some brokers are called that."""
+    flat = ' '.join(str(text).lower().split())
+    def sign(broker):
+        """2 when the reply carries the broker's own mail domain, 1 when only its name, 0 when neither."""
+        domain = addresses.email_domain(broker.get('email'))
+        if domain and domain not in inbound.SHARED_MAIL and re.search(r'(?<![\w-])' + re.escape(domain) + r'(?![\w-])', flat):
+            return 2
+        words = registry.name_key(broker.get('name', '')).split()
+        return int(len(''.join(words)) >= 4 and bool(re.search(r'(?<!\w)' + r'\W+'.join(map(re.escape, words)) + r'(?!\w)', flat)))
+    found = [(sign(state['brokers'].get(request['broker']) or {}), request) for request in state['requests'].values()]
+    found = [(how, request) for how, request in found if how]
+    # The person types the first number in a hurry, so the likeliest comes first: the company's own mail domain, then a
+    # name alone; a request still open, then a closed one (a broker can confirm a deletion after an earlier receipt);
+    # the latest letter, then older ones, then letters never marked sent (issue 96). A name alone still counts when a
+    # domain matched too: a broker can answer from a privacy service's domain, not the one the letter went to.
+    found.sort(key=lambda pair: (-pair[0], pair[1]['state'] in inbound.CLOSED, -(pair[1].get('sent_at') or 0)))
+    return [request['ref'] for _, request in found[:most]]
+
+
+def about(state, ref):
+    """One line that tells requests apart: the reference, the company, when the letter went, where it stands."""
+    request = state['requests'][ref]
+    company = (state['brokers'].get(request['broker']) or {}).get('name', request['broker'])
+    went = 'sent ' + clock.day(request['sent_at']) if request.get('sent_at') else ''
+    return '  '.join(part for part in (ref, company, went, tracker.STATE_WORDS.get(request['state'], request['state'])) if part)
 
 
 # Replies quote the letter they answer, and our letters name the very outcomes the rules look for: "the specific reason
@@ -213,7 +254,10 @@ def read_reply(state, ref, text):
     given = str(ref or '').strip()
     ref = given or find_ref(state, text)
     if not ref:
-        raise errors.Oops('I cannot tell which request this reply is about. Give the reference: it is in the subject line and looks like req-1a2b3c4d.')
+        maybe = maybe_refs(state, text)
+        raise errors.Oops('I cannot tell which request this reply is about. Give the reference: it is in the subject line and looks like req-1a2b3c4d. '
+                          + ('The reply names a company you wrote to, so it may answer: ' + '; '.join(about(state, key) for key in maybe) + '.' if maybe else
+                             'Looking the company up by name shows the references of your letters to it.'))
     request = state['requests'].get(ref)
     if not request:
         raise errors.Oops('No request with reference ' + ref + '.')
