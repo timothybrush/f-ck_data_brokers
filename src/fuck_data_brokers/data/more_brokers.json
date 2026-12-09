@@ -583,13 +583,13 @@
   },
   {
    "name": "LicenseData",
-   "email": "contact@licensedata.org",
+   "email": "removals@licensedata.org",
    "website": "https://californialicensing.org",
    "evidence": "https://www.californialicensing.org/privacy",
    "only": [
     "california"
    ],
-   "checked": "2026-12-05"
+   "checked": "2026-12-08"
   },
   {
    "name": "List Factory Pty Ltd",
@@ -1733,6 +1733,16 @@
     "switzerland"
    ],
    "checked": "2026-12-08"
+  },
+  {
+   "name": "Foryou S.r.l.",
+   "email": "info@foryouweb.it",
+   "website": "https://www.foryouweb.it",
+   "evidence": "https://www.foryouweb.it/liste-contatti-privati-per-telemarketing/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
   }
  ],
  "looked_at": {
@@ -2425,7 +2435,37 @@
   "Ideabase (Ideactif)": "Read 2026-12-08. It rents consumer and business files supplied by commercial partners, and its data protection page says it only helps its clients answer requests; the partners keep the data.",
   "Direct Fichiers": "Read 2026-12-08. A French list broker that says it neither holds nor hosts any data; it sources files from other suppliers for each order.",
   "CALOGA": "Read 2026-12-08. A French list broker fined by the CNIL on 15 May 2025 (SAN-2025-002); the CNIL notice says it stopped all activity in 2024.",
-  "Edgewhere": "Read 2026-12-08. A French trusted third party for its clients' customer data; its policy says it works as their processor and sends people to those clients to exercise their rights."
+  "Edgewhere": "Read 2026-12-08. A French trusted third party for its clients' customer data; its policy says it works as their processor and sends people to those clients to exercise their rights.",
+  "Mesa Click S.r.l.": "Read 2026-12-08. It rents consumer lists of mobile numbers and email addresses, but its privacy notice covers only users of its own website: requests go in writing to the company, whose only address is its general one (privacy@mesaclick.com is only for asking the list of processors). Now Marketing stayed out for the same reason.",
+  "ChexSystems (chexsystems.com)": "Tried 2026-12-08. Status 403 on the home page. Reported in issue 92 as a consumer reporting agency; credit reporting, which this tool does not cover.",
+  "Clarity Services (clarityservices.com)": "Read 2026-12-08. Experian's Clarity Services sells FCRA-regulated reports and scores to lenders: credit reporting, which this tool does not cover.",
+  "DataX (dataxltd.com)": "Read 2026-12-08. An FCRA-regulated specialty finance credit reporting agency: credit reporting, which this tool does not cover.",
+  "Equifax Canada (equifax.ca)": "Read 2026-12-08. A registered Canadian consumer reporting agency: credit reporting, which this tool does not cover.",
+  "MicroBilt (microbilt.com)": "Read 2026-12-08. Sells consumer credit reports and data for lending, identity checks and background screening: credit reporting, which this tool does not cover.",
+  "TransUnion Canada (transunion.ca)": "Tried 2026-12-08. Status 403 on the home page. Reported in issue 92 as a consumer credit bureau; credit reporting, which this tool does not cover.",
+  "FrontLobby (frontlobby.com)": "Read 2026-12-08. Tenant screening for housing providers, a consumer report like credit reporting, which this tool does not cover.",
+  "AlarmsCalifornia (LicenseData)": "Read 2026-12-08. One of LicenseData's California licence-record sites; its About page sends removals to removals@licensedata.org, the address the LicenseData entry uses.",
+  "CaliforniaBrokers.org (LicenseData)": "Read 2026-12-08. One of LicenseData's California licence-record sites; its About page sends removals to removals@licensedata.org, the address the LicenseData entry uses.",
+  "CaliforniaEngineering.org (LicenseData)": "Read 2026-12-08. One of LicenseData's California licence-record sites; its About page sends removals to removals@licensedata.org, the address the LicenseData entry uses.",
+  "CaliforniaNursing.org (LicenseData)": "Read 2026-12-08. One of LicenseData's California licence-record sites; its About page sends removals to removals@licensedata.org, the address the LicenseData entry uses.",
+  "CaliforniaPharmacists.org (LicenseData)": "Read 2026-12-08. One of LicenseData's California licence-record sites; its About page sends removals to removals@licensedata.org, the address the LicenseData entry uses.",
+  "ContractorsCalifornia.org (LicenseData)": "Read 2026-12-08. One of LicenseData's California licence-record sites; its About page sends removals to removals@licensedata.org, the address the LicenseData entry uses.",
+  "DentistsCalifornia.org (LicenseData)": "Read 2026-12-08. One of LicenseData's California licence-record sites; its About page sends removals to removals@licensedata.org, the address the LicenseData entry uses.",
+  "FireArmsCalifornia.org (LicenseData)": "Read 2026-12-08. One of LicenseData's California licence-record sites; its About page sends removals to removals@licensedata.org, the address the LicenseData entry uses.",
+  "NotariesCalifornia.com (LicenseData)": "Read 2026-12-08. One of LicenseData's California licence-record sites; its About page sends removals to removals@licensedata.org, the address the LicenseData entry uses.",
+  "Equifax Limited (UK Marketing Services)": "Read 2026-11-29. Its published address is the general consumer mailbox, with no route of its own for marketing services, and the letter this tool writes does not say \"marketing services only\".",
+  "TransUnion UK (Marketing Services)": "Read 2026-11-28; tried again 2026-11-29, when its pages would not open for a program. Its published address is the general consumer mailbox, and the letter this tool writes does not say \"marketing services only\".",
+  "Newscore Media LLC": "Read 2026-11-29. Its policy gives no address for requests (it says \"N/A\") and sends people to a third-party preference site.",
+  "UK Marketing Management Ltd": "Read 2026-11-29. The address on its privacy policy is masked, so it could not be confirmed.",
+  "Utiq (UK service)": "Read 2026-11-28. Works with connection identifiers; no address was confirmed where a request by name and email would be handled.",
+  "Pavilion Digital Marketing Ltd (Find UK People)": "Read 2026-11-28. A tracing service carried out per order; its privacy statement covers its own customers.",
+  "Lead Forensics": "Read 2026-11-29. No request address was confirmed on its policy page, and the pages read did not show named people being supplied to customers.",
+  "Driven Marketing Services": "Read 2026-11-29. Its policy prints the request address two different ways, and which one works could not be told.",
+  "Now Marketing": "Read 2026-11-29. Only a general address, and its policy covers its own website visitors.",
+  "Marketscan": "Read 2026-11-29. The pages read did not show named people being supplied to customers.",
+  "Findmypast": "Tried 2026-11-29. Its pages would not open for a program, so its route could not be checked.",
+  "Reactiv": "Tried 2026-11-29. Its pages would not open for a program, so its route could not be checked.",
+  "New Generation Data": "Tried 2026-11-29. Its pages would not open for a program, so its route could not be checked."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",
@@ -2452,10 +2492,10 @@
   },
   "ca-1239": {
    "name": "Adttribution Inc",
-   "email": "dpo@adttribution.com",
-   "rights_url": "https://www.adttribution.com/privacy-policy/",
-   "checked": "2026-12-01",
-   "why": "California lists an address on a misspelled domain (see \"dead\") and a privacy page that answers 404. Adttribution's privacy policy sends deletion and other rights requests to its Privacy Team at this address."
+   "email": "privacy@adttribution.com",
+   "rights_url": "https://www.adttribution.com/opt-out/",
+   "checked": "2026-12-08",
+   "why": "California lists an address on a misspelled domain (see \"dead\") and a privacy page that answers 404. Adttribution's opt-out page takes opt-outs by email address and gives this address for questions about opting out; its privacy policy gives it for opt-out requests by email."
   },
   "or-data-00270": {
    "name": "CARDLYTICS INC",

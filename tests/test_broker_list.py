@@ -369,6 +369,29 @@ class BrokerListTests(FdbCase):
         roster.take(self.state, registry.usable(two))
         self.assertEqual(sorted((i['label'], i['to']) for i in records.unsent(self.state)), [('reminder', 'privacy@one.example.com'), ('request', 'privacy@two.example.com')])
 
+    def test_a_copy_of_the_list_made_before_an_update_is_brought_up_to_date_before_anything_goes(self):
+        """Issue 104: letters written from a copy of the list made before 5x5's and Adttribution's addresses were found dead
+        still went there, because only "brokers" and "auto" refreshed a person's copy. The first run after the lists change does."""
+        person.set_profile(self.state, 'Avery Exampleton', 'avery@example.org', '', '', '', 'other')
+        two = {'ca-1': {'name': 'One Listed LLC', 'email': 'gone@one.example.com', 'website': ''}, 'tx-1': {'name': 'One Listed LLC', 'email': 'privacy@one.example.com', 'website': '', 'same_as': 'ca-1'}}
+        roster.take(self.state, registry.usable(two))  # the copy as the version before the update made it
+        letter = tracker.prepare(self.state, 1)[0]
+        storage.save(self.state)
+        self.assertEqual(records.unsent(self.state)[0]['to'], 'gone@one.example.com')
+        registry.MORE_LIST.write_text(json.dumps({'dead': {'gone@one.example.com': 'no mail records'}}), encoding='utf-8')  # the update
+        later = lambda: ({'brokers': json.loads(json.dumps(two)), 'sources': {}}, [])
+        with mock.patch.object(registry, 'gather', side_effect=lambda *a, **k: later()) as gather, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(cli.main(['status']), 0)
+            self.assertEqual(cli.main(['status']), 0)
+        self.assertEqual(gather.call_count, 1, 'once after the update, not on every run')
+        self.assertEqual([(i['ref'], i['to']) for i in records.unsent(storage.load())], [(letter['ref'], 'privacy@one.example.com')])
+        registry.MORE_LIST.write_text(json.dumps({'dead': {'gone@one.example.com': 'no mail records'}, 'same': {}}), encoding='utf-8')  # another update
+        with mock.patch.object(registry, 'gather', side_effect=lambda *a, **k: later()) as gather:
+            mcp_server.call_tool('fdb_status', {})
+            self.assertEqual(gather.call_count, 1, 'an AI over MCP gets the same')
+            mcp_server.call_tool('fdb_import_brokers', {})
+            self.assertEqual(gather.call_count, 2, 'loading the list on purpose loads it once, not once more first')
+
     def test_a_letter_waiting_for_a_company_now_reached_only_by_its_page_becomes_its_form_sheet(self):
         """Connatix answered that it holds cookie IDs only and cannot match a named person; its page is the way in."""
         person.set_profile(self.state, 'Avery Exampleton', 'avery@example.org', '', '', '', 'other')

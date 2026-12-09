@@ -49,6 +49,8 @@ def call_tool(name, args):
 
 def run_tool(name, args):
     state = storage.load()
+    if name not in ('fdb_import_brokers', 'fdb_routine'):  # these two bring the list up to date themselves, and say what came new
+        roster.keep_current(state)
     simple = {
         'fdb_status': lambda: tracker.status(state), 'fdb_import_brokers': lambda: {**roster.load_brokers(state), 'credit': registry.REGISTRY_CREDIT},
         'fdb_add_broker': lambda: {'added': roster.add_broker(state, args.get('name', ''), args.get('email', ''), args.get('website', ''))},

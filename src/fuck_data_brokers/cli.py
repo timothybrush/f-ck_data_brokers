@@ -27,6 +27,7 @@ COMMANDS = [
     ('auto', 'the whole routine in one command; put it on a schedule', [('--limit', dict(type=int, default=20, help='how many new letters each run (default 20)')), ('--send', dict(action='store_true', help='also send, using the app password in FDB_SMTP_PASS')), ('--inbox', dict(action='store_true', help='also read replies from your mailbox, with the same app password'))]),
     ('inbox', 'read the brokers\' replies straight from your own mailbox; it only looks', []),
     ('persona', 'be someone else for the trackers: a browser here reads a made-up person\'s favourite sites', [('action', dict(nargs='?', default='list', choices=['list', 'show', 'run', 'add', 'remove', 'template', 'status'])), ('name', dict(nargs='?', default='', help='a persona, or for "add" the file to take in')), ('--minutes', dict(type=int, default=5, help='how long a session lasts (default 5)')), ('--show', dict(action='store_true', help='keep the browser window on screen'))]),
+    ('update', 'which version this is, and how to get a newer one; it changes nothing itself', []),
     ('status', 'where things stand', []), ('more', 'free official steps beyond brokers, for where you live', []), ('mcp', 'run as an MCP server for your AI', []),
 ]
 
@@ -40,6 +41,7 @@ def main(argv=None):
 
 def run_cli(argv=None):
     parser = argparse.ArgumentParser(prog='fuck_data_brokers', description='Make data brokers delete you. Run with no command for the menu.')
+    parser.add_argument('--version', action='version', version=commands.version_line())
     sub = parser.add_subparsers(dest='command')
     for name, text, takes in COMMANDS:
         command = sub.add_parser(name, help=text)
@@ -55,6 +57,8 @@ def run_cli(argv=None):
         return menu.menu() if not args.command else mcp_server.mcp_serve() if args.command == 'mcp' else commands.do_update_list(args)
     if args.command == 'persona':  # takes the state only to read and to record: a session is minutes of browsing
         return commands.attempt(lambda: commands.do_persona(args.action, args.name, args.minutes, args.show))
+    if args.command == 'update':  # touches no state
+        return commands.attempt(commands.do_update)
     try:
         with storage.one_at_a_time():
             return run_command(args)
@@ -65,6 +69,8 @@ def run_cli(argv=None):
 
 def run_command(args):
     state = storage.load()
+    if args.command not in ('brokers', 'auto'):  # these two bring the list up to date themselves, and say what came new
+        roster.keep_current(state)
     run = {
         'setup': lambda: commands.do_setup(state), 'brokers': lambda: commands.do_import(state), 'chase': lambda: commands.do_chase(state), 'status': lambda: prompts.show(tracker.status(state)), 'more': lambda: commands.do_more(state),
         'add': lambda: print('Added ' + roster.add_broker(state, args.name, args.email, args.website)),

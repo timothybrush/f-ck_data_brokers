@@ -5646,6 +5646,16 @@
    "source": "reported, with evidence",
    "website": "https://www.fonecta.fi"
   },
+  "more-foryou-s-r-l": {
+   "email": "info@foryouweb.it",
+   "name": "Foryou S.r.l.",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.foryouweb.it"
+  },
   "more-gb-group-gbg": {
    "email": "privacy.rights@gbg.com",
    "name": "GB Group plc (GBG)",
@@ -5826,7 +5836,7 @@
    "website": "https://www.legendmarketing.ch"
   },
   "more-licensedata": {
-   "email": "contact@licensedata.org",
+   "email": "removals@licensedata.org",
    "name": "LicenseData",
    "only": [
     "california"

@@ -1,6 +1,7 @@
 """The broker list: official registries, reviewed reports and platforms, merged into one entry per company."""
 
 import csv
+import hashlib
 import io
 import json
 import re
@@ -74,6 +75,11 @@ REGISTRY_CREDIT = ('Official registries: ' + '; '.join(source['name'] for source
                    'Additional sources: reviewed international broker reports and platforms checked against their own pages.')
 BUNDLED_LIST = storage.DATA / 'brokers.json'
 MORE_LIST, APPS_LIST = storage.DATA / 'more_brokers.json', storage.DATA / 'platforms.json'
+
+
+def shipped():
+    """A fingerprint of the lists that came with this copy of the tool. An update, or a newer list pulled, changes it."""
+    return hashlib.sha256(b'\0'.join(file.read_bytes() if file.exists() else b'' for file in (BUNDLED_LIST, MORE_LIST, APPS_LIST))).hexdigest()[:16]
 
 
 def name_key(name):

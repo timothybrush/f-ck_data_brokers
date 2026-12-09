@@ -20,6 +20,7 @@ def take(state, found):
     added = sum(1 for key in found if key not in state['brokers'])
     for key, broker in found.items():
         state['brokers'][key] = {**state['brokers'].get(key, {}), **broker}
+    state['lists'] = registry.shipped()  # the lists this copy was brought up to date with: see keep_current
     # A company the list now reaches only through its own page gets each first letter still waiting for it as a form sheet,
     # so no letter is left addressed to nobody.
     for request in state['requests'].values():
@@ -47,6 +48,29 @@ def load_brokers(state):
     dropped = forget(state, gone)
     unwanted_business(state)  # a company the list now marks as a seller of work contacts: its unsent first letter goes, unless turned on
     return {**taken, 'dropped': dropped, 'from': where}
+
+
+def keep_current(state):
+    """Issue 104: your copy of the list is what letters are written from and sent to, and only "brokers" and "auto" used
+    to bring it up to date. Someone who updated the tool and went on with "letters" and "send" kept writing to addresses
+    the new lists had found dead. Now the copy is brought up to date first, whenever outdated() says so."""
+    if outdated(state):
+        try:
+            load_brokers(state)
+        except Exception:  # the copy you have still works, and the next run tries again
+            pass
+    return state
+
+
+def outdated(state):
+    """Whether your copy of the list must be brought up to date before this run uses it. Bringing it up to date
+    downloads California's registry again (the other lists come with the tool), so it costs a few seconds and a
+    connection. state['lists'] is registry.shipped() as it was when the copy was last brought up to date, if ever:
+    a copy made by a version older than this fix has none. state['brokers'] is empty before the first list, and holds
+    only keys starting 'me-' when the person added brokers by hand ("add") and never loaded the list."""
+    # After a change of lists only, never on a timer: corrections (a dead address and its replacement, a company left out)
+    # live in more_brokers.json and arrive only with the tool, and "brokers" or "auto" fetch California's registry whenever asked.
+    return any(not key.startswith('me-') for key in state['brokers']) and state.get('lists') != registry.shipped()
 
 
 def forget(state, gone):
