@@ -60,14 +60,37 @@ STILL_OPEN_WORDS = r'\b(?:yet|pending|in progress|under review|being (?:processe
 STILL_OPEN = r'[^.!?;]*' + STILL_OPEN_WORDS + r'[^.!?;]*'
 # "Your request has been processed and your record will be removed within 30 days" is a promise, not a deletion:
 # nothing is gone yet, so the request stays open and is chased like any other.
-PROMISED = r'\b(?:processed|completed?)\b(?:(?!delet|remov|eras|suppress)[^!?]){0,120}?\b(?:if (?:present|found|it exists)|will be (?:deleted|removed|erased|suppressed)|within \d+ (?:business |calendar |working )?days)\b'
+PROMISED = r'\b(?:processed|completed?)\b(?:(?!delet|remov|eras|suppress)[^!?]){0,120}?\b(?:if (?:present|found|it exists)|will be (?:deleted|removed|erased|suppressed)|(?:will|[\'’]ll|shall) (?:delete|remove|erase|suppress)|within \d+ (?:business |calendar |working )?days)\b'
+# Issue 111: a deletion they cannot vouch for, that only may have happened, or that depends on whether they held anything
+# says nothing happened. "We cannot confirm that your data has been deleted", "it may have been removed" and "if we hold
+# any records, they have been deleted" are set aside to the end of their sentence; "we can confirm it has been deleted" stays.
+NOT_SAID = (r'\b(?:cannot|can ?not|can[\'’]?t|could ?n[o\'’]?t|unable to|not able to)\b (?:confirm|verify|guarantee|say|tell|state|determine)\b[^.!?;]*'
+            r'|\b(?:may|might|could|should) (?:already |now )?have been\b[^.!?;]*'
+            r'|\bif (?:any|there (?:is|are|was|were)|you (?:were|are|appear\w*) (?:in|on|listed)|(?:we|they|it|our (?:company|systems?|records|databases?)) (?:holds?|held|have|has|had|maintain\w*|stores?|stored|possess\w*|keeps?|kept|retain\w*|finds?|found|locate[sd]?))\b[^.!?;]*')
+# "No data was deleted", "it has not been removed": said anywhere in the reply, the deletion did not happen, whatever else it
+# says was "processed". Checked over the whole reply, unlike what is set aside, which takes words out of one sentence.
+DENIED = (r'\b(?:have|has|had|was|were|is|are) not (?:yet )?(?:been )?(?:deleted|removed|erased|suppressed)\b'
+          r'|\b(?:no|none of (?:your|the|our)) (?:personal )?(?:data|information|records?|details)\b[^.!?;]{0,30}?\b(?:was|were|has been|have been|is being|will be) (?:deleted|removed|erased|suppressed)\b'
+          r'|\bnothing (?:was|has been|will be) (?:deleted|removed|erased|suppressed)\b')
+# "We cannot confirm whether we hold information under another email": a search they say may have missed you closes nothing.
+HEDGED = r'\b(?:cannot|can ?not|can[\'’]?t|could ?n[o\'’]?t|unable to|not able to)\b (?:confirm|say|tell|determine|rule out|guarantee)\b (?:whether|if)\b'
+# "We have no record of receiving your request" is about the letter, not the person; "if no records are found, there is
+# nothing to delete" says what would happen. Neither says they hold nothing on you.
+NO_RECORD_OF_US = r'\bno (?:records?|trace) of (?:(?:your|the|a|an|any|this|our) )?(?:receiv|request|e-?mail|letter|message|correspondence|previous|prior|earlier)\w*\b[^.!?;]*|\bif\b[^,.!?;]*'
+# "Your data has been deleted. For any future request, please use our online form" says how to ask next time; the
+# deletion is the answer (PR 105).
+NEXT_TIME = r'\b(?:for|in|with) (?:any |all )?(?:future|further|other|new|subsequent|additional) (?:requests?|enquir\w*|inquir\w*|questions?|privacy matters)\b[^.!?;]*'
 # "We will send you an email confirming that your record has been opted out" tells what a later email will say (issue 97).
 # Set aside from the promise to the end of its sentence; "we can confirm it has been deleted" and "it has been deleted,
 # and you will receive a confirmation" still say it happened.
 WILL_TELL = r'\b(?:will|[\'’]ll|shall) (?:send|e-?mail|notify|write|confirm|let you know|receive)\b[^.!?;]*'
 # An out-of-office note says "unable to respond" or "cannot process email" about the sender's week, not about the request.
 AUTOMATIC = r'(?:(?:re|fwd?|aw|tr) ?: ?)*(?:auto(?:matic)?[- ]?(?:reply|response)|out of (?:the )?office) ?:'
-SET_ASIDE = {'done': NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + WILL_TELL,'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN}
+SET_ASIDE = {'done': NOT_SAID + '|' + NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + WILL_TELL, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN,
+             'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME}
+# What rules a reading out wherever it is said in the reply. Both close a request, and a wrong close costs far more than a
+# reply left for you to read, so either one gives way to a denial or a hedge anywhere in it.
+NOT_IF = {'done': DENIED + '|' + HEDGED, 'no_record': HEDGED}
 # "Please reply within 15 days. If you do not, we will be unable to complete the request" warns of a refusal that has not
 # happened. NOT_YET stops at the comma, so the warning after it is set aside too, to the end of its sentence.
 # Only a missing answer from you or to them: "if you do not reside in California, we cannot" is a refusal and stays.
@@ -127,11 +150,19 @@ def share(state):  # what you taught it, with nothing about you in it; post it a
 
 def classify(text, learned=()):
     flat = re.sub(NOT_NEEDED, ' ', ' '.join(str(text).lower().split()))
+    said = {}
+
+    def words_for(kind):  # the reply as a rule for this meaning reads it, or None where something in it rules the meaning out
+        if kind not in said:
+            said[kind] = None if kind in NOT_IF and re.search(NOT_IF[kind], flat) else set_aside(kind, flat) if kind in SET_ASIDE else flat
+        return said[kind]
+    # A rule someone taught is checked first, against the same words as the built-in rule for its meaning: a taught
+    # "has been deleted" must not bring back what the safeguards above took out (issue 111).
     for kind, phrase in list(learned) + LEARNED:
-        if kind in MEANING and phrase in flat:
+        if kind in MEANING and phrase in (words_for(kind) or ''):
             return kind
     for kind, pattern in REPLY_RULES:
-        if re.search(pattern, set_aside(kind, flat) if kind in SET_ASIDE else flat):
+        if words_for(kind) is not None and re.search(pattern, words_for(kind)):
             return 'received' if kind == 'refused' and re.match(AUTOMATIC, flat) else kind  # an automatic reply refuses nothing
     return 'unclear'
 
@@ -160,14 +191,17 @@ def our_letters(state, request):
 
 
 def without_our_words(text, letters):
-    """The reply with our sentences taken out, wherever they are quoted and however they are marked (>) or rewrapped."""
+    """The reply with our sentences taken out, wherever they are quoted and however they are marked (>) or rewrapped.
+    A sentence is matched word for word, whatever stands between the words: a helpdesk that re-spaces a quote ("above ,
+    say so") or swaps its quote marks still quoted us, and what is left would read as the broker's own words (issue 111)."""
     def flat(words):
         return ' '.join(str(words).lower().replace('’', "'").split())
     reply = flat(re.sub(r'(?m)^[ \t]*(?:>[ \t]?)+', ' ', str(text)))
     for letter in letters:
         for sentence in {flat(part) for line in str(letter).splitlines() for part in re.split(r'(?<=[.!?])\s+', line)}:
-            if len(sentence.split()) >= 3:  # whole sentences only, never a stray word that could be part of theirs
-                reply = re.sub(r'(?<!\w)' + re.escape(sentence) + r'(?!\w)', ' ', reply)
+            words = re.findall(r'\w+', sentence)
+            if len(sentence.split()) >= 3 and words:  # whole sentences only, never a stray word that could be part of theirs
+                reply = re.sub(r'(?<!\w)' + r'\W+'.join(map(re.escape, words)) + r'(?!\w)', ' ', reply)
     return reply
 
 
@@ -176,12 +210,20 @@ def read_reply(state, ref, text):
     profile = person.need_profile(state)
     if not str(text).strip():
         raise errors.Oops('That reply is empty. Paste what the broker wrote.')
-    ref = str(ref or '').strip() or find_ref(state, text)
+    given = str(ref or '').strip()
+    ref = given or find_ref(state, text)
     if not ref:
         raise errors.Oops('I cannot tell which request this reply is about. Give the reference: it is in the subject line and looks like req-1a2b3c4d.')
     request = state['requests'].get(ref)
     if not request:
         raise errors.Oops('No request with reference ' + ref + '.')
+    # Issue 113: a reference given by hand, for a reply that names only another broker's requests, is a mix-up of files
+    # that would close the wrong request. One of the same broker's other requests is its own business.
+    company = lambda key: (state['brokers'].get(state['requests'][key]['broker']) or {}).get('name', state['requests'][key]['broker'])
+    named = [key for key in dict.fromkeys(re.findall(r'req-[0-9a-f]{8}', str(text).lower())) if key in state['requests']]
+    if given and named and given not in named and all(state['requests'][key]['broker'] != request['broker'] for key in named):
+        raise errors.Oops('This reply names ' + ', '.join(key + ' (' + company(key) + ')' for key in named) + ', not ' + given + ' (' + company(given) + '). '
+                          'Nothing was recorded. Check that it is the right reply; if it does answer ' + given + ', take the other reference out of it and paste it again.')
     noted = ''
     if request['state'] == 'draft':
         # Issue 96: the letter went from the send page and nobody told the tool, or it went once and was redrafted to a

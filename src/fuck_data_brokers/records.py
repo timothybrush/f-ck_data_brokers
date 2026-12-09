@@ -2,7 +2,7 @@
 
 import secrets
 
-from . import clock, errors, outbound
+from . import clock, errors, laws, outbound
 
 
 def unsent(state):
@@ -36,7 +36,8 @@ def queue(state, profile, broker, ref, label, subject, body):
 
 def clear_mail(state, match, sent=True):
     """Take mail off the queue because it went, or set it aside unsent. Mail set aside never counts: an answer in it is
-    not given, a final notice starts no clock, and a reminder may be written again."""
+    not given, a final notice starts no clock, and a reminder may be written again. Mail that went starts its clock now,
+    not when it was written: a broker has its days from the reminder or final notice it got (issue 113)."""
     done, kept = [], []
     for item in state.get('mail', []):
         request = state['requests'].get(item['ref'])
@@ -47,6 +48,10 @@ def clear_mail(state, match, sent=True):
             kind = 'final_notice' if item['label'] == 'final-notice' else item['label'].replace('answer-', '', 1)
             request['answers'] = [k for k in request['answers'] if k != kind]
             request.pop({'final_notice': 'notice_due', 'reminder': 'reminded'}.get(kind, ''), None)
+        elif request and item['label'] == 'reminder':
+            request['reminded'] = clock.now()
+        elif request and item['label'] == 'final-notice':
+            request['notice_due'] = clock.now() + laws.NOTICE_DAYS * clock.DAY
         if request:
             log(request, mail_label(item['label']).capitalize() + (' sent.' if sent else ' set aside, not sent.'))
         done.append(item['ref'] + ' (' + item['label'] + ')')

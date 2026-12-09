@@ -267,6 +267,49 @@ class ReplyTests(FdbCase):
                      "You'll receive an email once we confirm that your information has been removed."):
             self.assertNotEqual(replies.classify(text), 'done', text)
 
+    def test_only_a_deletion_said_plainly_closes_a_request(self):
+        # Issue 111: a wrong close stops the reminders and the complaint, so a denial, a hedge, a promise or a condition
+        # is never read as done or as nothing held.
+        for text, kind in {
+            'We were unable to verify your identity, so no data was deleted.': 'refused',
+            'We cannot confirm that your data has been deleted.': 'unclear',
+            'Your data may have been removed already.': 'unclear',
+            'Your request has been processed. We will delete your data in our next update.': 'received',
+            'If we hold any records, they have been deleted.': 'unclear',
+            'If you were in our database, you have been removed.': 'unclear',
+            'We have processed your opt-out request. We retain your information for other purposes and have not deleted it.': 'refused',
+            'We have no record of receiving your request.': 'unclear',
+            'We did not find any records under this email. We cannot confirm whether we hold information under another email.': 'unclear',
+            'If no records matching your information are found, there is nothing to delete.': 'unclear',
+            # ... while a deletion or an empty search said plainly still closes it, with a condition about something else beside it,
+            'We can confirm that your data has been deleted.': 'done',
+            'Your data was deleted, if any existed.': 'done',
+            'If you have any questions, contact us. Your data has been deleted.': 'done',
+            'We could not find any records. If you believe this is wrong, reply to this email.': 'no_record',
+            'We have no record of you in our systems.': 'no_record',
+            # ... and how to ask next time is not the answer to this request (PR 105).
+            'Your personal information has been deleted. For any future request, please use our online privacy request form.': 'done',
+            'We have received your request. For future requests, please use our online form.': 'received',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        # A rule someone taught reads the same words as the built-in rule for its meaning, so it cannot bring a later
+        # email's promise back as a deletion, nor close a request a reply says was not deleted.
+        taught = [['done', 'has been deleted'], ['no_record', 'any records under this email']]
+        self.assertEqual(replies.classify('Your data has been deleted.', taught), 'done')
+        self.assertNotEqual(replies.classify('We will send an email confirming that your data has been deleted.', taught), 'done')
+        self.assertEqual(replies.classify('Nothing has been deleted yet, and nothing has been deleted from backups.', taught), 'unclear')
+        self.assertEqual(replies.classify('We did not find any records under this email. We cannot confirm whether we hold any under another.', taught), 'unclear')
+        # Our own reminder, quoted back by a helpdesk that re-spaced it and curled its quote marks, is still ours: what is
+        # left is the broker's words, which say nothing yet.
+        request = self.sent_request('california')
+        profile, broker = self.state['profile'], self.state['brokers'][request['broker']]
+        reminder = templates.reminder_letter(profile, broker, request['law'], request)[1]
+        mangled = ' '.join(reminder.split()).replace(',', ' ,').replace("'", '’').replace('.', ' .')
+        theirs = 'Thank you, we are still working on it.'
+        left = replies.without_our_words(theirs + '\n\n' + mangled, replies.our_letters(self.state, request))
+        self.assertNotIn('no record', left)
+        self.assertEqual(replies.classify(left), replies.classify(theirs))
+
     def test_a_reply_it_cannot_read_is_taught_once_and_read_from_then_on(self):
         request = self.sent_request('california')
         odd = 'Your file is now in the purge queue with our vendor.'
@@ -356,6 +399,13 @@ class ReplyTests(FdbCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(cli.main(['reply', str(reply)]), 0, 'a file alone is enough')
         self.assertEqual(storage.load()['requests'][other['ref']]['state'], 'no_record')
+        # Issue 113: a reference given by hand loses to a reply that names only another broker's request: nothing is recorded.
+        self.state = storage.load()
+        mixed = 'Subject: RE: ' + self.state['requests'][request['ref']]['subject'] + '\n\nWe could not verify you, so your request is denied.'
+        with self.assertRaisesRegex(errors.Oops, 'names ' + request['ref'] + r' \(Example Broker 1\), not ' + other['ref']):
+            replies.read_reply(self.state, other['ref'], mixed)
+        self.assertEqual(self.state['requests'][other['ref']]['state'], 'no_record')
+        self.assertEqual(replies.read_reply(self.state, request['ref'], mixed)['kind'], 'refused', 'the reference it names is fine')
 
     def test_a_reply_to_a_letter_sent_by_hand_and_never_recorded_is_read(self):
         """Issue 96: the letter went from the send page's Gmail button and nobody told the tool, so the broker's reply was

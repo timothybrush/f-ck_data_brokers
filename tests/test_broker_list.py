@@ -423,6 +423,26 @@ class BrokerListTests(FdbCase):
         self.assertIn(bundled['ca-1194']['email'], fixes['dead'])
         self.assertEqual(listed['ca-1194']['email'], fixes['found']['ca-1194']['email'])
 
+    def test_two_companies_with_one_name_keep_their_own_letters(self):
+        # Issue 112: "Brand New Broker GmbH" boils down like Oregon's "Brand New Broker LLC". Joined, the LLC's letter would
+        # go to the GmbH's mailbox and the GmbH would get none. A name with a different form is joined only on a shared domain.
+        texas = TEXAS.replace('n/a,No Number Row,,,\n', '20240003,Brand New Broker GmbH,privacy@collector.example,collector.example,\n'
+                                                       '20240004,Brand New Broker Ltd,uk@privacy.brandnew.example.com,,\n')
+        data, problems = self.gathered({'ca': REGISTRY, 'or': OREGON, 'tx': texas})
+        self.assertEqual(problems, [])
+        brokers = data['brokers']
+        self.assertEqual(brokers['tx-20240001']['same_as'], 'or-data-00010', 'the same name and form is the same company')
+        self.assertNotIn('same_as', brokers['tx-20240003'], 'another form and no shared domain: another company')
+        self.assertEqual(brokers['tx-20240004']['same_as'], 'or-data-00010', 'another form, the same domain: one company')
+        ready = registry.usable(brokers)
+        self.assertEqual((ready['or-data-00010']['email'], ready['tx-20240003']['email']), ('privacy@brandnew.example.com', 'privacy@collector.example'))
+        self.assertEqual(registry.legal_forms('Lead Intelligence, Inc. D/B/A Infutor Ltd'), {'us'})
+        self.assertEqual(registry.domains({'email': 'privacy@one.example', 'website': 'shop.example.co.uk; https://two.example/privacy', 'rights_url': ''}),
+                         {'example.co.uk', 'one.example', 'two.example'})
+        self.assertFalse(registry.one_company({'name': 'Atlas Data, Inc.', 'website': 'x.onetrust.com/form'}, {'name': 'Atlas Data GmbH', 'rights_url': 'https://y.onetrust.com/form'}),
+                         'a privacy-request service many companies use joins nobody')
+        self.assertTrue(registry.one_company({'name': 'Zeta Global'}, {'name': 'ZETA GLOBAL CORP'}), 'a name with no form can be any company of that name')
+
     def test_one_address_is_chosen_out_of_those_the_registries_list_for_a_company(self):
         self.assertEqual(registry.designated([]), '')
         self.assertEqual(registry.designated([('or', 'optout@only.example.com')]), 'optout@only.example.com')

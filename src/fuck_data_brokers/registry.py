@@ -90,6 +90,45 @@ def name_key(name):
     return ' '.join(text.split())
 
 
+# The legal forms name_key drops, by the kind of company each makes: "Atlas Data, Inc." and "Atlas Data GmbH" boil down
+# alike, and are two companies in two countries.
+LEGAL_FORMS = {'inc': 'us', 'incorporated': 'us', 'llc': 'us', 'corp': 'us', 'corporation': 'us', 'co': 'us', 'company': 'us', 'lp': 'us', 'llp': 'us',
+               'ltd': 'uk', 'limited': 'uk', 'plc': 'uk', 'gmbh': 'de', 'bv': 'nl'}
+# Domains many companies share, so naming the same one says nothing about being one company.
+SHARED_DOMAINS = {'gmail.com', 'outlook.com', 'hotmail.com', 'yahoo.com', 'onetrust.com'}
+
+
+def legal_forms(name):
+    """The kinds of company a name's legal form says it is, if it says: {'us'} for "Atlas Data, Inc.", {'de'} for "Atlas Data GmbH"."""
+    text = re.sub(r'[^a-z0-9 ]', ' ', re.sub(r'\bd/?b/?a\b.*$', '', str(name).lower()))
+    return {LEGAL_FORMS[word] for word in text.split() if word in LEGAL_FORMS}
+
+
+def domains(entry):
+    """The domains an entry names in its address, website and rights page, each as the name a company registers:
+    privacy.atlas.example.com and atlas.example.com are both example.com's, and shop.example.co.uk is example.co.uk."""
+    out = set()
+    for value in (entry.get('email'), entry.get('website'), entry.get('rights_url')):
+        for part in re.split(r'[;,\s]+', str(value or '').lower()):
+            labels = [label for label in (part.rpartition('@')[2] if '@' in part else re.sub(r'^[a-z]+://', '', part).split('/')[0]).split('.') if label]
+            size = 3 if len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in ('co', 'com', 'org', 'net', 'ac', 'gov') else 2
+            if len(labels) >= size:
+                out.add('.'.join(labels[-size:]))
+    return out - SHARED_DOMAINS
+
+
+def one_company(first, other):
+    """Whether `other`, whose name boils down like `first`'s, is the same company: then it gets no letter of its own, and
+    `first`'s letter may go to the address `other` lists. A wrong yes sends one company's letter, with the person's name
+    and lookup details, to another company's mailbox (issue 112). A wrong no sends one company two letters, each to an
+    address it registered itself. On the lists today, 19 entries share a name with an earlier one and no domain: a
+    parent's address, a privacy-request service's, an older domain."""
+    # Kept apart only when the legal forms say two countries' companies and no domain joins them: a shared domain alone
+    # would split all 19, and their letters already reach the right company.
+    a, b = legal_forms(first['name']), legal_forms(other['name'])
+    return not a or not b or bool(a & b) or bool(domains(first) & domains(other))
+
+
 def fetch(url, known=None):
     """Download a registry politely: say who is asking, and tell the server what we already have so an
     unchanged file costs it nothing. Returns (None, known) when the file has not changed."""
@@ -159,18 +198,21 @@ def gather(old=None, fetcher=None, conditional=True, files=None):
         sources[key] = {'name': source['name'], 'page': source['page'], 'url': source['url'], 'brokers': len(found),
                         'etag': (seen or {}).get('etag', ''), 'last_modified': (seen or {}).get('last_modified', ''), 'captured': captured}
     brokers.update(read_more(problems))
-    # The same company registered in two places is written to once. The first source to list it keeps it.
+    # The same company registered in two places is written to once. The first source to list it keeps it. A name alone does
+    # not make two entries one company: one_company decides, and companies it keeps apart each keep their own letter.
     order, first, aliases = [source['key'] for source in SOURCES] + ['more'], {}, corrections().get('same', {})
     for key in sorted(brokers, key=lambda k: (order.index(k.split('-')[0]) if k.split('-')[0] in order else len(order), k)):
         broker = brokers[key]
         broker.pop('same_as', None)
         name = name_key(broker['name']) or key
-        same = first.setdefault(name, key)
+        same = next((kept for kept in first.get(name, []) if one_company(brokers[kept], broker)), key)
+        if same == key:
+            first.setdefault(name, []).append(key)
         # A registry's typo can hide the same company from the name match; "same" in more_brokers.json says so by hand.
         alias = str((aliases.get(key) or {}).get('as', ''))
         if alias in brokers and alias != key and not brokers[alias].get('same_as'):
             same = alias
-            first[name] = alias if first[name] == key else first[name]  # later entries with this name point at the company, not at this copy
+            first[name] = [alias if kept == key else kept for kept in first[name]]  # later entries with this name point at the company, not at this copy
         if same != key:
             broker['same_as'] = same
     return {'brokers': brokers, 'sources': sources}, problems

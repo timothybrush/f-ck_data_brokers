@@ -222,6 +222,10 @@ class RequestTests(FdbCase):
         self.assertEqual([m['label'] for m in self.state['mail']], ['reminder'])
         self.assertEqual(tracker.chase(self.state)['complaints'], [], 'not straight after the reminder')
         request['reminded'] = clock.now() - 15 * clock.DAY
+        self.assertEqual(tracker.chase(self.state)['complaints'], [], 'a reminder still waiting to go has not been ignored (issue 113)')
+        tracker.mark_sent(self.state, [request['ref']])  # the reminder went
+        self.assertEqual(tracker.chase(self.state)['complaints'], [], 'its days start when it goes')
+        request['reminded'] = clock.now() - 15 * clock.DAY
         complaint = tracker.chase(self.state)['complaints'][0]
         self.assertEqual(complaint['why'], 'never answered, even after a reminder')
         self.assertEqual(complaint['regulator'], 'the Office of the Privacy Commissioner of Canada')
@@ -234,6 +238,36 @@ class RequestTests(FdbCase):
         quiet.update(due_at=clock.now() - 40 * clock.DAY, reminded=clock.now() - 30 * clock.DAY)
         self.assertEqual(tracker.chase(state)['complaints'], [])
 
+    def test_a_reminder_or_final_notice_counts_from_when_it_goes_not_when_it_is_written(self):
+        # Issue 113: a complaint must never describe a notice the broker never got.
+        request, start = self.sent_request('california'), clock.now()
+        ref = request['ref']
+        at = lambda days: mock.patch.object(clock, 'now', return_value=start + days * clock.DAY)
+        replies.read_reply(self.state, ref, 'Please send a copy of your driver\'s license.')
+        tracker.mark_sent(self.state, [ref])
+        replies.read_reply(self.state, ref, 'We still require your photo ID.')
+        self.assertEqual([m['label'] for m in self.state['mail']], ['final-notice'])
+        with at(8):
+            self.assertEqual(tracker.chase(self.state)['complaints'], [], 'written 8 days ago and never sent')
+        with at(10):
+            tracker.mark_sent(self.state, [ref])  # it went on day 10, so the broker has until day 17
+        self.assertEqual(request['notice_due'], start + 17 * clock.DAY)
+        with at(16):
+            self.assertEqual(tracker.chase(self.state)['complaints'], [])
+        with at(18):
+            self.assertEqual(tracker.chase(self.state)['complaints'][0]['why'], 'refused twice and ignored the final notice')
+        # A reminder is the same: written on day 0, sent on day 20, ignored only from day 20 + SILENCE_DAYS.
+        quiet = self.sent_request('california')
+        quiet['due_at'] = clock.now() - 1
+        tracker.chase(self.state)
+        with at(20):
+            self.assertNotIn(quiet['ref'], [c['ref'] for c in tracker.chase(self.state)['complaints']], 'still waiting to go')
+            tracker.mark_sent(self.state, [quiet['ref']])
+        with at(20 + tracker.SILENCE_DAYS - 1):
+            self.assertNotIn(quiet['ref'], [c['ref'] for c in tracker.chase(self.state)['complaints']])
+        with at(20 + tracker.SILENCE_DAYS + 1):
+            self.assertIn(quiet['ref'], [c['ref'] for c in tracker.chase(self.state)['complaints']])
+
     def test_a_broker_that_wrote_back_is_never_told_it_did_not_answer(self):
         request = self.sent_request('california')
         replies.read_reply(self.state, request['ref'], 'To process your request, please provide a copy of a government-issued photo ID.')
@@ -241,6 +275,7 @@ class RequestTests(FdbCase):
         reminder = tracker.chase(self.state)['reminders'][0]
         self.assertNotIn('no answer', reminder['body'], 'they did answer: a broker could wave the reminder away on that')
         self.assertIn('you have not confirmed that it was carried out', reminder['body'])
+        tracker.mark_sent(self.state, [request['ref'] + ':answer-wants_id', request['ref'] + ':reminder'])  # the answer and the reminder went
         request['reminded'] = clock.now() - 40 * clock.DAY
         self.assertEqual(tracker.chase(self.state)['complaints'][0]['why'], 'did not carry it out, even after a reminder')
 
