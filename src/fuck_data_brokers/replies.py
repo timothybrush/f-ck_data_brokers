@@ -208,6 +208,10 @@ def read_reply(state, ref, text):
         broker['email'] = moved
         request.update(state='draft', draft=outbound.write_draft(profile, moved, request['subject'], request['body'], ref, 'request'))
         result['meaning'] += ' The letter now goes to ' + moved + '. It is on your send page.'
+    elif kind == 'use_form' and request['state'] != 'form' and any(re.search(r'\bform submitted\b', line, re.I) for line in request['log']):
+        # Their form already went in, so a second "use our form" reply changes nothing. Such a reply is often a new copy
+        # of their autoreply, and a move back to the forms page asks for the form twice and restarts the clock.
+        result['meaning'] = 'They point to their web form again, but it was already submitted, so nothing changes.'
     elif kind in ('use_form', 'bounced') and addresses.form_url(broker):
         # You are right here, so filling their form beats arguing about it by email: the form they named, not just their home page.
         request.update(state='form', via='form', body=templates.form_text(profile, request['law'], ref))

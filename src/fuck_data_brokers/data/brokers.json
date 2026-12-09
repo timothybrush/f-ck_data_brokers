@@ -4995,6 +4995,16 @@
    "source": "reported, with evidence",
    "website": "https://assertiva.com.br"
   },
+  "more-assurland": {
+   "email": "donneespersonnelles@assurland.com",
+   "name": "Assurland",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.assurland.com"
+  },
   "more-aura-media-group-youroffers": {
    "email": "compliance@auramediagroup.co.uk",
    "name": "Aura Media Group Limited (YourOffers)",
@@ -5216,6 +5226,16 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://cleanlist.ca"
+  },
+  "more-clever-big-data": {
+   "email": "dpo@cleverbigdata.com",
+   "name": "Clever Big Data",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.cleverbigdata.com"
   },
   "more-clodura-ai": {
    "business": true,
@@ -5656,6 +5676,16 @@
    "source": "reported, with evidence",
    "website": "https://www.global-group.de"
   },
+  "more-habitatpresto": {
+   "email": "dpo@habitatpresto.com",
+   "name": "Habitatpresto",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.habitatpresto.com"
+  },
   "more-idaia-easyfichiers-cartegie": {
    "email": "dpo@idaia.group",
    "name": "IDAIA (EasyFichiers, Cartegie)",
@@ -5695,6 +5725,16 @@
    "rights_url": "https://iper.no/en/",
    "source": "reported, with evidence",
    "website": "https://iper.no"
+  },
+  "more-isoskele": {
+   "email": "droits@isoskele.fr",
+   "name": "ISOSKELE",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://isoskele.fr"
   },
   "more-itl": {
    "email": "rgpd@itl.fr",
@@ -5775,6 +5815,16 @@
    "source": "reported, with evidence",
    "website": "https://www.leadlists.com.au"
   },
+  "more-legendmarketing": {
+   "email": "datenschutz@legendmarketing.ch",
+   "name": "Legendmarketing GmbH",
+   "only": [
+    "switzerland"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.legendmarketing.ch"
+  },
   "more-licensedata": {
    "email": "contact@licensedata.org",
    "name": "LicenseData",
@@ -5825,6 +5875,16 @@
    "rights_url": "https://www.localcrimenews.com/welcome/faq",
    "source": "reported, with evidence",
    "website": "https://www.localcrimenews.com"
+  },
+  "more-market-espace": {
+   "email": "dpo@marketespace.fr",
+   "name": "Market Espace",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.marketespace.fr"
   },
   "more-marketing-lists": {
    "email": "compliance@marketinglists.co.uk",
@@ -6001,6 +6061,16 @@
    "source": "reported, with evidence",
    "website": "https://omnisdata.co.uk"
   },
+  "more-oneline-ag-win4win": {
+   "email": "management@win4win.ch",
+   "name": "ONELINE AG (Win4Win)",
+   "only": [
+    "switzerland"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://win4win.ch"
+  },
   "more-onpoint-data-strategy": {
    "email": "",
    "name": "OnPoint Data Strategy",
@@ -6082,6 +6152,16 @@
    "rights_url": "https://markedsdata.no/slett-mine-opplysninger/",
    "source": "reported, with evidence",
    "website": "https://markedsdata.no"
+  },
+  "more-prisma-media": {
+   "email": "dpo@prismamedia.com",
+   "name": "Prisma Media",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.prismamedia.com"
   },
   "more-propertyiq": {
    "email": "privacy@propertyiq.com",
@@ -6222,6 +6302,16 @@
    "source": "reported, with evidence",
    "website": "https://www.reversecanada.com"
   },
+  "more-reworld-media-unify-group": {
+   "email": "dpd@reworldmedia.com",
+   "name": "Reworld Media (Unify Group)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.reworldmedia.com"
+  },
   "more-sagacity-solutions-my-data-choices": {
    "email": "",
    "name": "Sagacity Solutions Limited (My Data Choices)",
@@ -6342,6 +6432,16 @@
    "source": "reported, with evidence",
    "website": "https://www.localsearch.ch"
   },
+  "more-tagadamedia": {
+   "email": "dpo@tagadamedia.com",
+   "name": "TAGADAMEDIA",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.tagadamedia.com"
+  },
   "more-teikoku-databank-tdb": {
    "email": "privacy@mail.tdb.co.jp",
    "name": "Teikoku Databank (TDB)",
@@ -6351,6 +6451,16 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.tdb.co.jp"
+  },
+  "more-tr-sor-du-patrimoine": {
+   "email": "rgpd@tresordupatrimoine.fr",
+   "name": "Trésor du Patrimoine",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.tresordupatrimoine.fr"
   },
   "more-trade-desk": {
    "email": "",
@@ -6388,6 +6498,36 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.vinciadesso.com"
+  },
+  "more-wave": {
+   "email": "privacy@thewave.digital",
+   "name": "The Wave",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.thewave.digital"
+  },
+  "more-webrivage-bonjour-data": {
+   "email": "dpo@webrivage.com",
+   "name": "WebRivage (Bonjour Data)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://bonjourdata.io"
+  },
+  "more-weendeal": {
+   "email": "rgpd@weendeal.com",
+   "name": "Weendeal",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.weendeal.com"
   },
   "more-yasni": {
    "email": "datenschutz@yasni.de",

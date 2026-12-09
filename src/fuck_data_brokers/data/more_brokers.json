@@ -1593,6 +1593,146 @@
     "eu"
    ],
    "checked": "2026-12-08"
+  },
+  {
+   "name": "Clever Big Data",
+   "email": "dpo@cleverbigdata.com",
+   "website": "https://www.cleverbigdata.com",
+   "evidence": "https://www.cleverbigdata.com/notre-offre/fichiers-b2c/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "Market Espace",
+   "email": "dpo@marketespace.fr",
+   "website": "https://www.marketespace.fr",
+   "evidence": "https://www.marketespace.fr/vie-privee/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "Prisma Media",
+   "email": "dpo@prismamedia.com",
+   "website": "https://www.prismamedia.com",
+   "evidence": "https://www.prismamedia.com/espace-confidentialite/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "Reworld Media (Unify Group)",
+   "email": "dpd@reworldmedia.com",
+   "website": "https://www.reworldmedia.com",
+   "evidence": "https://www.reworldmedia.com/mentions-legales/politique-des-donnees-a-caractere-personnel-et-cookies",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "Trésor du Patrimoine",
+   "email": "rgpd@tresordupatrimoine.fr",
+   "website": "https://www.tresordupatrimoine.fr",
+   "evidence": "https://www.tresordupatrimoine.fr/content/82-reglement-general-sur-la-protection-des-donnees",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "ISOSKELE",
+   "email": "droits@isoskele.fr",
+   "website": "https://isoskele.fr",
+   "evidence": "https://isoskele.fr/politique-de-confidentialite/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "Assurland",
+   "email": "donneespersonnelles@assurland.com",
+   "website": "https://www.assurland.com",
+   "evidence": "https://www.assurland.com/donnees-personnelles.html",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "Weendeal",
+   "email": "rgpd@weendeal.com",
+   "website": "https://www.weendeal.com",
+   "evidence": "https://www.weendeal.com/fr/privacy-policy.html",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "TAGADAMEDIA",
+   "email": "dpo@tagadamedia.com",
+   "website": "https://www.tagadamedia.com",
+   "evidence": "https://www.tagadamedia.com/fr/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "Habitatpresto",
+   "email": "dpo@habitatpresto.com",
+   "website": "https://www.habitatpresto.com",
+   "evidence": "https://www.habitatpresto.com/mentions-legales",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "WebRivage (Bonjour Data)",
+   "email": "dpo@webrivage.com",
+   "website": "https://bonjourdata.io",
+   "evidence": "https://bonjourdata.io/base-de-donnees-qualifiees-et-volumineuse/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "The Wave",
+   "email": "privacy@thewave.digital",
+   "website": "https://www.thewave.digital",
+   "evidence": "https://www.thewave.digital/nl/data/location-fichiers",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "Legendmarketing GmbH",
+   "email": "datenschutz@legendmarketing.ch",
+   "website": "https://www.legendmarketing.ch",
+   "evidence": "https://www.legendmarketing.ch/leads-und-adressdaten/b2c-leads-und-adressdaten/b2c-telefonnummern-fuer-dsg-konformes-telefonmarketing/",
+   "only": [
+    "switzerland"
+   ],
+   "checked": "2026-12-08"
+  },
+  {
+   "name": "ONELINE AG (Win4Win)",
+   "email": "management@win4win.ch",
+   "website": "https://win4win.ch",
+   "evidence": "https://win4win.ch/kampagne-buchen/",
+   "only": [
+    "switzerland"
+   ],
+   "checked": "2026-12-08"
   }
  ],
  "looked_at": {
@@ -2284,7 +2424,8 @@
   "DBC (dbcfrance.com)": "Read 2026-12-08. A French list broker that rents consumer files owned by its partners; its privacy page calls it a processor that does not handle requests from the people in those files itself, so a letter belongs with the partner that collected the data.",
   "Ideabase (Ideactif)": "Read 2026-12-08. It rents consumer and business files supplied by commercial partners, and its data protection page says it only helps its clients answer requests; the partners keep the data.",
   "Direct Fichiers": "Read 2026-12-08. A French list broker that says it neither holds nor hosts any data; it sources files from other suppliers for each order.",
-  "CALOGA": "Read 2026-12-08. A French list broker fined by the CNIL on 15 May 2025 (SAN-2025-002); the CNIL notice says it stopped all activity in 2024."
+  "CALOGA": "Read 2026-12-08. A French list broker fined by the CNIL on 15 May 2025 (SAN-2025-002); the CNIL notice says it stopped all activity in 2024.",
+  "Edgewhere": "Read 2026-12-08. A French trusted third party for its clients' customer data; its policy says it works as their processor and sends people to those clients to exercise their rights."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",
@@ -2659,6 +2800,11 @@
    "name": "Gutenberg AG (adressen.li)",
    "checked": "2026-12-02",
    "why": "Read 2026-12-02. It publishes the Liechtenstein phone book for Telecom Liechtenstein; nothing read shows it sells or rents the listings."
+  },
+  "ca-1624": {
+   "name": "Alphonso Inc.",
+   "checked": "2026-12-08",
+   "why": "Read 2026-12-08. Its US smart TV privacy policy lists device type, make and model, operating system, time of use, device identifiers such as IP address, and location, and says no other personal information is collected. Alphonso wrote on 2026-12-03 that its TV-based data collection does not collect names, addresses or email addresses, that the only personal information it collects is an IP address and device identifiers, and that a request goes through the form on its consumer privacy site, which takes the IP address. A letter naming a person cannot be matched to anything it holds."
   },
   "more-companydata-com-consumer-data-b-v": {
    "name": "CompanyData.com Consumer Data B.V.",

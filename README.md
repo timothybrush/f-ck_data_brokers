@@ -309,6 +309,8 @@ They use made-up people and brokers. Nothing is sent and nothing is downloaded.
 
 MIT. Take it, change it, share it. The broker list is a public record published by the State of California and is not covered by this license.
 
+From data brokers with love.
+
 ## Policy
 
 **By using this tool you accept the [policy](policy.md). Please read it.** In short:

@@ -416,3 +416,18 @@ class ReplyTests(FdbCase):
         self.assertIsNone(result['answer'])
         self.assertIn('never clicks links', result['meaning'])
         self.assertEqual(self.state['requests'][request['ref']]['state'], 'sent', 'the request stays open')
+
+    def test_a_second_use_our_form_reply_after_the_form_went_in_changes_nothing(self):
+        request = self.sent_request('california')
+        ref = request['ref']
+        self.state['brokers'][request['broker']]['rights_url'] = 'https://broker.example/privacy-request'
+        portal = 'Please submit your request through our privacy portal.'
+        self.assertEqual(replies.read_reply(self.state, ref, portal)['kind'], 'use_form')
+        self.assertEqual(request['state'], 'form')
+        tracker.mark_sent(self.state, [ref])
+        self.assertEqual(request['state'], 'sent')
+        due = request['due_at']
+        again = replies.read_reply(self.state, ref, portal)
+        self.assertEqual(again['kind'], 'use_form')
+        self.assertIn('already submitted', again['meaning'])
+        self.assertEqual((request['state'], request['due_at']), ('sent', due), 'it stays off the forms page and the clock keeps running')
