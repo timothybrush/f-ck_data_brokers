@@ -20,9 +20,10 @@ def prepare(state, limit=20, match='', forms=False, everything=False):
         if key in asked or key in skipped or broker.get('same_as') or want not in broker['name'].lower() or key.startswith('app-') and not want or profile['place'] not in broker.get('only', laws.PLACES) or not business_ok(state, broker, want) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
             continue
         ref = records.new_ref()
-        subject, body = write_letter(profile, broker, key, law, ref, forms, everything)
+        mine = person.for_broker(profile, broker)
+        subject, body = write_letter(mine, broker, key, law, ref, forms, everything)
         request = {'ref': ref, 'broker': key, 'law': law, 'state': 'draft', 'subject': subject, 'body': body, 'sent_at': 0, 'due_at': 0, 'answers': []}
-        request.update({'via': 'form'} if forms else {'draft': outbound.write_draft(profile, broker['email'], subject, body, ref, 'request')})
+        request.update({'via': 'form'} if forms else {'draft': outbound.write_draft(mine, broker['email'], subject, body, ref, 'request')})
         records.log(request, 'Form sheet written.' if forms else 'Letter written.')
         state['requests'][ref] = request
         made.append(request)
@@ -62,12 +63,13 @@ def redraft(state):
             if not request['sent_at']:  # never reached them: thrown away, as forget() does. One that went out keeps its record.
                 del state['requests'][ref]
             continue
-        subject, body = write_letter(profile, broker, request['broker'], law, ref, forms, templates.APP_ALL in request['body'])
+        mine = person.for_broker(profile, broker)
+        subject, body = write_letter(mine, broker, request['broker'], law, ref, forms, templates.APP_ALL in request['body'])
         if not forms and templates.ID_WALL in request['body']:  # it goes by email because their form demanded ID, and still says so
             body = templates.with_id_wall(body, ref)
         if (subject, body, law) == (request['subject'], request['body'], request['law']):
             continue
-        request.update(law=law, subject=subject, body=body, **({} if forms else {'draft': outbound.write_draft(profile, broker['email'], subject, body, ref, 'request')}))
+        request.update(law=law, subject=subject, body=body, **({} if forms else {'draft': outbound.write_draft(mine, broker['email'], subject, body, ref, 'request')}))
         records.log(request, 'Written again with your new details.')
         done.append(ref)
     return done
@@ -107,6 +109,7 @@ def send_all(state, limit=20, password=None):
     profile = person.need_profile(state)
     items, done = records.unsent(state), []
     items = [i for i in items if i['label'] != 'request'] + [i for i in items if i['label'] == 'request'][:limit]
+    items = [dict(i, sender=person.for_broker(profile, state['brokers'][state['requests'][i['ref']]['broker']])['email']) for i in items]
 
     def accepted(item, bounced=False):
         request = state['requests'][item['ref']]
@@ -148,6 +151,7 @@ def form_demands_id(state, ref):
     if not (records.form_waiting(request) or request.get('via') == 'form'):
         raise errors.Oops('That request is not waiting on a form.')
     broker = state['brokers'][request['broker']]
+    profile = person.for_broker(profile, broker)
     records.log(request, 'Their form demands an identity document.')
     if request['sent_at'] and broker.get('email'):
         # They already have the request by email and sent you to the form: answer the demand as any ID demand.

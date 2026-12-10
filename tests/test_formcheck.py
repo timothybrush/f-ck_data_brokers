@@ -2,11 +2,12 @@
 
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import addresses, errors, formcheck, pages, replies
+from fuck_data_brokers import addresses, errors, formcheck, pages, person, replies
 
 from .support import FdbCase
 
@@ -199,6 +200,15 @@ class FormCheckTests(FdbCase):
         broker.pop('website', None), broker.pop('rights_url', None)
         result = replies.read_reply(self.state, request['ref'], 'Please submit your deletion request through our privacy portal: https://privacyportal.onetrust.com/webform/t/delete')
         self.assertEqual((result['kind'], request['state'], result['answer']['kind']), ('use_form', 'answered', 'use_form'))
+
+    def test_a_link_carrying_your_per_broker_address_is_never_kept(self):
+        request = self.sent_request()
+        broker = self.state['brokers'][request['broker']]
+        person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', 'CA', 'USA', 'california', alias_domain='optout.example.net')
+        alias = person.for_broker(self.state['profile'], broker)['email']
+        replies.read_reply(self.state, request['ref'], 'Please submit your deletion request through our privacy portal: https://broker1.example.com/request?email=' + urllib.parse.quote(alias))
+        self.assertEqual(request['state'], 'form')
+        self.assertNotIn('request?email=', request.get('form_url', ''), 'opening it would tell them their mail was read')
 
     def test_the_form_a_reply_names_is_kept_but_never_a_link_made_for_you(self):
         broker, profile = self.form_broker(), self.state['profile']

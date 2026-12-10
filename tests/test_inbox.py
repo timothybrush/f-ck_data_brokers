@@ -125,6 +125,44 @@ class InboxTests(FdbCase):
             self.assertEqual(missing, ['Missing'], 'a folder the server does not have is named, and the rest are still read')
             self.assertEqual(inbound.inbox(self.state, 'app-password-for-test', Mailbox), [], 'a filed reply is read once')
 
+    def test_your_copy_of_a_letter_sent_from_a_per_broker_address_is_never_read_as_their_reply(self):
+        request = self.sent_request('california')
+        broker = self.state['brokers'][request['broker']]
+        person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', 'CA', 'USA', 'california', alias_domain='optout.example.net')
+        alias = person.for_broker(self.state['profile'], broker)['email']
+        # Your Bcc copy, filed by a rule in a folder FDB_IMAP_FOLDERS names, quotes the letter: read as theirs it would answer it.
+        copy = {b'1': self.raw_mail(alias, request['subject'], request['body'], '<copy@optout.example.net>')}
+        folders = {'INBOX': {}, 'Requests': copy}
+
+        class Mailbox:
+            def __init__(self, host, ssl_context=None):
+                self.open = None
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *problem):
+                return False
+
+            def login(self, user, password):
+                pass
+
+            def select(self, folder, readonly=False):
+                self.open = folders.get(folder)
+                return 'OK', [b'1']
+
+            def search(self, charset, *criteria):
+                return 'OK', [b' '.join(sorted(self.open))]
+
+            def fetch(self, number, what):
+                if what.startswith('(INTERNALDATE'):
+                    return imap_heads(self.open, number)
+                return 'OK', [(b'x', self.open[number]), b')']
+
+        with mock.patch.dict(os.environ, {'FDB_IMAP_HOST': 'imap.example.com', 'FDB_IMAP_FOLDERS': 'INBOX,Requests'}):
+            self.assertEqual(inbound.inbox(self.state, 'app-password-for-test', Mailbox), [])
+        self.assertEqual(request['state'], 'sent')
+
     def test_a_folder_name_goes_out_as_imap_takes_it(self):
         for name, wire in (('INBOX', 'INBOX'), ('Données', 'Donn&AOk-es'), ('A&B', 'A&-B'), ('Broker Replies', '"Broker Replies"'),
                            ('~peter/mail/日本語/台北', '~peter/mail/&ZeVnLIqe-/&U,BTFw-')):  # the last is RFC 3501's own example

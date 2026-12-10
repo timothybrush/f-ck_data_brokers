@@ -110,6 +110,11 @@ def unreadable(state, sent, seen, ref, raw, problem):
                        'so check it yourself: open it in your mail app, and if it answers your request, paste it with "reply".'}
 
 
+def yours(profile, mine, sender):
+    """Mail you sent: from one of your addresses, or your own copy of a letter sent from a per-broker address."""
+    return sender in mine or bool(profile.get('alias_domain')) and sender.endswith('@' + profile['alias_domain'])
+
+
 def read_message(state, profile, sent, mine, seen, ref, how, raw):
     """What one downloaded message means for your requests: an item to list, or None for mail that is not about them."""
     message = email.message_from_bytes(raw, policy=email.policy.default)
@@ -121,7 +126,7 @@ def read_message(state, profile, sent, mine, seen, ref, how, raw):
     bounce = how == 'bounce' or sender.split('@')[0] in DAEMONS or any(piece.get_content_type() == 'message/delivery-status' for piece in message.walk())
     if ref is None:  # a bounce carries a copy of the letter's headers, and so its reference, in a part of its own
         ref = next((r for r in re.findall(r'req-[0-9a-f]{8}', full) if r in sent), '')
-    if ident in seen or sender in mine:
+    if ident in seen or yours(profile, mine, sender):
         return None
     seen.add(ident)  # downloaded once, read once: a bounce of other mail, or of an old address, is not fetched again
     if not ref:
@@ -219,7 +224,7 @@ def inbox(state, password=None, connect=imaplib.IMAP4_SSL, missing=None):
                         try:  # header lines no parser takes are passed over, and the rest still looked at
                             head, arrived = email.message_from_bytes(item[1], policy=email.policy.default), imaplib.Internaldate2tuple(item[0])
                             sender, number = addresses.sender(head['From']), item[0].split()[0]
-                            if (head['Message-ID'] or '').strip() in seen or sender in mine:
+                            if (head['Message-ID'] or '').strip() in seen or yours(profile, mine, sender):
                                 continue
                             # Most precise first: a reference in the subject, then a bounce, whose copy of the letter carries one,
                             # then the domain of a broker with an open request that no other open request shares, since many

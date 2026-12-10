@@ -115,7 +115,7 @@ class ProfileTests(FdbCase):
             with self.subTest(country=country):
                 state = {}
                 prompts = []
-                answers = iter(['Example Person', 'tester@example.org', '', country, '', region, 'other'])
+                answers = iter(['Example Person', 'tester@example.org', '', '', country, '', region, 'other'])
 
                 def respond(prompt):
                     prompts.append(prompt)
@@ -126,13 +126,13 @@ class ProfileTests(FdbCase):
                 self.assertTrue(any(region_label + ' (optional)' in prompt for prompt in prompts))
                 profile = state['profile']
                 self.assertEqual((profile['country'], profile['region'], profile['place']), (country, region, 'other'))
-                answers = iter(['', '', '', '-', '-', '-', ''])
+                answers = iter(['', '', '', '', '-', '-', '-', ''])
                 with mock.patch('builtins.input', respond), contextlib.redirect_stdout(io.StringIO()):
                     commands.do_setup(state)
                 self.assertEqual(templates.where(state['profile']), '')
 
     def test_setup_asks_again_when_someone_says_they_live_everywhere(self):
-        answers = iter(['Avery Exampleton', 'avery@example.com', '', '', '', '', 'everywhere', 'the moon', '4'])
+        answers = iter(['Avery Exampleton', 'avery@example.com', '', '', '', '', '', 'everywhere', 'the moon', '4'])
         shown = io.StringIO()
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(shown):
             commands.do_setup(self.state)
@@ -141,18 +141,18 @@ class ProfileTests(FdbCase):
         self.assertIn('Pick one number from the list', shown.getvalue())
         # A missing name on a fresh profile keeps the other answers and asks again.
         self.state['profile'] = None
-        answers = iter(['', 'avery@example.com', '', '', '', '', str(list(laws.PLACES).index('other') + 1), 'Avery Exampleton', '', '', '', '', '', ''])
+        answers = iter(['', 'avery@example.com', '', '', '', '', '', str(list(laws.PLACES).index('other') + 1), 'Avery Exampleton', '', '', '', '', '', '', ''])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()):
             commands.do_setup(self.state)
         self.assertEqual((self.state['profile']['name'], self.state['profile']['place']), ('Avery Exampleton', 'other'))
 
     def test_a_californian_is_told_about_the_states_own_service(self):
-        answers = iter(['Avery Exampleton', 'avery@example.com', '', '', '', '', '1'])
+        answers = iter(['Avery Exampleton', 'avery@example.com', '', '', '', '', '', '1'])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         self.assertIn('https://privacy.ca.gov/drop/', shown.getvalue())
         self.assertIn('every 45 days', shown.getvalue())
-        answers = iter(['Avery Exampleton', 'avery@example.com', 'avery.other@example.com', 'n', '', '', '', '6'])
+        answers = iter(['Avery Exampleton', 'avery@example.com', 'avery.other@example.com', 'n', '', '', '', '', '6'])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         self.assertNotIn('DROP', shown.getvalue())
@@ -161,3 +161,16 @@ class ProfileTests(FdbCase):
         storage.save(self.state)
         result = mcp_server.mcp_reply({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'fdb_setup', 'arguments': {'name': 'Avery Exampleton', 'email': 'avery@example.com', 'place': 'california'}}})['result']
         self.assertIn('privacy.ca.gov/drop', result['content'][0]['text'])
+
+    def test_setup_says_where_letters_go_from_with_your_own_domain_and_several_addresses(self):
+        answers = iter(['Avery Exampleton', 'avery@example.com', 'a@example.org, b@example.net', 'n', 'optout.example.net', '', '', '', '6'])
+        with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
+            commands.do_setup(self.state)
+        self.assertIn('Each broker is written from an address of its own at optout.example.net', shown.getvalue())
+        self.assertIn('Letters give brokers avery@example.com, a@example.org, b@example.net to find you by.', shown.getvalue())
+        self.assertNotIn('both email addresses', shown.getvalue())
+        answers = iter(['', '', '', '', '-', '', '', '', ''])
+        with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
+            commands.do_setup(self.state)
+        self.assertNotIn('alias_domain', self.state['profile'])
+        self.assertIn('Letters will list all 3 email addresses', shown.getvalue())

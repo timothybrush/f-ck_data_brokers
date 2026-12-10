@@ -5,9 +5,11 @@ A persona is a small file of plain data: a name, a line about it, and a list of 
 anyone can add their own. A persona file is never code and is checked before it is used."""
 
 import http.client
+import ipaddress
 import json
 import random
 import re
+import socket
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -129,11 +131,59 @@ def remove(name):
     return persona
 
 
+def public_addresses(host, port):
+    """Where a name points, if every address it gives is on the public internet. A persona's site chooses its own
+    answer, and it could name this computer, your home network or a cloud's metadata address (169.254.169.254)."""
+    found = [info[4][0] for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)]
+    if not found or not all(ipaddress.ip_address(ip.split('%')[0]).is_global for ip in found):
+        raise OSError(host + ' points to this computer, your own network or another address that is not a public website.')
+    return found
+
+
+class PublicOnly(http.client.HTTPSConnection):
+    """A connection made only to an address that was just checked, so a name cannot give one answer to the check
+    and another to the connection."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._create_connection = self.connect_public
+
+    def connect_public(self, address, *rest):
+        if self._tunnel_host:  # through your own proxy, which looks the name up itself: the name must still be public
+            public_addresses(self._tunnel_host, self._tunnel_port)
+            return socket.create_connection(address, *rest)
+        problem = OSError('No address for ' + str(address[0]))
+        for ip in public_addresses(*address):
+            try:
+                return socket.create_connection((ip, address[1]), *rest)
+            except OSError as failed:
+                problem = failed
+        raise problem
+
+
+class PublicHTTPS(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(PublicOnly, req, context=self._context)
+
+
+class StayPublic(urllib.request.HTTPRedirectHandler):
+    """A robots file that sends the reader on is followed only to an address a persona could name itself: https and a
+    public website. Anything else is read as a file that will not load, so the site is left alone."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        try:
+            check_site(newurl)
+        except errors.Oops:
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def fetch_robots(site):
-    """A site's robots file as (status, text). Read by the tool itself, with no cookies, before any visit."""
+    """A site's robots file as (status, text). Read by the tool itself, with no cookies, before any visit, and only
+    from public websites: never from this computer or your own network, however the site's name or redirect points."""
     asked = urllib.request.Request(site + '/robots.txt', headers={'User-Agent': 'fuck_data_brokers/' + VERSION + ' (reads robots.txt before a visit)', 'Accept': 'text/plain,*/*'})
     try:
-        with urllib.request.urlopen(asked, timeout=15) as answer:
+        with urllib.request.build_opener(StayPublic, PublicHTTPS).open(asked, timeout=15) as answer:
             return answer.status, answer.read(500000).decode('utf-8-sig', 'replace')
     except urllib.error.HTTPError as problem:
         return problem.code, ''

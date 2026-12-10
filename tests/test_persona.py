@@ -113,7 +113,8 @@ class PersonaTests(FdbCase):
             def __exit__(self, *args):
                 return False
 
-        with mock.patch.object(persona.urllib.request, 'urlopen', return_value=BomResponse(b'\xef\xbb\xbfUser-agent: *\nDisallow: /\n')):
+        reader = mock.Mock(open=mock.Mock(return_value=BomResponse(b'\xef\xbb\xbfUser-agent: *\nDisallow: /\n')))
+        with mock.patch.object(persona.urllib.request, 'build_opener', return_value=reader):
             status, text = persona.fetch_robots('https://bom-wire.example.com')
         self.assertEqual(status, 200)
         self.assertTrue(text.startswith('User-agent: *'))
@@ -123,6 +124,34 @@ class PersonaTests(FdbCase):
             def broken(site, err=error):
                 raise err
             self.assertFalse(persona.allowed('https://broken-http.example.com/', {}, broken))
+
+    def test_robots_are_read_only_from_public_websites(self):
+        # A redirect is followed only to an address a persona could name itself.
+        asked, follow = persona.urllib.request.Request('https://www.example.com/robots.txt'), persona.StayPublic()
+        for there in ('http://127.0.0.1:8080/latest/meta-data/', 'https://169.254.169.254/latest/', 'https://localhost/robots.txt',
+                      'https://metadata.google.internal/', 'http://www.example.org/robots.txt'):
+            self.assertIsNone(follow.redirect_request(asked, None, 302, 'Found', {}, there), there)
+        self.assertEqual(follow.redirect_request(asked, None, 301, 'Moved', {}, 'https://www.example.org/robots.txt').full_url, 'https://www.example.org/robots.txt')
+
+        # A public-looking name that points to this computer is never connected to, and its site is left alone.
+        listener = socket.create_server(('127.0.0.1', 0))
+        listener.setblocking(False)
+        here = [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('127.0.0.1', listener.getsockname()[1]))]
+        with listener, mock.patch.object(persona.socket, 'getaddrinfo', return_value=here):
+            with self.assertRaises(OSError):
+                persona.fetch_robots('https://www.example.com')
+            self.assertFalse(persona.allowed('https://www.example.com/fishing/', {}))
+            with self.assertRaises(BlockingIOError, msg='nothing connected to this computer'):
+                listener.accept()
+
+        # A public answer is connected to as it was checked; one private answer among public ones refuses the name.
+        public = (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.215.14', 443))
+        for answers, reached in (([public], ('93.184.215.14', 443)), ([public, here[0]], None)):
+            with mock.patch.object(persona.socket, 'getaddrinfo', return_value=answers), \
+                    mock.patch.object(persona.socket, 'create_connection', side_effect=OSError('stopped here')) as connect:
+                with self.assertRaises(OSError):
+                    persona.fetch_robots('https://www.example.com')
+            self.assertEqual(connect.call_args[0][0] if connect.called else None, reached)
 
     def test_a_session_keeps_to_its_minutes_and_reads_only_the_persona_pages(self):
         who = dict(persona.check(GOOD), key='lawn-bowls-fanatic')

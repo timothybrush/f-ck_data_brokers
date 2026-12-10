@@ -5,28 +5,45 @@ import re
 from . import errors, laws
 
 
-def set_profile(state, name, email, city, region, country, place, email2='', reply_only=False):
+def set_profile(state, name, email, city, region, country, place, email2='', reply_only=False, alias_domain=''):
     """reply_only: `email` is a mailbox made only for these requests, so no broker can hold it. Letters then give
-    brokers only `email2` to find you by, and ask them not to add the new address to your records."""
+    brokers only the addresses in `email2` to find you by, and ask them not to add the new address to your records.
+    alias_domain: your own catch-all domain; each broker is then written from an address of its own there."""
     name = ' '.join(name.split()) if isinstance(name, str) else ''
-    email, email2, reply_only = str(email).strip(), str(email2 or '').strip(), reply_only is True
-    checks = [(any(c.isalpha() for c in name), 'Enter your full legal name as you use it.'), (all(re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', address) for address in (email, email2 or email)), 'That does not look like an email address.'),
-              (email2.lower() != email.lower(), 'The other email has to be different from the first one.'), (place in laws.PLACES, 'Where you live must be one of: ' + ', '.join(laws.PLACES)),
-              (email2 or not reply_only, 'An address used only for privacy requests needs the address brokers know as the other email, so they can find you.')]
+    email, reply_only, alias_domain = str(email).strip(), reply_only is True, str(alias_domain or '').strip().lower().lstrip('@')
+    others = [address.strip() for address in str(email2 or '').split(',') if address.strip()]  # brokers may hold several
+    email2 = ', '.join(others)
+    checks = [(any(c.isalpha() for c in name), 'Enter your full legal name as you use it.'), (all(re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', address) for address in [email] + others), 'That does not look like an email address.'),
+              (email.lower() not in (address.lower() for address in others), 'The other email has to be different from the first one.'), (place in laws.PLACES, 'Where you live must be one of: ' + ', '.join(laws.PLACES)),
+              (email2 or not reply_only, 'An address used only for privacy requests needs the address brokers know as the other email, so they can find you.'),
+              (not alias_domain or re.fullmatch(r'([a-z0-9-]+\.)+[a-z]{2,}', alias_domain), 'That does not look like a domain, such as optout.example.com.')]
     if not all(fine for fine, _ in checks):
         raise errors.Oops(next(why for fine, why in checks if not fine))
-    state['profile'] = {'name': name, 'email': email, **({'email2': email2} if email2 else {}), 'city': str(city).strip(), 'region': str(region).strip(), 'country': str(country).strip(), 'place': place, **({'reply_only': True} if reply_only else {})}
+    state['profile'] = {'name': name, 'email': email, **({'email2': email2} if email2 else {}), **({'alias_domain': alias_domain} if alias_domain else {}), 'city': str(city).strip(), 'region': str(region).strip(), 'country': str(country).strip(), 'place': place, **({'reply_only': True} if reply_only else {})}
     return state['profile']
 
 
 def own_emails(profile):
-    return [address for address in (profile.get('email'), profile.get('email2')) if address]
+    return [address.strip() for address in [profile.get('email') or ''] + str(profile.get('email2') or '').split(',') if address.strip()]
+
+
+LEGAL = {'inc', 'llc', 'ltd', 'pty', 'limited', 'co', 'corp', 'corporation', 'lp', 'llp', 'plc', 'gmbh', 'bv', 'sa', 'and', 'its', 'the', 'of', 'subsidiaries', 'affiliates', 'formerly'}
+
+
+def for_broker(profile, broker):
+    """With your own catch-all domain, each broker gets an address of its own, such as spokeo@optout.example.com, named after it: mail
+    sold on from it names the broker that sold it. It is reply-only: the letter still finds you by the addresses brokers know."""
+    if not profile.get('alias_domain'):
+        return profile
+    words = [w for w in re.findall(r'[a-z0-9]+', str(broker.get('name', '')).lower().replace('.', '')) if w not in LEGAL]
+    local = '-'.join(words[:3])[:40].strip('-') or 'broker'
+    return {**profile, 'email': local + '@' + profile['alias_domain'], 'email2': ', '.join(lookup_emails(profile)), 'reply_only': True}
 
 
 def lookup_emails(profile):
     """The addresses a broker is given to find you by. A mailbox made only for these requests is never one of them:
     no broker can hold it, and listing it would hand them a new address tied to your name."""
-    return [profile['email2']] if profile.get('reply_only') and profile.get('email2') else own_emails(profile)
+    return own_emails({'email2': profile['email2']}) if profile.get('reply_only') and profile.get('email2') else own_emails(profile)
 
 
 def reply_only_note(profile):

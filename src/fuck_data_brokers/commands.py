@@ -51,8 +51,9 @@ def do_setup(state):
     print('Enter to continue | Ctrl+Q to quit')
     print('Location details are optional. Leave them blank if they do not apply, or type - to clear a saved value.')
     fields = [('name', 'Your full legal name'), ('email', 'Your email address (brokers reply here)'),
-              ('email2', 'Another email brokers may have (optional; - to clear)'),
+              ('email2', 'Other emails brokers may have, separated by commas (optional; - to clear)'),
               ('reply_only', 'Is your first address new, made only for these requests? Then letters give brokers only the other one (y/n)'),
+              ('alias_domain', 'Your own catch-all domain, to give each broker its own address (optional; - to clear)'),
               ('country', 'Country or territory (optional)'), ('city', 'Town, city, village or other locality (optional)'),
               ('region', ''), ('place', '')]
     index, back = 0, False
@@ -85,21 +86,23 @@ def do_setup(state):
                 continue
             old[field] = answer.strip().lower() in ('y', 'yes')
         else:
-            old[field] = '' if field in ('city', 'region', 'country', 'email2') and answer == '-' else answer
+            old[field] = '' if field in ('city', 'region', 'country', 'email2', 'alias_domain') and answer == '-' else answer
         index += 1
         if index < len(fields):
             continue
         index = 0
         try:
             person.set_profile(state, old['name'], old['email'], old['city'], old['region'], old['country'], old['place'], '' if old['email2'].strip() == '-' else old['email2'],
-                               old.get('reply_only') is True)
+                               old.get('reply_only') is True, old.get('alias_domain', ''))
             break
         except errors.Oops as problem:
             print('\n' + str(problem) + ' Try again; press Enter to keep an answer.\n')
-    saved = state['profile']
+    saved, known = state['profile'], person.lookup_emails(state['profile'])
     print('Saved. No street address, no birthday, no ID. They get the minimum.'
-          + ('\nLetters give brokers only ' + saved.get('email2', '') + ' to find you by, and are sent from ' + saved['email'] + ', which they are asked not to add to your records.' if saved.get('reply_only')
-             else '\nLetters will list both email addresses so brokers can find either one.' * ('email2' in saved)))
+          + ('\nEach broker is written from an address of its own at ' + saved['alias_domain'] + ', which it is asked not to add to your records. Letters give brokers '
+             + ', '.join(known) + ' to find you by.' if saved.get('alias_domain')
+             else '\nLetters give brokers only ' + ', '.join(known) + ' to find you by, and are sent from ' + saved['email'] + ', which they are asked not to add to your records.' if saved.get('reply_only')
+             else ('\nLetters will list both email addresses so brokers can find either one.' if len(known) == 2 else '\nLetters will list all ' + str(len(known)) + ' email addresses so brokers can find any of them.') * ('email2' in saved)))
     rewritten = tracker.redraft(state)
     if rewritten:
         print(str(len(rewritten)) + ' letter' + 's' * (len(rewritten) != 1) + ' not sent yet now carry these details.')
