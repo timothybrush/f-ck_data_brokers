@@ -410,6 +410,32 @@ class ReplyTests(FdbCase):
         found = replies.read_reply(self.state, request['ref'], 'This mailbox is no longer monitored. Please send your request to DPO@' + domain.upper() + ' instead.')
         self.assertEqual((broker['email'], request['state']), ('dpo@' + domain, 'draft'), 'their own domain is still believed')
 
+    def test_the_brokers_own_number_for_a_request_is_kept_beside_ours(self):
+        # Issue 115: brokers stamp their own number on a reply. It is kept on the request, so a follow-up or a complaint
+        # can quote it. The first one stays; a later one goes in the log.
+        for text, number in {
+            'Ticket #48213: we received your request and will respond within 45 days.': '48213',
+            'Thank you. Your request ID is DSR-10447.': 'DSR-10447',
+            'Your request (12345) has been received and is being reviewed.': '12345',
+            '[#REQ-237981] Re: Your privacy request': 'REQ-237981',
+            'Case Number: 00123456. We will be in touch.': '00123456',
+        }.items():
+            self.assertEqual(replies.their_ref(text), number, text)
+        # Not theirs: our own reference, a date, a code to verify you, a phone line, a request with no number, and a
+        # number that is only in what we wrote.
+        for text in ('Re: Deletion request req-1a2b3c4d', 'Reference: 2026-12-09', 'Please enter confirmation code 123456.',
+                     'For your case, call 1-800-PRIVACY.', 'Your request has been received.'):
+            self.assertEqual(replies.their_ref(text), '', text)
+        self.assertEqual(replies.their_ref('Ticket 55555', 'thank you for writing'), '')
+        request = self.sent_request('california')
+        ref = request['ref']
+        first = replies.read_reply(self.state, ref, 'Re: ' + request['subject'] + '\n\nTicket #48213: we received your request.')
+        self.assertEqual((first['their_ref'], request['their_ref']), ('48213', '48213'))
+        replies.read_reply(self.state, ref, 'Re: ' + request['subject'] + '\n\nCase 99887 was opened for your request.')
+        self.assertEqual(request['their_ref'], '48213')
+        self.assertTrue(any(line.endswith('Their reference: 99887.') for line in request['log']))
+        self.assertIn('their number 48213', replies.about(self.state, ref))
+
     def test_a_reply_that_lost_its_reference_offers_the_requests_it_may_answer(self):
         # Issue 115: brokers rewrite subject lines, and the reference goes with them. What stays is the broker.
         request = self.sent_request()

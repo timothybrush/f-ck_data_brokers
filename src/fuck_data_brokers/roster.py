@@ -120,7 +120,7 @@ def find_brokers(state, text='', limit=50):
     later = 'not asked yet' if state.get('business') else 'sells work contacts; written to only after "business on"'
     letters = {}  # issue 115: the reference a reply needs, when the broker rewrote the subject line
     for r in sorted(state['requests'].values(), key=lambda r: r.get('sent_at') or 0):
-        letters.setdefault(r['broker'], []).append({'ref': r['ref'], 'state': r['state'], 'sent': clock.day(r['sent_at']) if r.get('sent_at') else ''})
+        letters.setdefault(r['broker'], []).append({'ref': r['ref'], 'state': r['state'], 'sent': clock.day(r['sent_at']) if r.get('sent_at') else '', 'theirs': r.get('their_ref', '')})
     found = [{'name': b['name'], 'email': b.get('email', ''), 'website': b.get('website', ''), 'from': b.get('source', ''),
               'status': 'skipped by you' if key in skipped else asked.get(key, later if b.get('business') else 'not asked yet'), 'requests': letters.get(key, [])}
              for key, b in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()) if want in b['name'].lower()]

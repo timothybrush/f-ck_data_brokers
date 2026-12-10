@@ -251,6 +251,36 @@ def status(state):
             'note':'A sent letter is not a deletion. "Done" means the broker said so.'}
 
 
+def listing(state, text='', page=1, hide=False, size=50):
+    """Every request on one line (issue 115): our reference, when it went, where it stands, the broker's own number for
+    it once a reply gave one, and the company. By company, then by when the letter went. `hide` leaves the companies and
+    their numbers out, for a list to share: the companies a person wrote to say a lot about that person."""
+    want = str(text or '').strip().lower()
+    company = lambda r: (state['brokers'].get(r['broker']) or {}).get('name', r['broker'])
+    every = sorted(state['requests'].values(), key=lambda r: (company(r).lower(), r.get('sent_at') or 0, r['ref']))
+    numbered = {key: n for n, key in enumerate(dict.fromkeys(r['broker'] for r in every), 1)}
+    chosen = [r for r in every if want in company(r).lower()]
+    pages = max(1, -(-len(chosen) // size))
+    page = min(max(1, int(page or 1)), pages)
+    rows = [{'ref': r['ref'], 'sent': clock.day(r['sent_at']) if r.get('sent_at') else '', 'state': STATE_WORDS.get(r['state'], r['state']),
+             'theirs': ('on record' if r.get('their_ref') else '') if hide else r.get('their_ref', ''),
+             'company': 'company ' + str(numbered[r['broker']]) if hide else company(r)} for r in chosen[(page - 1) * size:page * size]]
+    return {'requests': len(chosen), 'page': page, 'pages': pages, 'rows': rows}
+
+
+def set_their_ref(state, ref, number):
+    """The broker's own number for a request, given by hand: from a reply read somewhere else, or one the reader missed."""
+    request = state['requests'].get(str(ref).strip())
+    if not request:
+        raise errors.Oops('No request with reference ' + str(ref) + '. "list" shows them all.')
+    number = ' '.join(str(number).split())
+    if not number or len(number) > 60:
+        raise errors.Oops('Give their number as they wrote it, up to 60 characters.')
+    request['their_ref'] = number
+    records.log(request, 'Their reference, given by hand: ' + number + '.')
+    return request
+
+
 def record_sent(state, refs):
     if refs == ['all']:
         drafts = [r['ref'] for r in state['requests'].values() if r['state'] == 'draft' and r.get('via') != 'form']

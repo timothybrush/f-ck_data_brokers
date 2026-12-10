@@ -367,9 +367,26 @@ def do_find(state, text):
     found = roster.find_brokers(state, text)
     # Issue 115: each letter's reference under its company, for a reply whose subject line lost it.
     print(''.join('  ' + broker['name'] + '  <' + (broker['email'] or 'no email, form only') + '>  ' + broker['status'] + '\n'
-                  + ''.join('      ' + '  '.join(part for part in (r['ref'], 'sent ' + r['sent'] if r['sent'] else '', tracker.STATE_WORDS.get(r['state'], r['state'])) if part) + '\n' for r in broker['requests'])
+                  + ''.join('      ' + '  '.join(part for part in (r['ref'], 'sent ' + r['sent'] if r['sent'] else '', tracker.STATE_WORDS.get(r['state'], r['state']), 'their number ' + r['theirs'] if r['theirs'] else '') if part) + '\n' for r in broker['requests'])
                   for broker in found['brokers'])
           + str(found['matching']) + ' brokers match.' + (' Showing the first 50.' if found['matching'] > 50 else ''))
+
+
+def do_list(state, text='', page=1, hide=False, theirs=None):
+    """Every request on one line, with the broker's own number for it (issue 115)."""
+    if theirs:
+        request = tracker.set_their_ref(state, theirs[0], theirs[1])
+        return print('Noted: ' + request['ref'] + ' is ' + request['their_ref'] + ' to them.')
+    shown = tracker.listing(state, text, page, hide)
+    if not shown['rows']:
+        return print('No requests' + (' to a company whose name contains "' + text + '"' if text else ' yet. Run "letters" to write the first ones') + '.')
+    head = {'ref': 'reference', 'sent': 'sent', 'state': 'where it stands', 'theirs': 'their number', 'company': 'company'}
+    rows = [head] + [dict(row, sent=row['sent'] or 'not sent') for row in shown['rows']]
+    width = {key: max(len(row[key]) for row in rows) for key in ('ref', 'sent', 'state', 'theirs')}
+    print(''.join('  ' + '  '.join(row[key].ljust(width[key]) for key in width) + '  ' + row['company'] + '\n' for row in rows)
+          + str(shown['requests']) + (' request.' if shown['requests'] == 1 else ' requests.') + (' Page ' + str(shown['page']) + ' of ' + str(shown['pages']) + '.' if shown['pages'] > 1 else '')
+          + (' Next: list --page ' + str(shown['page'] + 1) + '.' if shown['page'] < shown['pages'] else '')
+          + ('' if hide else ' Their number shows once a reply gives one; "list --theirs REF NUMBER" notes one by hand.'))
 
 
 def do_skip(state, text, undo):

@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import cli, mcp_server, outbound, person, replies, roster, storage
+from fuck_data_brokers import cli, mcp_server, outbound, person, replies, roster, storage, tracker
 
 from .support import FdbCase
 
@@ -78,6 +78,40 @@ class CliTests(FdbCase):
         self.assertIn('Beta Lookup LLC', page)
         self.assertNotIn('Alpha Forms Inc', page)
         self.assertNotIn('Gamma Forms Ltd', page)
+
+    def test_cli_list_shows_every_request_with_the_brokers_own_number_and_hides_the_companies_to_share(self):
+        # Issue 115: one line per request, the broker's number beside ours; --hide leaves the companies out of a list to share.
+        request = self.sent_request('california')
+        ref, broker = request['ref'], self.state['brokers'][request['broker']]
+        draft = tracker.prepare(self.state, 1)[0]
+        replies.read_reply(self.state, ref, 'Re: ' + request['subject'] + '\n\nWe have received your request. Your request ID is DSR-10447.')
+        storage.save(self.state)
+
+        def run(*argv, code=0):
+            with contextlib.redirect_stdout(io.StringIO()) as shown:
+                self.assertEqual(cli.main(['list', *argv]), code)
+            return shown.getvalue()
+        shown = run()
+        line = next(line for line in shown.splitlines() if ref in line)
+        self.assertTrue(all(part in line for part in ('DSR-10447', broker['name'], 'they said "received"')), line)
+        self.assertIn(draft['ref'] + '  not sent', shown)
+        self.assertIn('2 requests.', shown)
+        hidden = run('--hide')
+        self.assertNotIn(broker['name'], hidden)
+        self.assertNotIn('DSR-10447', hidden)
+        self.assertIn('on record', hidden)
+        self.assertIn('company 1', hidden)
+        self.assertIn('No requests to a company whose name contains', run('no company is called this'))
+        self.assertIn('Noted: ' + ref + ' is CASE 4411 to them.', run('--theirs', ref, 'CASE 4411'))
+        self.assertEqual(storage.load()['requests'][ref]['their_ref'], 'CASE 4411')
+        self.assertIn('No request with reference req-00000000', run('--theirs', 'req-00000000', '1', code=1))
+        with contextlib.redirect_stdout(io.StringIO()) as shown:
+            cli.main(['find', broker['name']])
+        self.assertIn('their number CASE 4411', shown.getvalue())
+        # Fifty to a page; a page past the last shows the last.
+        state = storage.load()
+        self.assertEqual([tracker.listing(state, size=1, page=page)['page'] for page in (1, 2, 99)], [1, 2, 2])
+        self.assertEqual(tracker.listing(state, size=1)['pages'], 2)
 
     def test_cli_reply_offers_the_requests_a_reply_without_its_reference_may_answer(self):
         # Issue 115: the broker rewrote the subject line. "find" shows each letter's reference, and "reply" offers the

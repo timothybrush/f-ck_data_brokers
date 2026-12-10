@@ -80,6 +80,8 @@ In menu option 2, choose a geographic region to list its brokers, or select all 
 
 Every menu item is also a command, if you prefer: `python fuck_data_brokers.py --help`.
 
+`list` shows every request on one line: its reference, when it went, where it stands, the company, and the company's own number for it once a reply gives one. A follow-up or a complaint that quotes their number shows the request reached them. To share the list, `list --hide` leaves out the companies and their numbers.
+
 **Or install it** with pip, lists included:
 
 ```

@@ -176,6 +176,25 @@ def classify(text, learned=()):
     return 'unclear'
 
 
+# The broker's own number for the request (issue 115): "Ticket #48213", "Case Number: 00123456", "your request ID is
+# DSR-10447", "Your request (12345) has been received", "[#REQ-237981]". Quoting it in a follow-up or a complaint shows the request entered their system. A
+# number has a digit and at least four characters; ours (req-...) and dates are not theirs. Not "confirmation" or
+# "code": those are what a broker sends to verify you, not a number for the request.
+THEIR_LABEL = r'\b(?:ticket|case|request|reference|ref|incident|inquiry|enquiry|submission|dsar|dsr)(?:\s*(?:number|no\.?|num|id))?(?:\s+is)?\s*[:#]?\s*\(?#?\s*([A-Za-z0-9][\w-]{3,40})'
+THEIR_STAMP = r'#([A-Za-z]{2,8}-\d{3,})\b|\b((?:DSAR|DSR|REQ|CASE|TKT|INC)-\d{4,})\b'
+
+
+def their_ref(text, ours=''):
+    """The first number a broker's reply gives its request, in its own spelling; '' if none. `ours` is the reply as the
+    rules read it, with every sentence of our own letters taken out: a number only in what we wrote is not theirs."""
+    for match in re.finditer(THEIR_LABEL + '|' + THEIR_STAMP, str(text), re.I):
+        number = next(part for part in match.groups() if part).rstrip('-_')
+        if (re.search(r'\d', number) and len(number) >= 4 and not re.fullmatch(r'req-[0-9a-f]{8}', number, re.I)
+                and not re.fullmatch(r'\d{1,4}[-_]\d{1,2}[-_]\d{1,4}', number) and (not ours or number.lower() in ours)):
+            return number
+    return ''
+
+
 def find_ref(state, text):
     """Replies quote the subject line, and the subject line carries the reference."""
     for ref in re.findall(r'req-[0-9a-f]{8}', str(text).lower()):
@@ -213,7 +232,8 @@ def about(state, ref):
     request = state['requests'][ref]
     company = (state['brokers'].get(request['broker']) or {}).get('name', request['broker'])
     went = 'sent ' + clock.day(request['sent_at']) if request.get('sent_at') else ''
-    return '  '.join(part for part in (ref, company, went, tracker.STATE_WORDS.get(request['state'], request['state'])) if part)
+    theirs = 'their number ' + request['their_ref'] if request.get('their_ref') else ''
+    return '  '.join(part for part in (ref, company, went, tracker.STATE_WORDS.get(request['state'], request['state']), theirs) if part)
 
 
 # Replies quote the letter they answer, and our letters name the very outcomes the rules look for: "the specific reason
@@ -275,9 +295,15 @@ def read_reply(state, ref, text):
         # recorded as sent (an earlier sent_at is kept; the deadline counts from today) and read like any other reply.
         tracker.mark_sent(state, [ref])
         noted = ' (It was still down as not sent. Their reply says it reached them, so it is recorded as sent now.)'
-    broker, kind = state['brokers'][request['broker']], classify(without_our_words(text, our_letters(state, request)), state.get('learned', ()))
+    theirs = without_our_words(text, our_letters(state, request))
+    broker, kind = state['brokers'][request['broker']], classify(theirs, state.get('learned', ()))
     result = {'ref': ref, 'broker': broker['name'], 'kind': kind, 'meaning': MEANING[kind] + noted, 'answer': None}
     records.log(request, 'Reply: ' + kind + '.')
+    number = their_ref(text, theirs)
+    if number and number != request.get('their_ref'):  # the first one stays theirs; a later one is kept in the log
+        records.log(request, 'Their reference: ' + number + '.')
+        request.setdefault('their_ref', number)
+        result['their_ref'] = request['their_ref']
     if kind == 'unclear':
         result['meaning'] += ' Then teach me, so I read the next one myself: teach KIND "a few words from it". KIND is one of: ' + ', '.join(k for k in MEANING if k != 'unclear') + '.'
     broker_domain = addresses.email_domain(broker.get('email'))
