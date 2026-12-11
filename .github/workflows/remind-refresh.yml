@@ -66,7 +66,7 @@ jobs:
           key = lambda name: re.sub(r'[^a-z0-9]+', ' ', name.lower()).strip()
           plain = lambda words: re.sub(r'[^\w .,:/()&+-]', ' ', str(words))[:120]  # their words, in our issue: no mentions, links or markup
           more = json.load(open(LISTS + 'more_brokers.json', encoding='utf-8'))
-          known = {key(entry['name']) for entry in more['brokers']} | {key(name) for name in more.get('looked_at', {})}
+          known = {key(entry['name']) for entry in more['brokers']} | {key(name) for name in more.get('looked_at', {})} | {key(entry['name']) for entry in more.get('left_out', {}).values()}
           found = []
           for file in sorted(glob.glob('directory/companies/*.json')):
               record = json.load(open(file, encoding='utf-8'))

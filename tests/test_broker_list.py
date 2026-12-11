@@ -113,10 +113,12 @@ class BrokerListTests(FdbCase):
             self.assertEqual(sorted(set(entry) - {'name', 'email', 'website', 'rights_url', 'evidence', 'checked', 'only', 'business'}), [], entry['name'])
             self.assertRegex(entry['evidence'], r'^https://', entry['name'] + ' says where it was read')
             self.assertTrue(set(entry.get('only', [])) <= set(laws.PLACES), entry['name'])
+            if 'us_other' in entry.get('only', []):
+                self.assertLessEqual(set(laws.US_PLACES), set(entry['only']), entry['name'] + ': a broker for "another US state" is written to from every US place')
             self.assertIn(entry.get('business', True), (True,), entry['name'] + ': "business" is true or absent')
         found = registry.read_more()
         self.assertEqual(len(found), len(shipped))
-        local = {key for key, broker in found.items() if broker.get('only') == ['eu'] and broker['email']}
+        local = {key for key, broker in found.items() if broker.get('only') == ['eu'] and broker['email'] and not broker.get('business')}  # work-contact sellers wait for "business on"
         self.assertTrue(local)
         self.person('california')
         roster.take(self.state, found)

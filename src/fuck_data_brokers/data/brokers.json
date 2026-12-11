@@ -4886,6 +4886,7 @@
    "name": "Address Scoop",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://www.addressscoop.com/opt-out/",
@@ -4912,6 +4913,17 @@
    "source": "reported, with evidence",
    "website": "https://adress.se"
   },
+  "more-adresskontor": {
+   "business": true,
+   "email": "office@adresskontor.de",
+   "name": "Adresskontor GmbH",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.firmenliste.net"
+  },
   "more-adressleverant-ren": {
    "email": "info@adressleverantoren.se",
    "name": "Adressleverantören",
@@ -4937,6 +4949,7 @@
    "name": "Aged Solar Leads",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "",
@@ -4958,11 +4971,19 @@
    "name": "Alumni US",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://alumnius.net/opt-out",
    "source": "reported, with evidence",
    "website": "https://alumnius.net"
+  },
+  "more-amazinghiring": {
+   "email": "dpo@amazinghiring.com",
+   "name": "AmazingHiring, Inc.",
+   "rights_url": "https://amazinghiring.com/gdpr-form",
+   "source": "reported, with evidence",
+   "website": "https://amazinghiring.com"
   },
   "more-arnold-demmerer-partner": {
    "email": "buchholtz@arnold-demmerer.de",
@@ -4979,6 +5000,7 @@
    "name": "arre.st",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://arre.st/Contact/",
@@ -5055,11 +5077,23 @@
    "source": "reported, with evidence",
    "website": "https://at.az-direct.com"
   },
+  "more-b2b-datenbank-de": {
+   "business": true,
+   "email": "connect@b2b-datenbank.de",
+   "name": "B2B-Datenbank.de",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.b2b-datenbank.de"
+  },
   "more-batchdata-entree": {
    "email": "",
    "name": "BatchData (Entree, LLC)",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://batchdata.io/your-privacy-choices",
@@ -5071,6 +5105,7 @@
    "name": "BayParcels.com",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://bayparcels.com/redact",
@@ -5200,6 +5235,7 @@
    "name": "Classmates.com",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://help.classmates.com/hc/en-us/requests/new",
@@ -5250,6 +5286,7 @@
    "name": "Colorado Resident Directory",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://www.coloradoresidentdirectory.com/opt-out",
@@ -5292,6 +5329,7 @@
    "name": "CourtRec.com",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "",
@@ -5313,6 +5351,7 @@
    "name": "CriminalRegistry.org",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://criminalregistry.org/remove.php",
@@ -5473,6 +5512,7 @@
    "name": "Drunk Drivers (drunkdrivers.org)",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://drunkdrivers.org/remove-my-info/",
@@ -5596,6 +5636,17 @@
    "source": "reported, with evidence",
    "website": "https://www.experian.co.uk"
   },
+  "more-fabian-wolf-data-services": {
+   "business": true,
+   "email": "datenschutz@adressbar.de",
+   "name": "Fabian Wolf – Data Services",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://adressbar.de/datenschutz-anfrage/",
+   "source": "reported, with evidence",
+   "website": "https://adressbar.de"
+  },
   "more-fastbase": {
    "business": true,
    "email": "compliance@fastbase.com",
@@ -5609,6 +5660,7 @@
    "name": "FindMugshots",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://www.findmugshots.com/optout",
@@ -5630,6 +5682,7 @@
    "name": "FloridaParcels.com",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://floridaparcels.com/redaction",
@@ -5771,6 +5824,7 @@
    "name": "judyrecords",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "",
@@ -5880,6 +5934,7 @@
    "name": "Local Crime News (United Reporting)",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://www.localcrimenews.com/welcome/faq",
@@ -5991,6 +6046,7 @@
    "name": "Mugshots.org",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://www.mugshots.org/remove",
@@ -6017,11 +6073,19 @@
    "source": "reported, with evidence",
    "website": "https://myoffers.co.uk"
   },
+  "more-n-f-o-software-development-me-app": {
+   "email": "help@me.app",
+   "name": "N.F.O Software Development Ltd. (me.app)",
+   "rights_url": "https://me.app/opt-out/",
+   "source": "reported, with evidence",
+   "website": "https://me.app"
+  },
   "more-national-cellular-directory": {
    "email": "privacy@nationalcellulardirectory.com",
    "name": "National Cellular Directory",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://www.nationalcellulardirectory.com/optout/",
@@ -6033,6 +6097,7 @@
    "name": "NKReeGer.com",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://nkreeger.com/page/privacy",
@@ -6055,6 +6120,7 @@
    "name": "Ohio Resident Database",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://www.ohioresidentdatabase.com/opt-out",
@@ -6086,6 +6152,7 @@
    "name": "OnPoint Data Strategy",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://onpointdatastrategy.com/opt-out/",
@@ -6097,6 +6164,7 @@
    "name": "OpenPeopleSearch",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://openpeoplesearch.com/Consumer",
@@ -6178,6 +6246,7 @@
    "name": "PropertyIQ",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "",
@@ -6189,6 +6258,7 @@
    "name": "PropertyRec",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "",
@@ -6200,6 +6270,7 @@
    "name": "PropertyRecord",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "",
@@ -6211,6 +6282,7 @@
    "name": "PropertyRecs",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "",
@@ -6222,6 +6294,7 @@
    "name": "PublicRecords.info",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "",
@@ -6233,6 +6306,7 @@
    "name": "PublicRecords.us",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://www.publicrecords.us/",
@@ -6274,6 +6348,7 @@
    "name": "RecentlyBooked.com",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://recentlybooked.com/mugshot-removal-policy",
@@ -6285,6 +6360,7 @@
    "name": "Reveal Phone Owner",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "rights_url": "https://www.revealphoneowner.com/data-removal/",
@@ -6509,6 +6585,17 @@
    "source": "reported, with evidence",
    "website": "https://www.vinciadesso.com"
   },
+  "more-vainu-io-software-oy": {
+   "business": true,
+   "email": "privacy@vainu.io",
+   "name": "Vainu.io Software Oy",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.vainu.com"
+  },
   "more-wave": {
    "email": "privacy@thewave.digital",
    "name": "The Wave",
@@ -6558,6 +6645,13 @@
    "rights_url": "https://mydata.zecible.fr",
    "source": "reported, with evidence",
    "website": "https://www.zecible.fr"
+  },
+  "more-zeotap": {
+   "email": "privacy@zeotap.com",
+   "name": "zeotap GmbH",
+   "rights_url": "https://privacy.zeotap.com/optout/authentication",
+   "source": "reported, with evidence",
+   "website": "https://zeotap.com"
   },
   "or-data-00009": {
    "email": "privacy@crunchbase.com",

@@ -1003,6 +1003,7 @@
    "evidence": "https://batchdata.io/contact-enrichment",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-02"
@@ -1190,6 +1191,7 @@
    "evidence": "https://www.addressscoop.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1201,6 +1203,7 @@
    "evidence": "https://alumnius.net/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1212,6 +1215,7 @@
    "evidence": "https://www.courtrec.com/privacy",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1223,6 +1227,7 @@
    "evidence": "https://criminalregistry.org/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1234,6 +1239,7 @@
    "evidence": "https://www.findmugshots.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1245,6 +1251,7 @@
    "evidence": "https://www.judyrecords.com/info",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1257,6 +1264,7 @@
    "evidence": "https://www.nationalcellulardirectory.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1268,6 +1276,7 @@
    "evidence": "https://openpeoplesearch.com/privacy",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1279,6 +1288,7 @@
    "evidence": "https://www.propertyrec.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1290,6 +1300,7 @@
    "evidence": "https://www.propertyrecord.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1301,6 +1312,7 @@
    "evidence": "https://www.propertyrecs.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1312,6 +1324,7 @@
    "evidence": "https://www.publicrecords.info/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1324,6 +1337,7 @@
    "evidence": "https://recentlybooked.com/mugshot-removal-policy",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1335,6 +1349,7 @@
    "evidence": "https://www.revealphoneowner.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1358,6 +1373,7 @@
    "evidence": "https://arre.st/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1369,6 +1385,7 @@
    "evidence": "https://www.localcrimenews.com/welcome/faq",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1380,6 +1397,7 @@
    "evidence": "https://www.mugshots.org/remove",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1391,6 +1409,7 @@
    "evidence": "https://nkreeger.com/page/about",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-04"
@@ -1402,6 +1421,7 @@
    "evidence": "https://agedsolarleads.com/privacy-policy/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-05"
@@ -1413,6 +1433,7 @@
    "evidence": "https://bayparcels.com/redact",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-05"
@@ -1440,6 +1461,7 @@
    "evidence": "https://www.coloradoresidentdirectory.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-05"
@@ -1459,6 +1481,7 @@
    "evidence": "https://drunkdrivers.org/remove-my-info/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-05"
@@ -1478,6 +1501,7 @@
    "evidence": "https://floridaparcels.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-05"
@@ -1497,6 +1521,7 @@
    "evidence": "https://www.ohioresidentdatabase.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-05"
@@ -1508,6 +1533,7 @@
    "evidence": "https://onpointdatastrategy.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-05"
@@ -1519,6 +1545,7 @@
    "evidence": "https://www.propertyiq.com/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-05"
@@ -1530,6 +1557,7 @@
    "evidence": "https://www.publicrecords.us/",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-05"
@@ -1550,6 +1578,7 @@
    "evidence": "https://www.classmates.com/about/privacy",
    "only": [
     "california",
+    "new_jersey",
     "us_other"
    ],
    "checked": "2026-12-06"
@@ -1743,6 +1772,75 @@
     "eu"
    ],
    "checked": "2026-12-08"
+  },
+  {
+   "name": "Adresskontor GmbH",
+   "email": "office@adresskontor.de",
+   "website": "https://www.firmenliste.net",
+   "evidence": "https://www.firmenliste.net/datenschutz.php",
+   "only": [
+    "eu"
+   ],
+   "business": true,
+   "checked": "2026-12-11"
+  },
+  {
+   "name": "AmazingHiring, Inc.",
+   "email": "dpo@amazinghiring.com",
+   "website": "https://amazinghiring.com",
+   "rights_url": "https://amazinghiring.com/gdpr-form",
+   "evidence": "https://amazinghiring.com/privacy-policy",
+   "checked": "2026-12-11"
+  },
+  {
+   "name": "B2B-Datenbank.de",
+   "email": "connect@b2b-datenbank.de",
+   "website": "https://www.b2b-datenbank.de",
+   "evidence": "https://www.b2b-datenbank.de/",
+   "only": [
+    "eu"
+   ],
+   "business": true,
+   "checked": "2026-12-11"
+  },
+  {
+   "name": "N.F.O Software Development Ltd. (me.app)",
+   "email": "help@me.app",
+   "website": "https://me.app",
+   "rights_url": "https://me.app/opt-out/",
+   "evidence": "https://me.app/privacy-policy/",
+   "checked": "2026-12-11"
+  },
+  {
+   "name": "Vainu.io Software Oy",
+   "email": "privacy@vainu.io",
+   "website": "https://www.vainu.com",
+   "evidence": "https://vainu.com/legal-stuff/database-privacy-statement",
+   "only": [
+    "eu"
+   ],
+   "business": true,
+   "checked": "2026-12-11"
+  },
+  {
+   "name": "zeotap GmbH",
+   "email": "privacy@zeotap.com",
+   "website": "https://zeotap.com",
+   "rights_url": "https://privacy.zeotap.com/optout/authentication",
+   "evidence": "https://zeotap.com/privacy-policy/",
+   "checked": "2026-12-11"
+  },
+  {
+   "name": "Fabian Wolf – Data Services",
+   "email": "datenschutz@adressbar.de",
+   "website": "https://adressbar.de",
+   "rights_url": "https://adressbar.de/datenschutz-anfrage/",
+   "evidence": "https://adressbar.de/datenschutz-anfrage/",
+   "only": [
+    "eu"
+   ],
+   "business": true,
+   "checked": "2026-12-11"
   }
  ],
  "looked_at": {
@@ -2465,7 +2563,14 @@
   "Marketscan": "Read 2026-11-29. The pages read did not show named people being supplied to customers.",
   "Findmypast": "Tried 2026-11-29. Its pages would not open for a program, so its route could not be checked.",
   "Reactiv": "Tried 2026-11-29. Its pages would not open for a program, so its route could not be checked.",
-  "New Generation Data": "Tried 2026-11-29. Its pages would not open for a program, so its route could not be checked."
+  "New Generation Data": "Tried 2026-11-29. Its pages would not open for a program, so its route could not be checked.",
+  "Sales.Rocks BV": "Read 2026-12-11. Stopped operating on 1 January 2026, as its own website says.",
+  "Trulioo Information Services Inc.": "Read 2026-12-11. Identity verification for a customer's own sign-ups; its policy says it does not sell or share personal information.",
+  "meinestadt.de GmbH": "Read 2026-12-11. A city portal and job board that passes on applications only when the person applies.",
+  "optilyz GmbH": "Read 2026-12-11. Direct-mail software that sends a customer's own mailings from the customer's own data.",
+  "Visable GmbH": "Read 2026-12-11. A B2B marketplace (wer liefert was) where companies list themselves; its policy describes no sale or sharing of personal data.",
+  "emetriq GmbH": "Read 2026-12-11. Builds advertising segments from cookie and device IDs; its own policy says it collects no names, addresses or dates of birth, so no letter naming a person can match what it holds.",
+  "Virtual Minds GmbH (The Adex)": "Read 2026-12-11. Holds cookie and mobile advertising IDs, and IDs made from pseudonymized email addresses that it says it cannot trace back to the address; its request page asks for your browser cookie IDs, so no letter naming a person can match what it holds."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",
@@ -2815,11 +2920,6 @@
    "name": "Electric Marketing Ltd",
    "checked": "2026-12-02",
    "why": "Read 2026-12-02. Its own site says it closed its data operation in September 2026."
-  },
-  "more-fabian-wolf-data-services": {
-   "name": "Fabian Wolf – Data Services",
-   "checked": "2026-12-02",
-   "why": "Read 2026-12-02. Its own site says it does not collect or trade data about private people."
   },
   "more-empresaqui-tecnologia-da-informacao-ltda": {
    "name": "Empresaqui Tecnologia da Informacao Ltda.",
