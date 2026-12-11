@@ -238,6 +238,26 @@ class RequestTests(FdbCase):
         quiet.update(due_at=clock.now() - 40 * clock.DAY, reminded=clock.now() - 30 * clock.DAY)
         self.assertEqual(tracker.chase(state)['complaints'], [])
 
+    def test_a_broker_that_only_said_received_is_reminded_once_and_can_be_reported_too(self):
+        # "We received your request" is not a deletion: when the deadline passes with nothing more, the broker is asked
+        # to confirm what it did, once, and a broker that stays quiet after that is reported like a silent one.
+        request = self.sent_request('canada_other')
+        self.assertEqual(replies.read_reply(self.state, request['ref'], 'Thank you. We have received your request.')['kind'], 'received')
+        self.assertEqual(request['state'], 'acknowledged')
+        self.assertEqual(tracker.chase(self.state)['reminders'], [], 'not before the deadline')
+        request['due_at'] = clock.now() - 1
+        reminders = tracker.chase(self.state)['reminders']
+        self.assertEqual([r['ref'] for r in reminders], [request['ref']])
+        self.assertRegex(reminders[0]['body'], r'That was \d+ days ago, and you have not confirmed that it was carried out\.')
+        self.assertEqual(tracker.chase(self.state)['reminders'], [], 'one reminder, not a campaign')
+        tracker.mark_sent(self.state, [request['ref']])  # the reminder went
+        self.assertEqual(request['state'], 'acknowledged', 'they still said "received" and nothing more')
+        self.assertEqual(tracker.chase(self.state)['complaints'], [], 'not straight after the reminder')
+        request['reminded'] = clock.now() - 15 * clock.DAY
+        complaint = tracker.chase(self.state)['complaints'][0]
+        self.assertEqual(complaint['why'], 'did not carry it out, even after a reminder')
+        self.assertEqual(complaint['regulator'], 'the Office of the Privacy Commissioner of Canada')
+
     def test_a_reminder_or_final_notice_counts_from_when_it_goes_not_when_it_is_written(self):
         # Issue 113: a complaint must never describe a notice the broker never got.
         request, start = self.sent_request('california'), clock.now()
