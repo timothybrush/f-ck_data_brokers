@@ -192,8 +192,8 @@ The letter quotes the law of the place you live. You pick it once, in setup.
 | Another US state | Your state's privacy law | Your state attorney general |
 | Canada, outside Quebec | PIPEDA | Office of the Privacy Commissioner of Canada |
 | Quebec | Law 25 | Commission d'accès à l'information |
-| European Union, Norway, Iceland or Liechtenstein | GDPR, Articles 17 and 21 | Your national data protection authority |
-| United Kingdom | UK GDPR | Information Commissioner's Office |
+| European Union, Norway, Iceland or Liechtenstein | GDPR, Articles 17, 19 and 21 | Your national data protection authority |
+| United Kingdom | UK GDPR, Articles 17, 19 and 21 | Information Commission's Office (ICO) |
 | Brazil | LGPD, Article 18 | ANPD |
 | Australia | Privacy Act 1988, Australian Privacy Principles 7 and 11 | Office of the Australian Information Commissioner |
 | Switzerland | Federal Act on Data Protection, Articles 25, 30 and 32 | Federal Data Protection and Information Commissioner |
@@ -209,7 +209,7 @@ The letter quotes the law of the place you live. You pick it once, in setup.
 | Israel | Protection of Privacy Law, sections 13 and 17F | Privacy Protection Authority |
 | Anywhere else | The broker's own privacy policy | No route configured in this tool |
 
-**In the EU, UK or Brazil?** The broker list comes from US registries, because the US is where brokers are made to register. Your law still reaches them: the GDPR covers a company outside the EU that offers services to people in the EU or tracks what they do there (Article 3(2)), and Brazil's law covers a company that processes the data of people in Brazil (Article 3). Add any broker from your own country with the `add` command.
+**In the EU, UK or Brazil?** The broker list comes from US registries, because the US is where brokers are made to register. Your law still reaches them: the GDPR covers a company outside the EU that offers services to people in the EU or tracks what they do there (Article 3(2)), the UK GDPR does the same for people in the UK (Article 3(2)), and Brazil's law covers a company that processes the data of people in Brazil (Article 3). Add any broker from your own country with the `add` command.
 
 **In Australia?** Australian law has no general right to have your data deleted yet. The letter uses what the law does give you: Australian Privacy Principle 7.6 lets you tell a company to stop sending you direct marketing, to stop using or disclosing your details to help others market to you, and to name where it got them; it must do so free and within a reasonable period, which the regulator generally treats as 30 days. The letter also withdraws your consent, and asks the broker to destroy or de-identify what it no longer needs, which APP 11.2 requires. Most businesses with turnover of $3 million or less are outside the Privacy Act, but not one that trades in personal information without consent (section 6D(4)). A company outside Australia is covered only if it carries on business in Australia (section 5B), and many brokers on the US registries do not; for those the letter is a request, not a demand. Add any Australian broker with the `add` command.
 
@@ -233,7 +233,7 @@ python fuck_data_brokers.py letters --match "people"
 python fuck_data_brokers.py skip "advertising"
 ```
 
-- **The law is on your side, up to a point.** In California, information a business collects to verify your request may be used only for that (Civil Code 1798.130(a)(7)). In the EU, the general rule that data is used only for the purpose it was given for applies here too (GDPR Article 5(1)(b)). Neither stops a dishonest company. Both give you something to complain about.
+- **The law is on your side, up to a point.** In California, information a business collects to verify your request may be used only for that (Civil Code 1798.130(a)(7)). In the EU and UK, the general rule that data is used only for the purpose it was given for applies here too (GDPR and UK GDPR Article 5(1)(b)). Neither stops a dishonest company. Both give you something to complain about.
 
 If you want to be careful, start with the brokers most likely to have you, such as the people-search sites, and skip the rest.
 
@@ -249,7 +249,7 @@ Run `noid` with the request's reference and the tool keeps going:
 
 A broker that publishes no email address and whose only form demands ID has refused you by design. For those, the tool goes straight to step 3.
 
-One fair point for the brokers: a company with real doubts about who is asking may ask for something more to confirm it (in the EU, GDPR Article 12(6)). That is not the same as demanding a photo of your passport. In California, a business may not require a verified request at all for an opt-out of sale or sharing (11 CCR section 7026).
+One fair point for the brokers: a company with real doubts about who is asking may ask for something more to confirm it (in the EU and UK, GDPR and UK GDPR Article 12(6)). That is not the same as demanding a photo of your passport. In California, a business may not require a verified request at all for an opt-out of sale or sharing (11 CCR section 7026).
 
 ### Does it actually get me deleted?
 

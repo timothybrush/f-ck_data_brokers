@@ -67,9 +67,32 @@ class LetterTests(FdbCase):
         replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
         tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
         notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
-        self.assertIn('Autoridade Nacional de Proteção de Dados (ANPD)', notice['body'])
+        self.assertIn('Agência Nacional de Proteção de Dados (ANPD)', notice['body'])
         self.assertIn('gov.br/anpd', laws.REGULATOR['lgpd'][1])
         self.assertIn('edpb.europa.eu', laws.REGULATOR['gdpr'][1])
+
+    def test_uk_eu_and_quebec_cite_current_provisions_and_regulators(self):
+        uk = self.sent_request('uk')
+        for words in ('UK General Data Protection Regulation', 'Data Protection Act 2018', 'Article 17(1)', 'Article 21(1) and 21(2)', 'Articles 12(3) and 12A', 'Article 19', 'Article 17(2)'):
+            self.assertIn(words, uk['body'])
+        self.assertNotIn('within one month of receipt', uk['body'])
+        replies.read_reply(self.state, uk['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [uk['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, uk['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Information Commission\'s Office (ICO)', notice['body'])
+        self.assertNotIn('Information Commissioner', notice['body'])
+        self.assertIn('section 164A', laws.REGULATOR['uk_gdpr'][1])
+        self.assertIn('ico.org.uk/make-a-complaint/data-protection-complaints/', laws.REGULATOR['uk_gdpr'][1])
+        eu = self.sent_request('eu')
+        self.assertIn('Article 19 requires you to communicate erasure to each recipient', eu['body'])
+        self.assertIn('Article 17(2) requires reasonable steps to inform other controllers if you made the data public', eu['body'])
+        quebec = self.sent_request('quebec')
+        for words in ('section 28.1', 'section 28', 'section 32'):
+            self.assertIn(words, quebec['body'])
+        self.assertNotIn('sections 28 and 30', quebec['body'])
+        self.assertIn('sections 42 and 43', laws.REGULATOR['quebec'][1])
+        self.assertIn('CAI_FO_Rev_Examen_Mesentente.pdf', laws.REGULATOR['quebec'][1])
+        self.assertNotIn('CAI_FO_Plainte_Citoyen.pdf', laws.REGULATOR['quebec'][1])
 
     def test_australia_quotes_the_rights_it_has_and_claims_no_right_to_erasure_it_lacks(self):
         self.assertEqual(laws.PLACES['australia'], ('Australia', 'au_privacy'))
