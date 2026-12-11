@@ -102,12 +102,21 @@ def mark_sent(state, refs):
     return done
 
 
+HELD = ('An assistant added these companies, so nobody has checked their addresses, and the tool does not send to them on its own. '
+        'Their letters are on your send page: look at each address and send it yourself, or run "add" with the same name and address to say you have seen it.')
+
+
+def held(state):
+    """Mail waiting for a company an assistant added and the person has not seen: {reference: company}."""
+    return {item['ref']: item['broker'] for item in records.unsent(state) if state['brokers'][state['requests'][item['ref']]['broker']].get('unseen')}
+
+
 def send_all(state, limit=20, password=None):
     """Send what is waiting: follow-ups first, then first letters, up to the limit. Each one is recorded the moment
     the mail server accepts it and the record is saved, so stopping half way never sends anything twice.
     An address the server refuses is a bounce, as if they had written back, and never holds up the rest."""
     profile = person.need_profile(state)
-    items, done = records.unsent(state), []
+    items, done = [i for i in records.unsent(state) if i['ref'] not in held(state)], []
     items = [i for i in items if i['label'] != 'request'] + [i for i in items if i['label'] == 'request'][:limit]
     items = [dict(i, sender=person.for_broker(profile, state['brokers'][state['requests'][i['ref']]['broker']])['email']) for i in items]
 

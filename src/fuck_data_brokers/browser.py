@@ -1,17 +1,17 @@
 """Driving a browser already on the computer: Chrome, Edge, Brave or Chromium, in a profile folder of the tool's own.
 
-Nothing is installed. The browser is started with its own built-in remote control switched on, listening on this
-computer only, and with a separate profile folder: the browser refuses remote control of your everyday profile, and
-that is right, because your logins live there. So a persona never sees your cookies, your history or your accounts."""
+Nothing is installed. The browser is started with its own built-in remote control switched on, answering only over a
+pipe that this tool holds (no port is opened, so nothing else on the computer can reach it), and with a separate
+profile folder: the browser refuses remote control of your everyday profile, and that is right, because your logins
+live there. So a persona never sees your cookies, your history or your accounts."""
 
-import base64
 import json
 import os
+import queue
 import shutil
-import socket
-import struct
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -48,86 +48,100 @@ def find():
 
 
 class Wire:
-    """A WebSocket, as far as the browser's remote control needs one: text messages both ways."""
+    """The browser's remote control over two pipes that only this tool and the browser it started hold: one message
+    after another, each ended by a zero byte. Nothing listens on a port, so no other program or account on the
+    computer can reach it."""
 
-    def __init__(self, port, path):
-        self.sock, self.buffer, self.parts = socket.create_connection(('127.0.0.1', port), 10), bytearray(), []
-        key = base64.b64encode(os.urandom(16)).decode()
-        self.sock.sendall(('GET ' + path + ' HTTP/1.1\r\nHost: 127.0.0.1:' + str(port) + '\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
-                           'Sec-WebSocket-Key: ' + key + '\r\nSec-WebSocket-Version: 13\r\n\r\n').encode())
-        head = b''
-        while not head.endswith(b'\r\n\r\n'):
-            byte = self.sock.recv(1)
-            if not byte:
-                break
-            head += byte
-        if b' 101 ' not in head.split(b'\r\n')[0]:
-            raise OSError('the browser refused the connection')
+    def __init__(self, out, back):
+        self.out, self.back, self.heard = out, back, queue.Queue()
+        self.reader = threading.Thread(target=self.listen, daemon=True)
+        self.reader.start()
 
-    def send(self, text, opcode=1):
-        data, mask = text.encode() if isinstance(text, str) else text, os.urandom(4)
-        size = len(data)
-        head = bytes([0x80 | opcode]) + (bytes([0x80 | size]) if size < 126 else bytes([0x80 | 126]) + struct.pack('>H', size) if size < 65536 else bytes([0x80 | 127]) + struct.pack('>Q', size))
-        self.sock.sendall(head + mask + bytes(byte ^ mask[i % 4] for i, byte in enumerate(data)))
+    def listen(self):
+        rest = b''
+        while True:
+            try:
+                more = os.read(self.back, 65536)
+            except OSError:
+                more = b''
+            if not more:
+                self.heard.put(None)  # the browser hung up
+                return
+            *whole, rest = (rest + more).split(b'\0')
+            for message in whole:
+                self.heard.put(message.decode('utf-8', 'replace'))
 
-    def frame(self):
-        """One whole frame out of the buffer as (last, opcode, data), or None while it is still arriving."""
-        have = self.buffer
-        if len(have) < 2:
-            return None
-        size, start = have[1] & 0x7f, 2
-        if size == 126:
-            if len(have) < 4:
-                return None
-            size, start = struct.unpack('>H', have[2:4])[0], 4
-        elif size == 127:
-            if len(have) < 10:
-                return None
-            size, start = struct.unpack('>Q', have[2:10])[0], 10
-        masked = have[1] & 0x80
-        if len(have) < start + 4 * bool(masked) + size:
-            return None
-        mask, start = (have[start:start + 4], start + 4) if masked else (None, start)
-        data = bytes(have[start:start + size])
-        if mask:
-            data = bytes(byte ^ mask[i % 4] for i, byte in enumerate(data))
-        last, opcode = have[0] & 0x80, have[0] & 0x0f
-        del have[:start + size]
-        return last, opcode, data
+    def send(self, text):
+        if self.out is None:
+            raise OSError('the connection to the browser is closed')
+        data = text.encode() + b'\0'
+        while data:
+            data = data[os.write(self.out, data):]
 
     def read(self, until):
         """The next message, or None when the moment `until` (time.monotonic) passes first."""
-        while True:
-            got = self.frame()
-            if got is None:
-                wait = until - time.monotonic()
-                if wait <= 0:
-                    return None
-                self.sock.settimeout(wait)
-                try:
-                    more = self.sock.recv(65536)
-                except socket.timeout:
-                    return None
-                if not more:
-                    raise OSError('the browser closed the connection')
-                self.buffer += more
-                continue
-            last, opcode, data = got
-            if opcode == 8:
-                raise OSError('the browser closed the connection')
-            if opcode == 9:
-                self.send(data, 10)  # a ping is answered and is no message
-            elif opcode in (0, 1, 2):
-                self.parts.append(data)
-                if last:
-                    whole, self.parts = b''.join(self.parts), []
-                    return whole.decode('utf-8', 'replace')
+        try:
+            message = self.heard.get(timeout=max(0, until - time.monotonic()))
+        except queue.Empty:
+            return None
+        if message is None:
+            self.heard.put(None)  # and it stays hung up for whoever asks next
+            raise OSError('the browser closed the connection')
+        return message
+
+    def hang_up(self):
+        """Stop talking. A browser started this way leaves when its pipe closes, so one can never be left behind."""
+        if self.out is not None:
+            try:
+                os.close(self.out)
+            except OSError:
+                pass
+            self.out = None
 
     def close(self):
-        try:
-            self.sock.close()
-        except OSError:
-            pass
+        self.hang_up()
+        self.reader.join(5)
+        if not self.reader.is_alive():
+            try:
+                os.close(self.back)
+            except OSError:
+                pass
+
+
+def launch(command, flags):
+    """Start the browser holding the far ends of two new pipes, and return it with the Wire on the near ends."""
+    theirs_in, out = os.pipe()
+    back, theirs_out = os.pipe()
+    quiet = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        if os.name == 'nt':  # Ctrl+C reaches the tool, which then closes the browser properly: hence a group of its own
+            import msvcrt
+            handles = [msvcrt.get_osfhandle(theirs_in), msvcrt.get_osfhandle(theirs_out)]
+            for handle in handles:
+                os.set_handle_inheritable(handle, True)
+            process = subprocess.Popen(command + ['--remote-debugging-pipe', '--remote-debugging-io-pipes=' + str(handles[0]) + ',' + str(handles[1])] + flags,
+                                       startupinfo=subprocess.STARTUPINFO(lpAttributeList={'handle_list': handles}),  # these two and nothing else of ours
+                                       creationflags=subprocess.CREATE_NEW_PROCESS_GROUP, **quiet)
+        else:
+            def as_three_and_four():  # where a browser looks for its pipes
+                import fcntl
+                high = [fcntl.fcntl(end, fcntl.F_DUPFD, 10) for end in (theirs_in, theirs_out)]
+                os.dup2(high[0], 3)
+                os.dup2(high[1], 4)
+                for end in high:
+                    os.close(end)
+            # Nothing else of ours goes along: Python opens every file closed to the programs it starts. Naming 3 and 4
+            # as files to keep would have Python prepare whatever this process holds under those numbers, which on a
+            # Mac can be something a started program never receives, and the start then fails.
+            process = subprocess.Popen(command + ['--remote-debugging-pipe'] + flags, preexec_fn=as_three_and_four, close_fds=False, start_new_session=True, **quiet)
+    except BaseException:
+        os.close(out)
+        os.close(back)
+        raise
+    finally:
+        os.close(theirs_in)
+        os.close(theirs_out)
+    return process, Wire(out, back)
 
 
 START_WAIT = 30  # seconds for the browser to come up
@@ -154,26 +168,20 @@ class Browser:
     def start(self):
         self.profile.mkdir(parents=True, exist_ok=True)
         storage.only_you(self.profile, 0o700)
-        note = self.profile / 'DevToolsActivePort'  # the browser writes its port and address here once it listens
-        self.wire = self.connect(note)  # one left running by an earlier run that was cut short is taken over, then closed
-        if not self.wire:
-            name, program = (Path(self.program).stem, self.program) if self.program else find()
-            try:
-                note.unlink()
-            except OSError:
-                pass
-            apart = dict(creationflags=subprocess.CREATE_NEW_PROCESS_GROUP) if os.name == 'nt' else dict(start_new_session=True)  # Ctrl+C reaches the tool, which then closes the browser properly
-            self.process = subprocess.Popen(
-                [program, '--remote-debugging-port=0', '--user-data-dir=' + str(self.profile), '--no-first-run', '--no-default-browser-check', '--window-size=1200,900',
-                 '--disable-features=msImplicitSignin',  # Edge would otherwise sign the new profile in with the Windows account
-                 '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'],
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **apart)
-            until = time.monotonic() + START_WAIT
-            while not self.wire:
-                if time.monotonic() > until:
-                    raise errors.Oops(name + ' did not start within ' + str(START_WAIT) + ' seconds. Nothing was visited. Close any window of it this tool left open and try again.')
-                time.sleep(0.2)
-                self.wire = self.connect(note)
+        name, command = (Path(self.program).stem, [self.program]) if isinstance(self.program, str) else (Path(self.program[0]).stem, list(self.program)) if self.program else find()
+        command = [command] if isinstance(command, str) else command
+        self.process, self.wire = launch(command, [
+            '--user-data-dir=' + str(self.profile), '--no-first-run', '--no-default-browser-check', '--window-size=1200,900',
+            '--disable-features=msImplicitSignin',  # Edge would otherwise sign the new profile in with the Windows account
+            '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'])
+        self.sent += 1
+        try:
+            self.wire.send(json.dumps({'id': self.sent, 'method': 'Browser.getVersion'}))
+            up = self.wire.read(time.monotonic() + START_WAIT)
+        except OSError:
+            up = None
+        if up is None:
+            raise errors.Oops(name + ' did not start within ' + str(START_WAIT) + ' seconds. Nothing was visited. Close any window of it this tool left open and try again.')
         self.call('Browser.setDownloadBehavior', {'behavior': 'deny'}, quiet=True)  # a persona never downloads anything
         pages = [found['targetId'] for found in self.call('Target.getTargets').get('targetInfos', []) if found.get('type') == 'page']
         target = pages[0] if pages else self.call('Target.createTarget', {'url': 'about:blank'})['targetId']  # the window opens with one blank tab: that is the tab
@@ -184,13 +192,6 @@ class Browser:
             if window is not None:
                 self.call('Browser.setWindowBounds', {'windowId': window, 'bounds': {'windowState': 'minimized'}}, quiet=True)
             self.call('Emulation.setFocusEmulationEnabled', {'enabled': True}, tab=True, quiet=True)
-
-    def connect(self, note):
-        try:
-            port, path = note.read_text(encoding='utf-8').split()[:2]
-            return Wire(int(port), path)
-        except (OSError, ValueError):
-            return None
 
     def call(self, method, params=None, tab=False, quiet=False, wait=30):
         """Ask the browser for one thing and return its answer. `quiet` is for the niceties: a browser that cannot
@@ -261,10 +262,12 @@ class Browser:
                     pass
             except OSError:
                 pass
-            self.wire.close()
+            self.wire.hang_up()
         if self.process:
             try:
                 self.process.wait(10)
             except subprocess.TimeoutExpired:
                 self.process.kill()
+        if self.wire:
+            self.wire.close()
         return False

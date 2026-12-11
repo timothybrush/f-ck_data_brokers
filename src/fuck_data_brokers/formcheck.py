@@ -71,7 +71,9 @@ def form_host_allowed(url, broker, vouched=''):
     where their own site sent us, or a form the person gave us to read themselves."""
     parsed = urllib.parse.urlsplit(str(url))
     host = (parsed.hostname or '').lower()
-    if parsed.scheme != 'https' or not host:
+    # A browser reads "\" as "/", and what stands before "@" as a sign-in name: https://elsewhere.example\@broker.example/
+    # opens elsewhere.example while its host reads as the broker's. Neither belongs in a form's address.
+    if parsed.scheme != 'https' or not host or '\\' in str(url) or '@' in parsed.netloc or re.search(r'[\x00-\x20\x7f]', str(url)):
         return False
     if GOOGLE_FORMS.match(url):
         return bool(google_form(url)) and google_form(url) in {google_form(broker.get(k)) for k in ('rights_url', 'website')} | {google_form(vouched)}
@@ -121,7 +123,10 @@ def read_page(url, broker, vouched=''):
     if not form_host_allowed(url, broker, vouched):
         raise errors.Oops('That page is not on ' + broker['name'] + '\'s own website or a privacy form service, so it is not read.')
     asked = urllib.request.Request(url, headers={'User-Agent': 'fuck_data_brokers/' + VERSION + ' (reads what a privacy form asks for)', 'Accept': 'text/html,*/*'})
-    with urllib.request.build_opener(StayOnTheirSite(broker)).open(asked, timeout=30) as response:  # nosec B310
+    # Only from public addresses, as a persona's robots file is read: a broker's name, or a broker added by hand, could
+    # point at this computer or your own network.
+    from . import persona  # here, not at the top: persona needs storage, which needs the pages, which need this module
+    with urllib.request.build_opener(StayOnTheirSite(broker), persona.PublicHTTPS).open(asked, timeout=30) as response:  # nosec B310
         return response.read(8 * 1024 * 1024).decode('utf-8', 'replace')
 
 
@@ -152,7 +157,7 @@ def onetrust_fields(page):
                     continue  # shown only for other kinds of request, never for a deletion
             else:
                 required = 'sometimes'
-        fields.append({'label': str(words.get(field.get('fieldKey')) or field.get('fieldKey'))[:120], 'type': field.get('inputType', ''), 'required': required})
+        fields.append({'label': addresses.printable(words.get(field.get('fieldKey')) or field.get('fieldKey'))[:120], 'type': field.get('inputType', ''), 'required': required})
     checks = body.get('idVerification') or {}
     if any(s.get('fieldName') == 'AttachmentSubmission' and s.get('value') for s in body.get('formSettingInputs', [])):
         fields.append({'label': 'Attach a file', 'type': 'File', 'required': 'no'})
@@ -173,7 +178,7 @@ def google_form_fields(page):
         if item[3] in (6, 8, 11, 12) or len(item) < 5 or not item[4]:
             continue
         required = bool(item[4][0][2]) if len(item[4][0]) > 2 else False
-        fields.append({'label': ' '.join(str(item[1] or '').split())[:120], 'type': 'File' if item[3] == 13 else 'Select' if item[3] in (2, 3, 4, 5, 7) else 'Text',
+        fields.append({'label': ' '.join(addresses.printable(item[1] or '').split())[:120], 'type': 'File' if item[3] == 13 else 'Select' if item[3] in (2, 3, 4, 5, 7) else 'Text',
                        'required': ('sometimes' if section else 'yes') if required else 'no'})
     return {'made_with': 'Google Forms', 'fields': fields, 'email_check': False, 'phone_check': False, 'id_check': False}
 
@@ -263,7 +268,7 @@ def html_form_fields(page):
             continue
         seen.add(name)
         required = marked or '*' in label or '(required)' in label.lower()
-        fields.append({'label': label.replace('*', '').replace('(Required)', '').strip()[:120], 'type': 'File' if control.get('type', '').lower() == 'file' else 'Text', 'required': 'yes' if required else 'no'})
+        fields.append({'label': addresses.printable(label.replace('*', '').replace('(Required)', '')).strip()[:120], 'type': 'File' if control.get('type', '').lower() == 'file' else 'Text', 'required': 'yes' if required else 'no'})
     return {'made_with': 'a plain web form', 'fields': fields, 'email_check': False, 'phone_check': False, 'id_check': False} if fields else None
 
 
@@ -273,7 +278,7 @@ def check_form(url, broker, read=None):
     page = (read or read_page)(url, broker)
     try:
         form = onetrust_fields(page) or google_form_fields(page) or html_form_fields(page)
-    except (LookupError, TypeError, AttributeError, ValueError):  # a page shaped unlike any we know is unknown, not a crash
+    except (LookupError, TypeError, AttributeError, ValueError, RecursionError):  # a page shaped unlike any we know is unknown, not a crash
         form = None
     if not form:
         return {'url': url, 'made_with': 'unknown', 'fields': [], 'needs': [], 'may_need': [], 'optional': [], 'checked': clock.day(clock.now()),

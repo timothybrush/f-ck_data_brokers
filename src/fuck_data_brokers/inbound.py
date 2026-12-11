@@ -78,13 +78,29 @@ def provider_domains(profile):
     return {domain for domain in found if domain}
 
 
-def believed_bounce(profile, request, broker, sender, full):
+def carries_sent_id(request, full):
+    """Whether a mail quotes the ID one of the request's letters went out with."""
+    return any(ident.strip('<> ').lower() in full for ident in request.get('sent_ids') or () if ident.strip('<> '))
+
+
+def fails_sender_checks(message):
+    """Whether your mail provider found that a mail does not come from the domain it names. A provider writes what its
+    checks found (SPF, DKIM, DMARC) at the top of each mail it takes in; only that top line is its own, a sender can add
+    lines below it. No such line, or one that fails nothing, leaves the mail as it was read before."""
+    lines = message.get_all('Authentication-Results') or []
+    top = ' '.join(str(lines[0]).lower().split()) if lines else ''
+    return bool(re.search(r'\bdmarc=fail\b', top) or re.search(r'\bspf=(?:fail|softfail)\b', top) and not re.search(r'\bdkim=pass\b', top))
+
+
+def believed_bounce(profile, request, broker, sender, full, forged=False):
     """Whether a bounce can be acted on. Anyone can write "mailer-daemon" in front of their own domain, so that alone
     proves nothing. It is believed when it carries the ID one of the request's letters went out with, which only your
     provider, the broker's mail server and the broker ever saw; or when it comes from your own provider's mail server,
     or from the broker's own domain. A letter sent from your mail app has no ID on record, so those two still count."""
-    if any(ident.strip('<> ').lower() in full for ident in request.get('sent_ids') or () if ident.strip('<> ')):
+    if carries_sent_id(request, full):
         return True
+    if forged:  # the name in front of it is all the other two go by
+        return False
     domain, home = addresses.plain_domain(sender), addresses.email_domain(broker.get('email'))
     if sender.split('@')[0] in DAEMONS and any(under(domain, own) for own in provider_domains(profile)):
         return True
@@ -136,18 +152,31 @@ def read_message(state, profile, sent, mine, seen, ref, how, raw):
     # again to a corrected address has not bounced. A server still trying ("Action: delayed") has not given up.
     if bounce and (broker.get('email') or '\0').lower() not in full:
         return None
-    text = str(message['Subject'] or '') + '\n' + (html.unescape(re.sub(r'<[^>]+>', ' ', body)) if part and part.get_content_subtype() == 'html' else body)
+    text = str(message['Subject'] or '') + '\n' + (html.unescape(re.sub(r'<[^<>]+>', ' ', body)) if part and part.get_content_subtype() == 'html' else body)[:replies.READ_LIMIT]
     actions = re.findall(r'^action:\s*([a-z]+)', full, re.M)
     if bounce and actions and 'failed' not in actions:
         return {'ref': ref, 'broker': broker['name'], 'kind': 'delayed', 'answer': None, 'meaning': 'Your mail server has not delivered the letter yet and is still trying. Nothing changed; if it gives up, that bounce will be read.'}
-    if bounce and not believed_bounce(profile, sent[ref], broker, sender, full):
-        return {'ref': ref, 'broker': broker['name'], 'kind': 'unconfirmed', 'reads_as': replies.classify(text), 'subject': str(message['Subject']), 'answer': None,
+    forged = fails_sender_checks(message)
+    if bounce and not believed_bounce(profile, sent[ref], broker, sender, full, forged):
+        return {'ref': ref, 'broker': broker['name'], 'kind': 'unconfirmed', 'reads_as': replies.classify(text), 'subject': addresses.printable(message['Subject'])[:200], 'answer': None,
                 'meaning': 'This says your letter bounced, but it came from ' + (sender or 'an unknown address') + ', which is neither your own mail provider nor the broker, '
                            'and it does not carry the ID your letter went out with. Anyone can put "mailer-daemon" in front of their own domain, so I changed nothing. '
                            'If your letter really did not arrive, paste this with "reply".'}
-    if how == 'domain' and not bounce and ref not in full:
-        return {'ref': ref, 'broker': broker['name'], 'kind': 'unconfirmed', 'reads_as': replies.classify(text), 'subject': str(message['Subject']), 'answer': None,
+    if how == 'domain' and ref not in full and not (bounce and carries_sent_id(sent[ref], full)):
+        return {'ref': ref, 'broker': broker['name'], 'kind': 'unconfirmed', 'reads_as': replies.classify(text), 'subject': addresses.printable(message['Subject'])[:200], 'answer': None,
                 'meaning': 'Mail came from ' + sender + ', the broker\'s own domain, but it does not name your request, so I changed nothing: it could be about something else, such as an account you hold with them. Read it yourself; if it answers your request, paste it with "reply".'}
+    if forged and not bounce:
+        return {'ref': ref, 'broker': broker['name'], 'kind': 'unconfirmed', 'reads_as': replies.classify(text), 'subject': addresses.printable(message['Subject'])[:200], 'answer': None,
+                'meaning': 'Mail that says it is from ' + (sender or 'an unknown address') + ' did not pass your mail provider\'s checks that it really comes from that domain, so I changed nothing. '
+                           'Read it yourself; if you are sure it is theirs, paste it with "reply".'}
+    reads = replies.classify(text, state.get('learned', ())) if bounce else ''
+    if bounce and reads != 'bounced':
+        # A bounce says one thing: the letter did not arrive. Mail dressed as one (a "mailer-daemon" name, a delivery-report
+        # part) skips the checks a reply must pass, so whatever else it says (deleted, use our form, write to another
+        # address) is not acted on.
+        return {'ref': ref, 'broker': broker['name'], 'kind': 'unconfirmed', 'reads_as': reads, 'subject': addresses.printable(message['Subject'])[:200], 'answer': None,
+                'meaning': 'Mail from ' + (sender or 'an unknown address') + ' looks like a delivery report, but it does not plainly say your letter could not be delivered, so I changed nothing. '
+                           'Read it yourself; if it answers your request, paste it with "reply".'}
     if bounce or addresses.plain_domain(sender) and addresses.plain_domain(sender) == addresses.email_domain(broker.get('email')):
         return replies.read_reply(state, ref, text)
     return {'ref': ref, 'broker': broker['name'], 'kind': 'stranger', 'answer': None, 'meaning': 'A reply came from ' + (sender or 'an unknown address') + ', which is not the broker\'s own address, so I changed nothing. Read it yourself; if it is theirs, paste it with "reply".'}

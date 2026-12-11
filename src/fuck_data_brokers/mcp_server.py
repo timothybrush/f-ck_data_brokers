@@ -10,7 +10,7 @@ from . import VERSION, errors, formcheck, inbound, laws, pages, person, records,
 TOOLS = [
     ('fdb_status', 'Where things stand: who the person is, how many brokers are known, how many letters are out and what came back.', {}, []),
     ('fdb_setup', 'Save who the person is. Ask for their name, email and legal jurisdiction. Offer the optional fields; never guess any value. place is one of: ' + ', '.join(laws.PLACES) + '.',
-     {'name': 'Full legal name', 'email': 'Their own email address; brokers reply here, and letters are sent from it', 'email2': 'Optional other emails brokers may also hold, separated by commas; leave out if none', 'reply_only': '"yes" only if email is a new address made just for privacy requests, which no broker can hold; email2 is then the address brokers know, and letters give only that one to find the person by. Ask the person; never guess', 'city': 'Optional city, town, village or other locality', 'alias_domain': 'Optional catch-all domain the person owns; each broker is then written from its own address there', 'region': 'Optional county, state, province or other local equivalent, if applicable', 'country': 'Optional country or territory', 'place': 'Legal jurisdiction used for the request'},
+     {'name': 'Full legal name', 'email': 'Their own email address; brokers reply here, and letters are sent from it', 'email2': 'Optional other emails brokers may also hold, separated by commas; leave out if none', 'reply_only': '"yes" only if email is a new address made just for privacy requests, which no broker can hold; email2 is then the address brokers know, and letters give only that one to find the person by. Ask the person; never guess', 'city': 'Optional city, town, village or other locality', 'alias_domain': 'Leave out. A catch-all domain of the person\'s own is set only by the person, with "setup"; it is kept as they set it', 'region': 'Optional county, state, province or other local equivalent, if applicable', 'country': 'Optional country or territory', 'place': 'Legal jurisdiction used for the request'},
      ['name', 'email', 'place']),
     ('fdb_import_brokers', 'Get the broker list: the California, Oregon and Texas data broker registries, companies reported and checked against their own pages, and big platforms.', {}, []),
     ('fdb_add_broker', 'Add one broker by hand. Use only a privacy email address published on the broker\'s own site.', {'name': 'Broker name', 'email': 'Privacy email address', 'website': 'Website'}, ['name', 'email']),
@@ -53,7 +53,8 @@ def run_tool(name, args):
         roster.keep_current(state)
     simple = {
         'fdb_status': lambda: tracker.status(state), 'fdb_import_brokers': lambda: {**roster.load_brokers(state), 'credit': registry.REGISTRY_CREDIT},
-        'fdb_add_broker': lambda: {'added': roster.add_broker(state, args.get('name', ''), args.get('email', ''), args.get('website', ''))},
+        'fdb_add_broker': lambda: {'added': roster.add_broker(state, args.get('name', ''), args.get('email', ''), args.get('website', ''), by_assistant=True),
+                                   'tell_the_person': 'You can write a letter for this company, but fdb_send will not send it: the person looks at the address on their send page and sends it themselves.'},
         'fdb_find_brokers': lambda: roster.find_brokers(state, args.get('text', '')), 'fdb_form_demands_id': lambda: tracker.form_demands_id(state, args.get('ref', '')), 'fdb_check_form': lambda: formcheck.form_check(state, args.get('ref', ''), args.get('url', '')),
         'fdb_business': lambda: roster.business(state, {'yes': True, 'true': True, '1': True, 'no': False, 'false': False, '0': False}.get(str(args.get('on', '')).strip().lower())),
         'fdb_skip_brokers': lambda: roster.skip_brokers(state, args.get('text', ''), str(args.get('undo', '')).strip().lower() in ('yes', 'true', '1')),
@@ -70,8 +71,13 @@ def run_tool(name, args):
         if any(item.get('form') for item in out['reminders']):
             out['forms_page'] = pages.write_forms_page(state)
     elif name == 'fdb_setup':
+        # Letters go out from this domain and replies come back to it: an assistant talked into naming someone else's would
+        # send the brokers' answers there. It stays as the person set it, and only "setup", typed by them, changes it.
+        own = (state.get('profile') or {}).get('alias_domain', '')
+        if str(args.get('alias_domain') or '').strip().lower().lstrip('@') not in ('', own):
+            raise errors.Oops('Only the person can choose the domain their letters are sent from. Ask them to run "setup" themselves and enter it there.')
         out = dict(person.set_profile(state, args.get('name', ''), args.get('email', ''), args.get('city', ''), args.get('region', ''), args.get('country', ''), args.get('place', ''), args.get('email2', ''),
-                                    str(args.get('reply_only', '')).strip().lower() in ('yes', 'true', '1'), args.get('alias_domain', '')))
+                                    str(args.get('reply_only', '')).strip().lower() in ('yes', 'true', '1'), own))
         out['rewritten'] = tracker.redraft(state)  # letters not sent yet, written again with these details
         if out['place'] == 'california':
             out['tell_the_person'] = person.DROP_TIP
@@ -100,6 +106,8 @@ def run_tool(name, args):
         if not os.environ.get('FDB_SMTP_PASS'):
             raise errors.Oops('Sending from here needs FDB_SMTP_PASS set to an app password, which only the person can create. Without it, give them the send page: ' + pages.write_send_page(state))
         out = {'sent': tracker.send_all(state, int(args.get('limit') or 20))}
+        if tracker.held(state):
+            out.update(not_sent=sorted(set(tracker.held(state).values())), why=tracker.HELD, send_page=pages.write_send_page(state))
     else:
         raise errors.Oops('Unknown tool: ' + name)
     storage.save(state)

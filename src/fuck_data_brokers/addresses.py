@@ -5,7 +5,9 @@ import re
 
 
 def clean_email(value):
-    found = re.search(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', str(value or ''))
+    # Only from the start of a run of address letters: a start inside one finds nothing the first did not, and trying
+    # each made a long unbroken line cost the square of its length.
+    found = re.search(r'(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', str(value or ''))
     return found.group(0).lower() if found else ''
 
 
@@ -26,6 +28,12 @@ def plain_domain(address):
     here such a domain reads as nothing, so it never passes for the broker's."""
     local, _, domain = str(address or '').strip().lower().rpartition('@')
     return domain if local and re.fullmatch(r'[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}', domain) else ''
+
+
+def printable(text):
+    """Words from a registry, a web page or a mail, safe to show: a control character in them could redraw or retitle the
+    window they are printed in."""
+    return re.sub(r'[\x00-\x08\x0b-\x1f\x7f-\x9f]', ' ', str(text))
 
 
 def web_address(value):

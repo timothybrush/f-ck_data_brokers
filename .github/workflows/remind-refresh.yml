@@ -26,8 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.13'
       - name: Find lists that have gone stale
@@ -62,14 +64,15 @@ jobs:
           LISTS = 'src/fuck_data_brokers/data/'
           EUROPE = set('at be bg hr cy cz dk ee fi fr de gr hu ie it lv lt lu mt nl pl pt ro sk si es se'.split())
           key = lambda name: re.sub(r'[^a-z0-9]+', ' ', name.lower()).strip()
+          plain = lambda words: re.sub(r'[^\w .,:/()&+-]', ' ', str(words))[:120]  # their words, in our issue: no mentions, links or markup
           more = json.load(open(LISTS + 'more_brokers.json', encoding='utf-8'))
           known = {key(entry['name']) for entry in more['brokers']} | {key(name) for name in more.get('looked_at', {})}
           found = []
           for file in sorted(glob.glob('directory/companies/*.json')):
               record = json.load(open(file, encoding='utf-8'))
               if 'addresses' in record.get('categories', []) and EUROPE & set(record.get('relevant-countries', [])) and key(record['name']) not in known:
-                  found.append('- **' + record['name'] + '** (' + ', '.join(record['relevant-countries']) + '): ' + (record.get('web') or 'no website listed')
-                               + ' , their record: https://github.com/datenanfragen/data/blob/master/companies/' + record['slug'] + '.json')
+                  found.append('- **' + plain(record['name']) + '** (' + plain(', '.join(record['relevant-countries'])) + '): ' + (plain(record.get('web')) if record.get('web') else 'no website listed')
+                               + ' , their record: https://github.com/datenanfragen/data/blob/master/companies/' + re.sub(r'[^A-Za-z0-9._-]', '', str(record['slug'])) + '.json')
           if found:
               print('The open Data Requests directory lists these European companies as address traders, and nobody here has looked at them yet. A directory entry is not evidence.\n')
               print('For each one, read the company\'s own pages. If it rents, sells or passes on consumer data, add it to `src/fuck_data_brokers/data/more_brokers.json` with the privacy address printed on its own pages, a link to the evidence, `"only": ["eu"]` and today as `checked`. If it does not, add its name to `looked_at` in that file with the reason. Either way it leaves this list.\n')

@@ -92,12 +92,20 @@ def forget(state, gone):
     return dropped
 
 
-def add_broker(state, name, email, website=''):
-    name, email = ' '.join(str(name).split()), addresses.clean_email(email)
+def add_broker(state, name, email, website='', by_assistant=False):
+    """A company on no list. One an AI assistant adds is `unseen`: its letter carries your name, email and city to an address
+    nobody has checked, so the tool never sends it on its own. It waits on your send page, where you see the address and
+    press send yourself; adding the same address yourself ("add") says you have seen it."""
+    name, email = ' '.join(addresses.printable(name).split())[:200], addresses.clean_email(email)
     if not name or not email:
         raise errors.Oops('A broker needs a name and a privacy email address.')
+    if not by_assistant:
+        for key, broker in state['brokers'].items():
+            if broker.get('unseen') and broker.get('email') == email:
+                del broker['unseen']
+                return key
     key = 'me-' + secrets.token_hex(4)
-    state['brokers'][key] = {'name': name, 'email': email, 'website': str(website).strip(), 'rights_url': '', 'source': 'added by you'}
+    state['brokers'][key] = {'name': name, 'email': email, 'website': str(website).strip(), 'rights_url': '', 'source': 'added by an assistant' if by_assistant else 'added by you', **({'unseen': True} if by_assistant else {})}
     return key
 
 

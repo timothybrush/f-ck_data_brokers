@@ -8,8 +8,7 @@ import json
 import os
 import random
 import socket
-import struct
-import threading
+import sys
 from pathlib import Path
 from unittest import mock
 
@@ -199,82 +198,93 @@ class PersonaTests(FdbCase):
 class BrowserTests(FdbCase):
     """The tool's side of the browser's remote control, against a stand-in that speaks the same protocol."""
 
+    STAND_IN = r'''
+import json, os, sys
+heard = open(sys.argv[1], 'a', encoding='utf-8')
+def note(*what):
+    heard.write(json.dumps(what) + '\n')
+    heard.flush()
+note('started with', sys.argv[2:])
+pipes = [flag.split('=')[1].split(',') for flag in sys.argv if flag.startswith('--remote-debugging-io-pipes=')]
+if pipes:
+    import msvcrt
+    ask, answer = msvcrt.open_osfhandle(int(pipes[0][0]), os.O_RDONLY), msvcrt.open_osfhandle(int(pipes[0][1]), 0)
+else:
+    ask, answer = 3, 4
+def say(message):
+    os.write(answer, json.dumps(message).encode() + b'\0')
+rest = b''
+while True:
+    more = os.read(ask, 65536)
+    if not more:
+        note('hung up on')
+        break
+    *whole, rest = (rest + more).split(b'\0')
+    for text in whole:
+        asked = json.loads(text)
+        note(asked['method'], asked.get('params'))
+        result = {'Target.getTargets': {'targetInfos': [{'type': 'page', 'targetId': 'T1'}]}, 'Target.attachToTarget': {'sessionId': 'S1'},
+                  'Browser.getWindowForTarget': {'windowId': 3}}.get(asked['method'], {})
+        if asked['method'] == 'Browser.close':
+            sys.exit(0)
+        if asked['method'] == 'Page.navigate':
+            if 'nowhere' in asked['params']['url']:
+                result = {'errorText': 'net::ERR_NAME_NOT_RESOLVED'}
+            say({'method': 'Page.javascriptDialogOpening', 'params': {'type': 'alert'}, 'sessionId': 'S1'})
+        whole_answer = json.dumps({'id': asked['id'], 'result': result}).encode() + b' ' * 300 + b'\0'
+        os.write(answer, whole_answer[:10])  # an answer arriving in two pieces is still one answer
+        os.write(answer, whole_answer[10:])
+        if asked['method'] == 'Page.navigate':
+            say({'method': 'Page.loadEventFired', 'sessionId': 'S1'})
+'''
+
     def stand_in(self):
-        heard, listener = [], socket.socket()
-        listener.bind(('127.0.0.1', 0))
-        listener.listen(1)
-
-        def frame(data, opcode=1, last=True):
-            return bytes([(0x80 if last else 0) | opcode]) + (bytes([len(data)]) if len(data) < 126 else bytes([126]) + struct.pack('>H', len(data))) + data
-
-        def serve():
-            link, _ = listener.accept()
-            with link:
-                head = b''
-                while not head.endswith(b'\r\n\r\n'):
-                    head += link.recv(1)
-                heard.append(('origin sent', b'origin:' in head.lower()))
-                link.sendall(b'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n')
-                buffer = b''
-                while True:
-                    while len(buffer) < 2 or len(buffer) < 6 + (buffer[1] & 0x7f if buffer[1] & 0x7f < 126 else 2 + struct.unpack('>H', buffer[2:4])[0]):
-                        more = link.recv(65536)
-                        if not more:
-                            return
-                        buffer += more
-                    size, start = buffer[1] & 0x7f, 2
-                    if size == 126:
-                        size, start = struct.unpack('>H', buffer[2:4])[0], 4
-                    mask, body = buffer[start:start + 4], buffer[start + 4:start + 4 + size]
-                    buffer = buffer[start + 4 + size:]
-                    text = bytes(byte ^ mask[i % 4] for i, byte in enumerate(body))
-                    try:
-                        asked = json.loads(text)
-                    except ValueError:
-                        heard.append(('pong', text))
-                        continue
-                    heard.append((asked['method'], asked.get('params')))
-                    result = {'Target.getTargets': {'targetInfos': [{'type': 'page', 'targetId': 'T1'}]}, 'Target.attachToTarget': {'sessionId': 'S1'},
-                              'Browser.getWindowForTarget': {'windowId': 3}}.get(asked['method'], {})
-                    if asked['method'] == 'Browser.close':
-                        return
-                    if asked['method'] == 'Page.navigate':
-                        if 'nowhere' in asked['params']['url']:
-                            result = {'errorText': 'net::ERR_NAME_NOT_RESOLVED'}
-                        link.sendall(frame(b'are you there', 9))
-                        link.sendall(frame(json.dumps({'method': 'Page.javascriptDialogOpening', 'params': {'type': 'alert'}, 'sessionId': 'S1'}).encode()))
-                    answer = json.dumps({'id': asked['id'], 'result': result}).encode() + b' ' * 300
-                    link.sendall(frame(answer[:10], 1, last=False) + frame(answer[10:], 0))
-                    if asked['method'] == 'Page.navigate':
-                        link.sendall(frame(json.dumps({'method': 'Page.loadEventFired', 'sessionId': 'S1'}).encode()))
-
-        served = threading.Thread(target=serve, daemon=True)
-        served.start()
-        profile = Path(self.folder.name, 'profile')
-        profile.mkdir()
-        (profile / 'DevToolsActivePort').write_text(str(listener.getsockname()[1]) + '\n/devtools/browser/abc\n', encoding='utf-8')
-        self.addCleanup(listener.close)
-        return heard, profile, served
+        """A program that answers as a browser does, over the pipes it is handed, and writes down what it was told.
+        Returns the command that starts it, a profile folder, and a way to read what it wrote."""
+        script, log, profile = Path(self.folder.name, 'stand_in.py'), Path(self.folder.name, 'heard.txt'), Path(self.folder.name, 'profile')
+        script.write_text(self.STAND_IN, encoding='utf-8')
+        return [sys.executable, '-I', str(script), str(log)], profile, lambda: [tuple(json.loads(line)) for line in log.read_text(encoding='utf-8').splitlines()]
 
     def test_a_visit_opens_the_page_scrolls_and_declines_what_the_page_asks(self):
-        heard, profile, served = self.stand_in()
-        with browser.Browser(profile=profile) as window:
+        command, profile, heard = self.stand_in()
+        with browser.Browser(profile=profile, program=command) as window:
             self.assertTrue(window.visit('https://www.example.com/', 0.2, [0.5]))
             self.assertFalse(window.visit('https://nowhere.example.com/', 0.2, [0.5]))
-        served.join(10)  # the stand-in has heard everything once it has heard the goodbye
-        methods = [what for what, params in heard]
-        self.assertEqual(heard[0], ('origin sent', False))
+            process = window.process
+        self.assertIsNotNone(process.poll(), 'the browser is gone when the visit is over')
+        heard = heard()
+        methods = [what[0] for what in heard[1:]]
         self.assertIn(('Browser.setDownloadBehavior', {'behavior': 'deny'}), heard)
         self.assertIn(('Page.navigate', {'url': 'https://www.example.com/'}), heard)
         self.assertIn(('Page.handleJavaScriptDialog', {'accept': False}), heard)
         self.assertIn(('Browser.setWindowBounds', {'windowId': 3, 'bounds': {'windowState': 'minimized'}}), heard)
-        self.assertIn(('pong', b'are you there'), heard)
         self.assertEqual(methods[-1], 'Browser.close')
-        allowed = {'origin sent', 'pong', 'Browser.setDownloadBehavior', 'Target.getTargets', 'Target.attachToTarget', 'Page.enable', 'Browser.getWindowForTarget', 'Browser.setWindowBounds',
+        allowed = {'Browser.getVersion', 'Browser.setDownloadBehavior', 'Target.getTargets', 'Target.attachToTarget', 'Page.enable', 'Browser.getWindowForTarget', 'Browser.setWindowBounds',
                    'Emulation.setFocusEmulationEnabled', 'Page.navigate', 'Page.handleJavaScriptDialog', 'Runtime.evaluate', 'Browser.close'}
         self.assertEqual(set(methods) - allowed, set(), 'the browser is never told to click, type or submit')
-        scripts = [params['expression'] for what, params in heard if what == 'Runtime.evaluate']
+        scripts = [params['expression'] for what, params in heard[1:] if what == 'Runtime.evaluate']
         self.assertTrue(scripts and all(script.startswith('window.scrollBy(') for script in scripts))
+
+    def test_the_browser_is_driven_over_a_pipe_of_its_own_and_never_over_a_port(self):
+        """A port on this computer answers any program and any account on it: whoever finds it drives the browser,
+        which can open the files of the person running the tool. A pipe is held by the tool and the browser only."""
+        command, profile, heard = self.stand_in()
+        with browser.Browser(profile=profile, program=command) as window:
+            process = window.process
+            window.wire.hang_up()  # as when the tool is cut short: nothing says goodbye
+            self.assertEqual(process.wait(10), 0, 'a browser whose tool is gone leaves by itself')
+        flags = heard()[0][1]
+        self.assertIn('--remote-debugging-pipe', flags)
+        self.assertFalse([flag for flag in flags if 'remote-debugging-port' in flag or 'remote-debugging-address' in flag])
+        self.assertEqual(heard()[-1], ('hung up on',))
+        self.assertFalse((profile / 'DevToolsActivePort').exists())
+
+    def test_a_program_that_never_answers_is_said_in_plain_words(self):
+        script = Path(self.folder.name, 'mute.py')
+        script.write_text('import sys\n', encoding='utf-8')
+        with self.assertRaises(errors.Oops):
+            with browser.Browser(profile=Path(self.folder.name, 'profile'), program=[sys.executable, '-I', str(script)]):
+                pass
 
     def test_no_browser_on_the_computer_is_said_in_plain_words(self):
         with mock.patch.dict(os.environ, {'FDB_BROWSER': str(Path(self.folder.name, 'nothing-here'))}):

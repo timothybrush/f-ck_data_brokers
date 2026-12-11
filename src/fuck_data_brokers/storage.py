@@ -66,8 +66,9 @@ def damaged(file, backup):
 def save(state):
     file = home() / 'state.json'
     temp = file.with_suffix('.tmp')
-    temp.write_text(json.dumps(state, indent=1, ensure_ascii=False), encoding='utf-8')
+    temp.touch(mode=0o600)  # closed before anything is in it, not after
     only_you(temp, 0o600)
+    temp.write_text(json.dumps(state, indent=1, ensure_ascii=False), encoding='utf-8')
     if file.exists():  # the state as it was before this save: the way back if this file is ever damaged
         shutil.copyfile(file, file.with_suffix('.bak'))
         only_you(file.with_suffix('.bak'), 0o600)

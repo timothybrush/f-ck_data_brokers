@@ -209,6 +209,8 @@ def do_send(state, limit=20):
     password = None if os.environ.get('FDB_SMTP_PASS') or not outbound.smtp_host(state['profile']) else prompts.read_prompt('App password for ' + state['profile']['email'] + ' (not saved): ', secret=True)
     done = tracker.send_all(state, limit, password)
     print(('Sent: ' + ', '.join(done) + '\nThe clock is running. They hate that.') if done else 'Nothing is waiting to be sent.')
+    if tracker.held(state):
+        print('\nNot sent: ' + ', '.join(sorted(set(tracker.held(state).values()))) + '. ' + tracker.HELD + '\n  ' + pages.write_send_page(state))
 
 
 def send_menu(state):
@@ -329,7 +331,9 @@ def do_update(state=None):
     asked = urllib.request.Request(PYPI, headers={'User-Agent': 'fuck_data_brokers/' + VERSION + ' (checks for a newer version)', 'Accept': 'application/json'})
     try:
         with urllib.request.urlopen(asked, timeout=15) as answer:  # nosec B310
-            latest = str(json.load(answer)['info']['version'])
+            latest = str(json.loads(answer.read(32 * 1024 * 1024))['info']['version'])
+            if not re.fullmatch(r'[0-9A-Za-z.+!-]{1,60}', latest):
+                raise ValueError('its answer was not a version number')
     except (OSError, ValueError, KeyError, TypeError) as problem:
         raise errors.Oops('Could not ask PyPI for the newest version (' + str(problem) + '). Nothing was changed.')
     if not newer(VERSION, latest):

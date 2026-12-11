@@ -44,7 +44,7 @@ def reader(prefix, source, good, columns, rights_of):
         for row in rows:
             number, name, mail, site, rights = (cell(row, index) for index in at)
             if good(number) and name.split():
-                brokers[prefix + number.lower()] = {'name': ' '.join(name.split())[:200], 'email': addresses.clean_email(mail), 'website': site[:300], 'rights_url': rights_of(rights, site[:300]), 'source': source}
+                brokers[prefix + number.lower()] = {'name': ' '.join(addresses.printable(name).split())[:200], 'email': addresses.clean_email(mail), 'website': site[:300], 'rights_url': rights_of(rights, site[:300]), 'source': source}
         return brokers
     return read
 
@@ -154,7 +154,7 @@ def read_more(problems=None):
     brokers = {}
     for file, group, prefix, source in ((MORE_LIST, 'brokers', 'more-', 'reported, with evidence'), (APPS_LIST, 'platforms', 'app-', 'platform, read on its own pages')):
         for entry in json.loads(file.read_text(encoding='utf-8')).get(group, []) if file.exists() else []:
-            name, email = ' '.join(str(entry.get('name', '')).split()), addresses.clean_email(entry.get('email'))
+            name, email = ' '.join(addresses.printable(entry.get('name', '')).split()), addresses.clean_email(entry.get('email'))
             if name_key(name) and (email or addresses.web_address(entry.get('rights_url')) or addresses.web_address(entry.get('website'))) and addresses.web_address(entry.get('evidence')):
                 brokers[prefix + name_key(name).replace(' ', '-')] = {'name': name[:200], 'email': email, 'website': str(entry.get('website') or '')[:300], 'rights_url': str(entry.get('rights_url') or '')[:300], 'source': source,
                                                                     **{k: addresses.web_address(entry.get(k)) for k in ('delete_url', 'export_url') if addresses.web_address(entry.get(k))}, **({'only': sorted(set(entry['only']) & set(laws.PLACES))} if entry.get('only') else {}), **({'business': True} if entry.get('business') is True else {})}

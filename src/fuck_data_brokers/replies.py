@@ -63,7 +63,7 @@ NOT_YET = r'\b(?:once|when|after|until|as soon as|if)\b[^,.!?;]*'
 # and nor is "if you require further details ... please visit our privacy policy": that offers details and points to a page.
 # "If you have any additional information to add, feel free to reply" invites more; it does not demand it.
 # "If additional information is needed, we will contact you" says it in the passive (issue 97).
-IF_WE_NEED = r'\bif (?:[^,.!?;]{0,60}?\bor )?(?:we|they|our team) (?:need|require)s?\b[^,.!?;]*|\bif (?:any )?(?:additional|more|further|other) (?:information|details|identifiers) (?:is|are) (?:needed|required|necessary)\b[^,.!?;]*|\bif you have (?:any )?(?:additional|more|further|other) (?:information|details|context)\b[^.!?;]*?\b(?:feel free|you (?:may|can)|(?:are|be) welcome)\b[^.!?;]*|\b(?:if you (?:need|require|want)|for) (?:any )?(?:additional|more|further) (?:information|details)\b[^.!?;]*?\b(?:see|visit|refer|consult|click|go to|please (?:review|view|read))\b'
+IF_WE_NEED = r'\bif (?:[^,.!?;]{0,60}?\bor )?(?:we|they|our team) (?:need|require)s?\b[^,.!?;]*|\bif (?:any )?(?:additional|more|further|other) (?:information|details|identifiers) (?:is|are) (?:needed|required|necessary)\b[^,.!?;]*|\bif you have (?:any )?(?:additional|more|further|other) (?:information|details|context)\b[^.!?;]{0,300}?\b(?:feel free|you (?:may|can)|(?:are|be) welcome)\b[^.!?;]*|\b(?:if you (?:need|require|want)|for) (?:any )?(?:additional|more|further) (?:information|details)\b[^.!?;]{0,300}?\b(?:see|visit|refer|consult|click|go to|please (?:review|view|read))\b'
 # ("Please review our policy" points to a page; "please provide your address so we can review your request" does not.)
 # ... and the same pointer the other way round: "please see our privacy policy for more information". Only where it ends
 # the sentence: "please see the attached form for further details and reply with your date of birth" still asks.
@@ -163,6 +163,11 @@ def teach(state, kind, phrase):
 
 def share(state):  # what you taught it, with nothing about you in it; post it as an issue and every copy learns it
     return [kind + ': ' + phrase for kind, phrase in state.get('learned', [])]
+
+
+# What is read of one reply from a mailbox or a paste. A broker's answer is a page or two; a rule that looks ahead through
+# a sentence costs more the longer the reply, so one made very long on purpose could hold a run, and every run behind it.
+READ_LIMIT = 100000
 
 
 def classify(text, learned=()):
@@ -289,6 +294,7 @@ def read_reply(state, ref, text):
     request = state['requests'].get(ref)
     if not request:
         raise errors.Oops('No request with reference ' + ref + '.')
+    text = str(text)[:READ_LIMIT]  # the reference was looked for in all of it; the rules read the first pages
     # Issue 113: a reference given by hand, for a reply that names only another broker's requests, is a mix-up of files
     # that would close the wrong request. One of the same broker's other requests is its own business.
     company = lambda key: (state['brokers'].get(state['requests'][key]['broker']) or {}).get('name', state['requests'][key]['broker'])
@@ -315,7 +321,7 @@ def read_reply(state, ref, text):
     if kind == 'unclear':
         result['meaning'] += ' Then teach me, so I read the next one myself: teach KIND "a few words from it". KIND is one of: ' + ', '.join(k for k in MEANING if k != 'unclear') + '.'
     broker_domain = addresses.email_domain(broker.get('email'))
-    named = [a for a in re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', str(text).lower()) if kind == 'moved' and a != broker.get('email', '').lower() and broker_domain and addresses.plain_domain(a) == broker_domain]
+    named = [a for a in re.findall(r'(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+', str(text).lower()) if kind == 'moved' and a != broker.get('email', '').lower() and broker_domain and addresses.plain_domain(a) == broker_domain]
     # "Contact the right team: sales@..., billing@..., privacy@..." names many; the privacy one is ours, not the first.
     moved = next((a for a in named if re.match(PRIVACY_INBOX, a)), named[0] if named else '')
     # Their newer word makes what waits to go to them out of date (issues 49 and 50): a new excuse gets its own answer, and
