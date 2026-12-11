@@ -80,7 +80,7 @@ class BrokerListTests(FdbCase):
         self.assertIn('I am not asking you to close it', kept[0]['body'])
         self.assertIn('Article 17', kept[0]['body'], 'the law of the place the person lives is still the one quoted')
         self.assertNotIn('closes the account', kept[0]['body'])
-        self.assertNotIn('I am not pointing to one listing', kept[0]['body'])
+        self.assertNotIn('This request covers all records you hold about me, not just a single listing.', kept[0]['body'])
         # Asked for everything, the letter says so in words nobody can misread. An AI cannot ask for that.
         del self.state['requests'][kept[0]['ref']]
         everything = tracker.prepare(self.state, 5, named['name'], everything=True)

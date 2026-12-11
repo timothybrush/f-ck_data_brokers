@@ -5142,6 +5142,13 @@
    "source": "reported, with evidence",
    "website": "https://bigdatacorp.com.br"
   },
+  "more-binary-house-coresignal": {
+   "email": "privacy@coresignal.com",
+   "name": "Binary House LLC (Coresignal)",
+   "rights_url": "https://coresignal.com/privacy-rights/",
+   "source": "reported, with evidence",
+   "website": "https://coresignal.com"
+  },
   "more-blue-volt-marketing-uk-best-offers": {
    "email": "",
    "name": "Blue Volt Marketing Ltd (UK Best Offers)",
@@ -5529,6 +5536,17 @@
    "source": "reported, with evidence",
    "website": "https://www.dnb.com/da-dk/"
   },
+  "more-dun-bradstreet-deutschland": {
+   "business": true,
+   "email": "datenschutz.de@dnb.com",
+   "name": "Dun & Bradstreet Deutschland GmbH",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://www.dnb.com/de-de/warum-dnb/datenschutz/ihre-rechte-als-betroffener/selbstauskunft-widerspruch/werbewiderspruch-fuer-privatpersonen-und-unternehmen.html",
+   "source": "reported, with evidence",
+   "website": "https://www.dnb.com/de-de/"
+  },
   "more-dun-bradstreet-finland-oy": {
    "email": "",
    "name": "Dun & Bradstreet Finland Oy",
@@ -5666,6 +5684,17 @@
    "rights_url": "https://www.findmugshots.com/optout",
    "source": "reported, with evidence",
    "website": "https://www.findmugshots.com"
+  },
+  "more-firmen-radar-ug-haftungsbeschr-nkt": {
+   "business": true,
+   "email": "datenschutz@firmen-radar.de",
+   "name": "Firmen-Radar UG (haftungsbeschränkt)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.firmen-radar.de"
   },
   "more-first-locate-uk-tracegenie": {
    "email": "",
@@ -5858,6 +5887,14 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.kaspr.io"
+  },
+  "more-kompass-international-sasu": {
+   "business": true,
+   "email": "dpo@kompass.com",
+   "name": "Kompass International SASU",
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.kompass.com"
   },
   "more-la-poste": {
    "email": "",

@@ -1841,6 +1841,45 @@
    ],
    "business": true,
    "checked": "2026-12-11"
+  },
+  {
+   "name": "Dun & Bradstreet Deutschland GmbH",
+   "email": "datenschutz.de@dnb.com",
+   "website": "https://www.dnb.com/de-de/",
+   "rights_url": "https://www.dnb.com/de-de/warum-dnb/datenschutz/ihre-rechte-als-betroffener/selbstauskunft-widerspruch/werbewiderspruch-fuer-privatpersonen-und-unternehmen.html",
+   "evidence": "https://www.dnb.com/content/dam/web/int/de/misc/pdfs/DnB-DSGVO-Auskunftsdatenbestand-DE-2024_07_X3.pdf",
+   "only": [
+    "eu"
+   ],
+   "business": true,
+   "checked": "2026-12-11"
+  },
+  {
+   "name": "Binary House LLC (Coresignal)",
+   "email": "privacy@coresignal.com",
+   "website": "https://coresignal.com",
+   "rights_url": "https://coresignal.com/privacy-rights/",
+   "evidence": "https://coresignal.com/privacy-policy/",
+   "checked": "2026-12-11"
+  },
+  {
+   "name": "Firmen-Radar UG (haftungsbeschränkt)",
+   "email": "datenschutz@firmen-radar.de",
+   "website": "https://www.firmen-radar.de",
+   "evidence": "https://www.firmen-radar.de/datenschutz",
+   "only": [
+    "eu"
+   ],
+   "business": true,
+   "checked": "2026-12-11"
+  },
+  {
+   "name": "Kompass International SASU",
+   "email": "dpo@kompass.com",
+   "website": "https://www.kompass.com",
+   "evidence": "https://www.solutions.kompass.com/general-policy-of-personal-data-use/",
+   "business": true,
+   "checked": "2026-12-11"
   }
  ],
  "looked_at": {
@@ -1870,7 +1909,6 @@
   "Aspirantic": "Checked 2026-11-29. The website the directory lists did not load.",
   "B2B Adressenmarketing GmbH": "Checked 2026-11-29. The website the directory lists did not load.",
   "Deutsche Post Adress GmbH & Co. KG": "Read 2026-11-29. Its pages describe updating addresses in a customer's own list against its relocation database; they do not show lists of people being rented or sold.",
-  "Dun & Bradstreet Deutschland GmbH": "Dun & Bradstreet is already on the registry list.",
   "EURO-PRO Ges. für Data Processing mbH": "Read 2026-11-29. A credit agency that traces addresses for creditors; credit reporting is not covered by this tool.",
   "Evocate Inkasso GmbH": "Read 2026-11-29. A debt collection agency; its policy says it does not pass data on for advertising.",
   "Talenthai e.U.": "Read 2026-11-29. Firmenhai sells Austrian company address records; the fields it lists name no people.",
@@ -2570,7 +2608,10 @@
   "optilyz GmbH": "Read 2026-12-11. Direct-mail software that sends a customer's own mailings from the customer's own data.",
   "Visable GmbH": "Read 2026-12-11. A B2B marketplace (wer liefert was) where companies list themselves; its policy describes no sale or sharing of personal data.",
   "emetriq GmbH": "Read 2026-12-11. Builds advertising segments from cookie and device IDs; its own policy says it collects no names, addresses or dates of birth, so no letter naming a person can match what it holds.",
-  "Virtual Minds GmbH (The Adex)": "Read 2026-12-11. Holds cookie and mobile advertising IDs, and IDs made from pseudonymized email addresses that it says it cannot trace back to the address; its request page asks for your browser cookie IDs, so no letter naming a person can match what it holds."
+  "Virtual Minds GmbH (The Adex)": "Read 2026-12-11. Holds cookie and mobile advertising IDs, and IDs made from pseudonymized email addresses that it says it cannot trace back to the address; its request page asks for your browser cookie IDs, so no letter naming a person can match what it holds.",
+  "Ströer SE & Co. KGaA (OS Data Solutions GmbH)": "Read 2026-12-11. Ströer's data marketing unit, OS Data Solutions, sells advertising segments tied to pseudonymous identifiers (browser IDs, mobile advertising IDs, connected-TV IDs); its notice says it cannot link the segment data to a person and that no names, addresses or email addresses are stored in its cookies or passed on, so no letter naming a person can match what it holds.",
+  "useArtemis": "Read 2026-12-11. A sales tool (lead finder, email finder, LinkedIn outreach). Its privacy policy says prospect data is collected through its tools under its clients' instructions, that the client is the controller and useArtemis only the processor, and that it does not sell data; it names no company and gives only hello@useartemis.co.",
+  "Cylex": "Tried 2026-12-11. A business directory; cylex.de and cylex-international.com returned status 403 on the home, privacy and imprint pages, so no removal route could be read."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",
