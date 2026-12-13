@@ -10,11 +10,17 @@ from . import addresses, clock, errors, formcheck, inbound, laws, outbound, pers
 REPLY_RULES = [
     ('bounced', r'\b(?:undeliverable|delivery (?:status notification|has failed|failed|incomplete)|could ?n[o\']t be delivered|undelivered mail returned|failed permanently|host or domain name not found|address (?:not found|couldn\'?t be found)|mailbox (?:unavailable|not found|is full)|user unknown|no such (?:user|recipient|address)|recipient address rejected|mailer-daemon)\b'),
     ('done', r'\b(?:has|have) (?:now |since |already )?been (?:deleted|removed|erased|suppressed|opted out|processed|completed)\b|\b(?:we have|we\'ve) (?:now |since |already )?(?:deleted|removed|erased|suppressed|completed|processed|opted you out)\b|\bwe (?:deleted|removed|erased|suppressed)\b|\b(?:was|were) (?:deleted|removed|erased|suppressed)\b|\bsuccessfully (?:deleted|removed|opted|processed)\b|\brequest (?:is|has been) complete'),
-    ('click_link', r'\b(?:click|follow|open|use) (?:on )?(?:the|this) (?:link|button)\b|\bverification (?:link|code)\b|\b(?:verify|confirm) your e-?mail\b|\b(?:verify|confirm)\b[^.!?]{0,60}\b(?:link|button)\b'),
+    ('click_link', r'\b(?:click|follow|open|use) (?:on )?(?:the|this) (?:following )?(?:link|button)\b|\bverification (?:link|code)\b|\b(?:verify|confirm) your e-?mail\b|\b(?:verify|confirm)\b[^.!?]{0,60}\b(?:link|button)\b'),
     ('wants_id', r'\b(?:government[- ]issued|photo id|driver\'?s licen[cs]e|passport|identity document|proof of identity|copy of (?:your )?id|notari[sz]ed|power of attorney)\b'),
     ('wants_details', r'\b(?:additional|more|further) (?:information|details|identifiers)\b|\b(?:insufficient|not (?:have )?(?:sufficient|enough)|(?:do|does) not have (?:sufficient|enough)) information\b|\bplease (?:provide|reply with|send)\b[^.!?]{0,80}\b(?:date of birth|address|phone|full name)\b'
                       r'|\bwe(?: will|[\'’]ll)? (?:need|require) (?:your|the|you to provide)\b[^.!?]{0,40}?\b(?:date of birth|address|phone|full name)\b'),
-    ('no_record', r'\b(?:found no|did not (?:locate|find)|(?:were|are) unable to (?:locate|find)|could not (?:find|locate)|no records? (?:matching|found|were found|was found))\b[^.!?]{0,120}\b(?:records?|information|data|match)|\b(?:have|has|hold|holds) no (?:personal )?(?:records?|data|information)\b|\b(?:provided|returned|produced) no (?:results|matches)\b|\bnot (?:found|located) (?:in|on|within) our (?:systems?|records|databases?|files|platforms?|(?:web)?sites?|services?)\b|\bnothing (?:matched|was found)\b|\b(?:do|does) not (?:have|hold) (?:any )?(?:of your )?(?:records?|data|(?:personal )?information)\b[^.!?]{0,60}\b(?:about|on|for|matching|associated)\b'
+    # Nothing held is about you, not about your request: "no record of the consumer request you sent", "no information
+    # about your request yet" and "did not identify any records yet" leave the request open.
+    # The search is theirs: "your email did not identify any personal data we could match" is a refusal.
+    ('no_record', r'\b(?:found no|did not (?:locate|find)|(?:were|are) unable to (?:locate|find)|could not (?:find|locate)|no records? (?:matching|found|were found|was found))\b[^.!?]{0,120}\b(?:records?|information|data|match)|\b(?:have|has|hold|holds) no (?:personal )?(?:records?|data|information)\b|\b(?:provided|returned|produced) no (?:results|matches)\b|\bnot (?:found|located) (?:in|on|within) our (?:systems?|records|databases?|files|platforms?|(?:web)?sites?|services?)\b|\bnothing (?:matched|was found)\b|\b(?:(?:do|does) not|don[\'’]?t|doesn[\'’]?t) (?:have|hold) (?:any )?(?:of your )?(?:records?|data|(?:personal )?information)\b[^.!?]{0,60}\b(?:about|on|for|matching|associated)\b(?!\s+(?:your|the|this|that) (?:request|enquiry|inquiry|ticket)\b)(?![^.!?]*\byet\b)'
+                  r'|\b(?:do|does) not (?:have|hold) (?:a|any) record of (?:the |this )?(?:consumer|individual|person|data subject)\b(?![\'’]|\s+requests?\b)'
+                  r'|\b(?:we|i|our [\w-]+) did not identify any (?:personal )?(?:data|information|records?)\b(?!\s+yet\b)'
+                  r'|\b(?:do|does|did) not contain (?:any )?(?:personal )?(?:data|information|records?) (?:attached to|matching|associated with|linked to|connected to)\b'
                   # Only your address, name or data "does not exist": a reference number or a mailbox that does not exist says nothing
                   # about what they hold. "We don't see any account" is left out: a listing needs no account, and "no account, so we
                   # cannot verify you" is a refusal. "If you don't see any records about you" asks you to look; it says nothing is held.
@@ -27,6 +33,18 @@ REPLY_RULES = [
     ('refused', r'\b(?:unable to (?:process|verify|honou?r|complete|fulfil)|cannot (?:process|verify|honou?r|complete|fulfil)|can\'?t (?:process|verify)|(?:is|has been|are) (?:denied|declined|rejected)|we (?:deny|decline)|not (?:subject to|covered by|applicable)|does not apply|exempt|(?:only|solely) (?:to|for) residents|will not be (?:taking action|acting) on)\b|\b(?:have|has) not (?:been )?(?:deleted|removed|erased|processed)\b|\bcannot be (?:deleted|removed|erased|processed|completed|honou?red)\b'),
     ('received', r'\b(?:received|receipt of|acknowledge|thank you for (?:contacting|your)|ticket|case (?:number|id)|(?:will|\'ll) (?:respond|review|process|get back|delete|remove|erase)|will be (?:deleted|removed|erased|suppressed|processed|completed)|(?:aim|try|strive) to (?:respond|reply|get back)|request has been (?:successfully )?(?:submitted|logged|created))\b'
                  r'|\b(?:not (?:been )?(?:completed|processed|finished) yet|(?:stays?|remains?) open|on file|in progress|pending|under review|being (?:processed|reviewed)|will (?:email|contact|notify|update|reach out to) you|will be in touch)\b'),
+    # Checked last, so each reads only a reply nothing above could: a receipt, a demand or a refusal beside it still wins.
+    # Issue 136: a list of the request types they processed that names the deletion. A list naming only "do not sell" is
+    # set aside for "done" (SALE_ONLY), so it does not reach this.
+    ('done', r'\brequest types? (?:that )?(?:we|you) (?:have )?(?:processed|completed|fulfilled)\b[^!?;]{0,200}?\b(?:delete|deletion|erase|erasure)\b'),
+    # Issue 137: "we have not found any records" and "we were not able to locate any information" say nothing is held, as
+    # "we did not find" does; so does "we did not identify any personal data" (issue 138), read here and not as a taught
+    # phrase, which is checked first and would close a reply that refuses or asks for details beside it. What was looked for must follow the verb ("we have not found your request" is about the
+    # letter), and a sentence that says the search goes on ("yet", "so far", "the search continues") closes nothing. The
+    # look ahead stops after 200 characters, so a long reply with no full stops costs no more than it did.
+    ('no_record', r'\b(?:(?:have|has) not (?:found|located|identified|been able to (?:find|locate|identify))|(?:were|was|are|is) not able to (?:find|locate|identify)|(?:did|could) not identify)'
+                  r' (?:any |a |your )?(?:personal |matching )?(?:records?|information|data|details|match(?:es)?|profiles?|listings?|entries)\b'
+                  r'(?![^.!?;]{0,200}\b(?:yet|so far|still|continu\w*|ongoing|further|more time|remain\w*|at this (?:stage|time|point))\b)'),
 ]
 
 MEANING = {
@@ -83,7 +101,17 @@ PROMISED = r'\b(?:processed|completed?)\b(?:(?!delet|remov|eras|suppress)[^!?]){
 # any records, they have been deleted" are set aside to the end of their sentence; "we can confirm it has been deleted" stays.
 NOT_SAID = (r'\b(?:cannot|can ?not|can[\'’]?t|could ?n[o\'’]?t|unable to|not able to)\b (?:confirm|verify|guarantee|say|tell|state|determine)\b[^.!?;]*'
             r'|\b(?:may|might|could|should) (?:already |now )?have been\b[^.!?;]*'
-            r'|\bif (?:any|there (?:is|are|was|were)|you (?:were|are|appear\w*) (?:in|on|listed)|(?:we|they|it|our (?:company|systems?|records|databases?)) (?:holds?|held|have|has|had|maintain\w*|stores?|stored|possess\w*|keeps?|kept|retain\w*|finds?|found|locate[sd]?))\b[^.!?;]*')
+            r'|\bif (?:any|there (?:is|are|was|were)|you (?:were|are|appear\w*) (?:in|on|listed)|(?:we|they|it|our (?:company|systems?|records|databases?)) (?:holds?|held|have|has|had|maintain\w*|stores?|stored|possess\w*|keeps?|kept|retain\w*|finds?|found|locate[sd]?))\b[^.!?;]*'
+            # An auto-responder that "does not constitute confirmation that your request has been processed" says it has
+            # not been (issue 138).
+            r'|\b(?:does|do|did|is|are) not (?:constitute|represent|amount to|serve as|mean|indicate|imply|confirm)\b[^.!?;]*'
+            r'|\b(?:is|are) not (?:a|an|your) (?:confirmation|notice|notification)\b[^.!?;]*')
+# Issue 136: the letter asks for deletion and for an end to the sale of your data. "Your Do Not Sell request has been
+# processed" confirms only the second, so a sentence that names a sale opt-out and no deletion is set aside for "done".
+# A list of processed request types is one sentence: "1." numbers an item and ends nothing.
+SALE_ONLY = r'\b(?:do[- ]not[- ](?:sell|share)|opt(?:ed)?[- ]?out of (?:the )?(?:sale|sharing))\b'
+DELETION_WORDS = r'\b(?:delet|eras|remov)'
+LIST_SENTENCE = r'(?<!\d)[.!?;]'
 # "No data was deleted", "it has not been removed": said anywhere in the reply, the deletion did not happen, whatever else it
 # says was "processed". Checked over the whole reply, unlike what is set aside, which takes words out of one sentence.
 DENIED = (r'\b(?:have|has|had|was|were|is|are) not (?:yet )?(?:been )?(?:deleted|removed|erased|suppressed)\b'
@@ -94,6 +122,8 @@ HEDGED = r'\b(?:cannot|can ?not|can[\'’]?t|could ?n[o\'’]?t|unable to|not ab
 # "We have no record of receiving your request" is about the letter, not the person; "if no records are found, there is
 # nothing to delete" says what would happen. Neither says they hold nothing on you.
 NO_RECORD_OF_US = r'\bno (?:records?|trace) of (?:(?:your|the|a|an|any|this|our) )?(?:receiv|request|e-?mail|letter|message|correspondence|previous|prior|earlier)\w*\b[^.!?;]*|\bif\b[^,.!?;]*'
+# "We did not find your request in our records" is about the letter too (issue 137).
+NO_RECORD_OF_US += r'|\b(?:did|do|have|has|could) not (?:find|found|locate|located) (?:your|the|this|that|our|a|an|any) (?:request|e-?mail|letter|message|correspondence|ticket|submission)\w*\b[^.!?;,]*'
 # "Your data has been deleted. For any future request, please use our online form" says how to ask next time; the
 # deletion is the answer (PR 105).
 NEXT_TIME = r'\b(?:for|in|with) (?:any |all )?(?:future|further|other|new|subsequent|additional) (?:requests?|enquir\w*|inquir\w*|questions?|privacy matters)\b[^.!?;]*'
@@ -128,6 +158,9 @@ def set_aside(kind, flat):
     still-open word is; before that word the pattern always matches where it stands, and after it only a "once ..."
     clause can. A warning about a missing answer (IF_NO_ANSWER) is taken out first; it starts at a fixed phrase and
     stops within its sentence, so it adds no square time."""
+    if kind == 'done':  # a sentence about a sale opt-out alone says nothing was deleted (issue 136)
+        flat = ''.join(piece for piece in re.split('(' + LIST_SENTENCE + ')', flat)
+                       if not (re.search(SALE_ONLY, piece) and not re.search(DELETION_WORDS, piece)))
     if kind != 'refused':
         return re.sub(SET_ASIDE[kind], ' ', flat)
     flat = re.sub(IF_NO_ANSWER, ' ', flat)
@@ -193,7 +226,10 @@ def classify(text, learned=()):
 # DSR-10447", "Your request (12345) has been received", "[#REQ-237981]". Quoting it in a follow-up or a complaint shows the request entered their system. A
 # number has a digit and at least four characters; ours (req-...) and dates are not theirs. Not "confirmation" or
 # "code": those are what a broker sends to verify you, not a number for the request.
-THEIR_LABEL = r'\b(?:ticket|case|request|reference|ref|incident|inquiry|enquiry|submission|dsar|dsr)(?:\s*(?:number|no\.?|num|id))?(?:\s+is)?\s*[:#]?\s*\(?#?\s*([A-Za-z0-9][\w-]{3,40})'
+# Each run of spaces is taken by one \s* only: "\s*[:#]?\s*\(?#?\s*" let three of them share one run, so "ticket"
+# followed by a few thousand spaces took minutes, and a reply made that way held up every run behind it. The text it
+# finds is the same: spaces, then a ":" or "#" with spaces after it, then "(" or "#" with spaces after them.
+THEIR_LABEL = r'\b(?:ticket|case|request|reference|ref|incident|inquiry|enquiry|submission|dsar|dsr)(?:\s*(?:number|no\.?|num|id))?(?:\s+is)?\s*(?:[:#]\s*)?(?:\(#?\s*|#\s*)?([A-Za-z0-9][\w-]{3,40})'
 THEIR_STAMP = r'#([A-Za-z]{2,8}-\d{3,})\b|\b((?:DSAR|DSR|REQ|CASE|TKT|INC)-\d{4,})\b'
 
 
@@ -279,6 +315,9 @@ def without_our_words(text, letters):
     return reply
 
 
+SETTLED = {'done': 'it is deleted', 'no_record': 'they hold nothing on you'}  # what closes a request for good
+
+
 def read_reply(state, ref, text):
     """Record a broker's reply and say what to do. Returns the answer to send, if there is one."""
     profile = person.need_profile(state)
@@ -339,6 +378,13 @@ def read_reply(state, ref, text):
             request.update(subject=subject, body=body)
         request.update(state='draft', draft=outbound.write_draft(mine, moved, request['subject'], request['body'], ref, 'request'))
         result['meaning'] += ' The letter now goes to ' + moved + '. It is on your send page.'
+    elif kind in templates.ANSWERS and request['state'] in SETTLED:
+        # They already said it is deleted, or that they hold nothing. A demand or "use our form" after that is most often
+        # their autoreply again; reopening would answer it, then send the final notice and list them for a complaint
+        # about a request they closed. It is logged and changes nothing.
+        result['meaning'] = ('They already said ' + SETTLED[request['state']] + ', so this changes nothing and nothing is sent. '
+                             'It is most likely their automatic reply again. If they really want more from you, answer them yourself.')
+        records.log(request, 'Kept as ' + request['state'] + ': a later reply read as ' + kind + ' changes nothing.')
     elif kind == 'use_form' and request['state'] != 'form' and any(re.search(r'\bform submitted\b', line, re.I) for line in request['log']):
         # Their form already went in, so a second "use our form" reply changes nothing. Such a reply is often a new copy
         # of their autoreply, and a move back to the forms page asks for the form twice and restarts the clock.
