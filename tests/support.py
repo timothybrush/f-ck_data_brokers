@@ -29,7 +29,7 @@ class FdbCase(unittest.TestCase):
         env = mock.patch.dict(os.environ, {'FDB_HOME': self.folder.name})
         env.start()
         self.addCleanup(env.stop)
-        for key in ('FDB_SMTP_HOST', 'FDB_SMTP_PORT', 'FDB_SMTP_SSL', 'FDB_SMTP_PASS', 'FDB_SMTP_USER', 'FDB_IMAP_HOST'):
+        for key in ('FDB_SMTP_HOST', 'FDB_SMTP_PORT', 'FDB_SMTP_SSL', 'FDB_SMTP_PASS', 'FDB_SMTP_USER', 'FDB_IMAP_HOST', 'FDB_IMAP_FOLDERS'):
             os.environ.pop(key, None)
         self.state = storage.load()
         # The tests build their own lists; the platform file shipped with the tool is used only by the tests that say so.
