@@ -69,7 +69,7 @@ python fuck_data_brokers.py
 
 You get a menu. Go down the list:
 
-1. **Set up or edit your details.** Enter your name and email and choose the jurisdiction for your request. You can also provide a second email, a city, town or village, a county or other region, and a country or territory.
+1. **Set up or edit your details.** Enter your name and email and choose the jurisdiction for your request. You can also provide [other emails brokers may know](#can-i-use-hide-my-email-for-broker-replies), a city, town or village, a county or other region, and a country or territory.
 2. **Get the list of data brokers.**
 3. **Write the deletion letters.** It writes 20 at a time.
 4. **Send them.** See below.
@@ -98,7 +98,7 @@ You do not need to pay for an email service. Pick whichever is easier.
 
 **Let the tool send them.** Run `python fuck_data_brokers.py send`. It sends through your own mailbox and knows the settings for Gmail, Outlook, Yahoo and iCloud. It asks for an *app password*, which you create in your email account's security settings after turning on two-step sign-in. The password is used once and never saved.
 
-A separate free address just for this is a good idea. Their replies stay out of your real inbox.
+A separate mailbox can keep replies out of your main inbox. [Using Hide My Email or another alias?](#can-i-use-hide-my-email-for-broker-replies)
 
 ## Put it on a schedule
 
@@ -217,13 +217,25 @@ The letter quotes the law of the place you live. You pick it once, in setup.
 
 ## Questions people ask
 
+### Can I use Hide My Email for broker replies?
+
+Yes, if you can send from that address and receive replies there. A new alias can keep replies separate, but a broker searching for it may miss a record filed under an older address. If the broker already knows an alias, you can give that alias without adding your main inbox.
+
+1. In setup, enter the address you will send from and check for replies.
+2. Under **Other emails brokers may have**, enter only the addresses you want the broker to look up. You can separate them with commas.
+3. If the first address is new and only for these requests, answer **yes** when asked. This option appears after you enter another address.
+
+**The broker can see both the sender and the addresses in the letter.** With only one address, the tool uses it for matching too. Review a draft before you send it.
+
+[Apple’s Hide My Email](https://support.apple.com/en-ca/guide/iphone/iphf277f837e/ios) can forward replies. Check the **From** field when sending manually. For automatic sending, use a mailbox that lets the tool send from the address you chose over SMTP. Forwarding alone is not enough.
+
 ### Am I handing my details to brokers who never heard of me?
 
 Sometimes, yes. That is the honest trade-off, and you should make it with your eyes open.
 
 A deletion request has to say who you are, or the broker cannot find you. Some of the companies on the list will hold nothing on you until your letter arrives. Here is what the tool does about it:
 
-- **What a letter includes:** your name and email address, plus any second email and location details you supplied. You can leave the locality, region and country or territory blank. No street address, no birthday, no phone number, no ID.
+- **What a letter includes:** your name and email address, plus any other emails and location details you supplied. You can leave the locality, region and country or territory blank. No street address, no birthday, no phone number, no ID.
 - **Every letter tells the broker** not to use those details for anything except the request.
 - **You choose who gets a letter.** Look before you write, write to some, leave others out:
 
