@@ -7,7 +7,10 @@ from . import clock, errors, laws, outbound, person
 
 def unsent(state):
     """Every email waiting to go (first letters, then follow-ups), each to the address the broker list has now: a dead one is never used again."""
-    items = [{'ref': r['ref'], 'label': 'request', 'subject': r['subject'], 'body': r['body']} for r in state['requests'].values() if r['state'] == 'draft' and r.get('via') != 'form']
+    avoid = bool(state.get('avoid_apps'))
+    items = [{'ref': r['ref'], 'label': 'request', 'subject': r['subject'], 'body': r['body']}
+             for r in state['requests'].values()
+             if r['state'] == 'draft' and r.get('via') != 'form' and not (avoid and not r.get('sent_at') and r['broker'].startswith('app-'))]
     broker = lambda item: state['brokers'][state['requests'][item['ref']]['broker']]
     return [dict(item, to=broker(item)['email'], broker=broker(item)['name']) for item in items + [m for m in state.get('mail', []) if m['ref'] in state['requests']] if broker(item).get('email')]
 

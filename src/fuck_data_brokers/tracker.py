@@ -17,7 +17,7 @@ def prepare(state, limit=20, match='', forms=False, everything=False):
     for key, broker in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()):
         if len(made) >= limit:
             break
-        if key in asked or key in skipped or broker.get('same_as') or want not in broker['name'].lower() or key.startswith('app-') and not want or profile['place'] not in broker.get('only', laws.PLACES) or not business_ok(state, broker, want) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
+        if key in asked or key in skipped or broker.get('same_as') or want not in broker['name'].lower() or not app_ok(state, key, want) or profile['place'] not in broker.get('only', laws.PLACES) or not business_ok(state, broker, want) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
             continue
         ref = records.new_ref()
         mine = person.for_broker(profile, broker)
@@ -28,6 +28,13 @@ def prepare(state, limit=20, match='', forms=False, everything=False):
         state['requests'][ref] = request
         made.append(request)
     return made
+
+
+def app_ok(state, key, want):
+    """A platform (app-*) is never written to unless named with --match, and never at all when app emails are off."""
+    if not roster.is_app(key):
+        return True
+    return not roster.apps_avoided(state) and bool(want)
 
 
 def business_ok(state, broker, want):
@@ -59,6 +66,9 @@ def redraft(state):
         broker, forms = state.get('brokers', {}).get(request['broker']), records.form_waiting(request)
         if not broker or not not_gone_out(request):
             continue
+        if roster.apps_avoided(state) and roster.is_app(request['broker']):
+            del state['requests'][ref]
+            continue
         if profile['place'] not in broker.get('only', laws.PLACES):
             if not request['sent_at']:  # never reached them: thrown away, as forget() does. One that went out keeps its record.
                 del state['requests'][ref]
@@ -81,6 +91,19 @@ def prepare_forms(state, limit=10, match=''):
     return prepare(state, limit, match, forms=True)
 
 
+def first_wait(law, sent):
+    """A reminder interval, not an exact legal deadline. Pause over the New Zealand summer break."""
+    days = laws.DEADLINE_DAYS[law]
+    if law == 'nz_privacy':
+        elapsed = 0
+        while days:
+            elapsed += 1
+            if '01-15' < clock.day(sent + elapsed * clock.DAY)[5:] < '12-25':
+                days -= 1
+        return elapsed
+    return days
+
+
 def mark_sent(state, refs):
     """Record what the person sent themselves. A reference stands for what waits to go for that request: its first
     letter or form, or its follow-up; REF:LABEL names one of several follow-ups waiting under it."""
@@ -94,7 +117,7 @@ def mark_sent(state, refs):
         if not pick and request and request['state'] in ('draft', 'form'):
             reminder = bool(request.get('reminded'))
             words = ('Reminder form' if reminder else 'Form') + ' submitted' if records.form_waiting(request) else 'Sent'
-            days = SILENCE_DAYS if reminder else laws.DEADLINE_DAYS[request['law']]
+            days = SILENCE_DAYS if reminder else first_wait(request['law'], clock.now())
             request.update(state='sent', sent_at=request['sent_at'] or clock.now(), due_at=clock.now() + days * clock.DAY, **({'reminded': clock.now()} if reminder else {}))
             records.log(request, words + '. They have until ' + clock.day(request['due_at']) + '.')
             done.append(ref)
@@ -161,6 +184,8 @@ def form_demands_id(state, ref):
         raise errors.Oops('No request with reference ' + str(ref) + '.')
     if not (records.form_waiting(request) or request.get('via') == 'form'):
         raise errors.Oops('That request is not waiting on a form.')
+    if roster.apps_avoided(state) and roster.is_app(request['broker']) and not request['sent_at']:
+        raise errors.Oops('App platforms (app-*) are currently excluded. Run "apps on" first if you want to email this platform.')
     broker = state['brokers'][request['broker']]
     profile = person.for_broker(profile, broker)
     records.log(request, 'Their form demands an identity document.')
@@ -263,6 +288,7 @@ def status(state):
             'requests': len(state['requests']), 'by_state': {STATE_WORDS[k]: v for k, v in sorted(counts.items())},
             'overdue': sum(1 for r in state['requests'].values() if r['state'] in ('sent', 'acknowledged', 'answered') and r['due_at'] and r['due_at'] < clock.now()),
             'work_contact_sellers': 'written to' if state.get('business') else 'not written to (run "business on" to change it)',
+            'app_platforms': 'excluded; no app-* emails or forms (run "apps on" to change it)' if roster.apps_avoided(state) else 'only when named with --match (run "apps off" to exclude all app-*)',
             'note':'A sent letter is not a deletion. "Done" means the broker said so.'}
 
 
@@ -298,6 +324,7 @@ def set_their_ref(state, ref, number):
 
 def record_sent(state, refs):
     if refs == ['all']:
-        drafts = [r['ref'] for r in state['requests'].values() if r['state'] == 'draft' and r.get('via') != 'form' and state['brokers'][r['broker']].get('email')]
+        avoid = roster.apps_avoided(state)
+        drafts = [r['ref'] for r in state['requests'].values() if r['state'] == 'draft' and r.get('via') != 'form' and state['brokers'][r['broker']].get('email') and not (avoid and not r.get('sent_at') and roster.is_app(r['broker']))]
         return mark_sent(state, drafts) + records.clear_mail(state, lambda item: True)
     return mark_sent(state, refs)

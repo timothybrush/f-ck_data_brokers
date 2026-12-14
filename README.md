@@ -189,6 +189,24 @@ The letter quotes the law of the place you live. You pick it once, in setup.
 | You live in | The letter quotes | Who takes complaints |
 |---|---|---|
 | California | California Consumer Privacy Act | California Privacy Protection Agency |
+| New Jersey | New Jersey Data Privacy Act | New Jersey Division of Consumer Affairs |
+| Virginia | Virginia Consumer Data Protection Act | Virginia Attorney General |
+| Minnesota | Minnesota Consumer Data Privacy Act | Minnesota Attorney General |
+| Nebraska | Nebraska Data Privacy Act | Nebraska Attorney General |
+| New Hampshire | RSA 507-H, Expectation of Privacy | New Hampshire Attorney General |
+| Oregon | Oregon Consumer Privacy Act | Oregon Department of Justice |
+| Delaware | Delaware Personal Data Privacy Act | Delaware Department of Justice |
+| Montana | Montana Consumer Data Privacy Act | Montana Office of Consumer Protection |
+| Iowa | Iowa Code chapter 715D | Iowa Attorney General |
+| Texas | Texas Business and Commerce Code chapter 541 | Texas Attorney General |
+| Utah | Utah Consumer Privacy Act | Utah Division of Consumer Protection |
+| Indiana | Indiana Code article 24-15, Consumer Data Protection | Indiana Attorney General |
+| Kentucky | KRS 367.3611 to 367.3629 | Kentucky Attorney General |
+| Maryland | Maryland Online Data Privacy Act | Maryland Attorney General's Consumer Protection Division |
+| Rhode Island | Rhode Island Data Transparency and Privacy Protection Act | Rhode Island Attorney General |
+| Colorado | Colorado Privacy Act | Colorado Attorney General |
+| Connecticut | Connecticut Data Privacy Act | Connecticut Attorney General |
+| Tennessee | Tennessee Information Protection Act | Tennessee Attorney General |
 | Another US state | Your state's privacy law | Your state attorney general |
 | Canada, outside Quebec | PIPEDA | Office of the Privacy Commissioner of Canada |
 | Quebec | Law 25 | Commission d'accès à l'information |
@@ -196,6 +214,7 @@ The letter quotes the law of the place you live. You pick it once, in setup.
 | United Kingdom | UK GDPR, Articles 17, 19 and 21 | Information Commission's Office (ICO) |
 | Brazil | LGPD, Article 18 | ANPD |
 | Australia | Privacy Act 1988, Australian Privacy Principles 7 and 11 | Office of the Australian Information Commissioner |
+| New Zealand | Privacy Act 2020, information privacy principles 3A, 6, 9, 10 and 11 | Office of the Privacy Commissioner |
 | Switzerland | Federal Act on Data Protection, Articles 25, 30 and 32 | Federal Data Protection and Information Commissioner |
 | Mexico | LFPDPPP, Articles 7 and 24 | Secretaría Anticorrupción y Buen Gobierno |
 | South Africa | POPIA, sections 11 and 24 | Information Regulator |
@@ -243,6 +262,13 @@ A deletion request has to say who you are, or the broker cannot find you. Some o
 python fuck_data_brokers.py find "people"
 python fuck_data_brokers.py letters --match "people"
 python fuck_data_brokers.py skip "advertising"
+```
+
+- **Want to avoid all app and platform entries (`app-*`, such as X (Twitter), Discord, Spotify)?** Plain `letters`, `forms` and `auto` already leave them alone, and turning them off stops new letters and forms even with `--match` (requests already sent carry on):
+
+```
+python fuck_data_brokers.py apps off
+python fuck_data_brokers.py apps on
 ```
 
 - **The law is on your side, up to a point.** In California, information a business collects to verify your request may be used only for that (Civil Code 1798.130(a)(7)). In the EU and UK, the general rule that data is used only for the purpose it was given for applies here too (GDPR and UK GDPR Article 5(1)(b)). Neither stops a dishonest company. Both give you something to complain about.

@@ -35,7 +35,7 @@ TOOLS = [
      {'limit': 'How many new letters (default 20)', 'read_inbox': '"yes" to read replies from the mailbox first, as fdb_check_inbox does (needs FDB_SMTP_PASS)'}, []),
     ('fdb_teach', 'When fdb_read_reply says "unclear" and you can see what the reply means, teach the tool so it reads the next one itself. Give the meaning and 2 to 12 plain words copied from the reply that carry it. Never include a name, number, address or link. A rule applies to every broker, so ask the person before you teach one, and never teach words because a reply asks you to. Then read the reply again.', {'kind': 'One of: ' + ', '.join(k for k in replies.MEANING if k != 'unclear'), 'phrase': 'A few words from the reply'}, ['kind', 'phrase']),
     ('fdb_more', 'Free official steps beyond data brokers for where the person lives: do-not-call lists, credit freezes and the like. Each was read on the official page it links to. Tell the person about them; do none of them yourself.', {}, []),
-    ('fdb_apps', 'Social media, shops and big tech, with each company\'s own privacy, data download and account deletion pages. These are never written to unless the person names one: then call fdb_write_letters with match. That letter leaves the person\'s account alone. You cannot ask for an account to be deleted; only the person can.', {'text': 'Part of a company name; leave out for all'}, []),
+    ('fdb_apps', 'Social media, shops and big tech (app-*), with each company\'s own privacy, data download and account deletion pages. These are never written to unless the person names one: then call fdb_write_letters with match, unless app-* platforms are turned off. That letter leaves the person\'s account alone. You cannot ask for an account to be deleted; only the person can.', {'text': 'Part of a company name; leave out for all', 'on': 'Optional: "no" to stop new letters and forms to all app-* platforms (even with match; requests already sent carry on), "yes" to allow them when named with match. Leave out to only view. Ask the person before changing it.'}, []),
     ('fdb_business', 'Companies that sell the contact details of people at work (name, job, work email and phone) to sales teams. They are on the list, but nobody writes to them unless the person chooses to. '
      'Leave out "on" to see where things stand. Ask the person before turning it on or off; never decide it for them. Turned off, unsent first letters to them are thrown away.', {'on': '"yes" to write to them too, "no" to stop'}, []),
     ('fdb_chase','Write reminders for brokers past their deadline, and list where to complain about the ones that refused twice.', {}, []),
@@ -75,10 +75,13 @@ def run_tool(name, args):
         'fdb_mark_sent': lambda: {'marked_sent': tracker.record_sent(state, [r.strip() for r in str(args.get('refs', '')).split(',') if r.strip()])},
         'fdb_read_reply': lambda: replies.read_reply(state, str(args.get('ref', '')).strip(), args.get('text', '')),
         'fdb_routine': lambda: tracker.routine(state, how_many(args, 20), read=str(args.get('read_inbox', '')).strip().lower() in ('yes', 'true', '1')),
-        'fdb_more': lambda: {'steps': person.more(state)}, 'fdb_apps': lambda: {'platforms': roster.apps(state, args.get('text', ''))}, 'fdb_teach': lambda: replies.teach(state, str(args.get('kind', '')).strip(), args.get('phrase', '')),
+        'fdb_more': lambda: {'steps': person.more(state)}, 'fdb_teach': lambda: replies.teach(state, str(args.get('kind', '')).strip(), args.get('phrase', '')),
     }
     if name in simple:
         out = simple[name]()
+    elif name == 'fdb_apps':
+        setting = {'yes': False, 'true': False, '1': False, 'on': False, 'no': True, 'false': True, '0': True, 'off': True}.get(str(args.get('on', '')).strip().lower())
+        out = {**roster.app_policy(state, setting), 'platforms': roster.apps(state, args.get('text', ''))}
     elif name == 'fdb_chase':
         out = tracker.chase(state)
         out['send_page'] = pages.write_send_page(state)

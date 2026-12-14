@@ -380,6 +380,7 @@ class BrokerListTests(FdbCase):
         letter = tracker.prepare(self.state, 1)[0]
         storage.save(self.state)
         self.assertEqual(records.unsent(self.state)[0]['to'], 'gone@one.example.com')
+        self.assertIn('To: gone@one.example.com', Path(letter['draft']).read_text(encoding='utf-8'))
         registry.MORE_LIST.write_text(json.dumps({'dead': {'gone@one.example.com': 'no mail records'}}), encoding='utf-8')  # the update
         later = lambda: ({'brokers': json.loads(json.dumps(two)), 'sources': {}}, [])
         with mock.patch.object(registry, 'gather', side_effect=lambda *a, **k: later()) as gather, contextlib.redirect_stdout(io.StringIO()):
@@ -387,6 +388,7 @@ class BrokerListTests(FdbCase):
             self.assertEqual(cli.main(['status']), 0)
         self.assertEqual(gather.call_count, 1, 'once after the update, not on every run')
         self.assertEqual([(i['ref'], i['to']) for i in records.unsent(storage.load())], [(letter['ref'], 'privacy@one.example.com')])
+        self.assertIn('To: privacy@one.example.com', Path(letter['draft']).read_text(encoding='utf-8'), 'the saved draft must match the send queue')
         registry.MORE_LIST.write_text(json.dumps({'dead': {'gone@one.example.com': 'no mail records'}, 'same': {}}), encoding='utf-8')  # another update
         with mock.patch.object(registry, 'gather', side_effect=lambda *a, **k: later()) as gather:
             mcp_server.call_tool('fdb_status', {})
@@ -497,6 +499,23 @@ class BrokerListTests(FdbCase):
                 self.assertTrue(fix.get('email') or addresses.web_address(fix.get('rights_url')), key + ' gives an address or a page')
             for key, fix in shipped.get('same', {}).items():
                 self.assertIn(fix['as'], bundled, key)
+
+    def test_current_privacy_instructions_can_replace_a_registry_contact(self):
+        brokers = {
+            'ca-1': {'name': 'Email Broker LLC', 'email': 'employee@example.com', 'rights_url': 'https://example.com'},
+            'ca-2': {'name': 'Form Broker LLC', 'email': 'old@example.org', 'rights_url': 'https://example.org'},
+        }
+        fixes = {'found': {
+            'ca-1': {'email': 'privacy@example.com', 'preferred': True, 'why': 'current privacy page'},
+            'ca-2': {'rights_url': 'https://example.org/delete', 'preferred': True, 'why': 'current deletion form'},
+        }}
+        file = Path(self.folder.name, 'preferred.json')
+        file.write_text(json.dumps(fixes), encoding='utf-8')
+        with mock.patch.object(registry, 'MORE_LIST', file):
+            ready = registry.usable(brokers)
+        self.assertEqual(ready['ca-1']['email'], 'privacy@example.com')
+        self.assertEqual(ready['ca-2']['email'], '')
+        self.assertEqual(ready['ca-2']['rights_url'], 'https://example.org/delete')
 
     def test_a_registry_that_is_down_or_nearly_empty_keeps_the_brokers_it_had(self):
         good, _ = self.gathered({'ca': REGISTRY, 'or': OREGON, 'tx': TEXAS})

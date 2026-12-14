@@ -124,8 +124,8 @@ BROKER_REGIONS = {
     'Africa': {'south_africa'},
     'Asia': {'india', 'israel', 'japan', 'turkey'},  # Türkiye with Israel under Western Asia, as the UN M49 regions place them
     'Europe': {'eu', 'uk', 'switzerland'},
-    'North America': {'california', 'new_jersey', 'us_other', 'quebec', 'canada_other', 'mexico'},
-    'Oceania': {'australia'},
+    'North America': {*laws.US_PLACES, 'quebec', 'canada_other', 'mexico'},
+    'Oceania': {'australia', 'new_zealand'},
     'South America': {'argentina', 'brazil', 'chile', 'colombia', 'ecuador', 'peru', 'uruguay'},
 }
 
@@ -175,6 +175,13 @@ def do_letters(state, limit=20, match=None, everything=False):
         print('\nYou asked for everything. A platform that gets one of these letters is asked to close your account and delete all of it. Download your data first: run "apps".')
     if not made:
         print('\nNo new letters to write. Everyone ' + ('matching "' + match + '" ' if match else '') + 'has been asked, publishes no email address (see "forms", or "apps" for a platform), or you have no brokers yet (run "brokers").')
+        want = str(match or '').strip().lower()
+        if want and roster.apps_avoided(state):
+            skipped_apps = [b['name'] for k, b in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower())
+                            if roster.is_app(k) and not b.get('same_as') and b.get('email') and want in b['name'].lower()]
+            if skipped_apps:
+                print('Skipped app-* platform' + 's' * (len(skipped_apps) != 1) + ' (app-* platforms are turned off; run "apps on" to allow named ones): '
+                      + ', '.join(skipped_apps[:5]) + (' ... and ' + str(len(skipped_apps) - 5) + ' more' if len(skipped_apps) > 5 else '') + '.')
         return
     print('\nEach letter includes your name and email address, plus any second email, locality, region and country or territory you supplied.')
     print('\nWrote ' + str(len(made)) + ' letters. Drafts are in ' + str(storage.home() / 'outbox') + '\n')
@@ -195,6 +202,13 @@ def do_forms(state, limit=10, match=''):
     waiting = [r for r in state['requests'].values() if records.form_waiting(r)]
     if not waiting:
         print('\nNo form-only brokers' + (' matching "' + match + '"' if match else '') + ' waiting. Either you did them all, or run "brokers" first.')
+        want = str(match or '').strip().lower()
+        if want and roster.apps_avoided(state):
+            skipped_apps = [b['name'] for k, b in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower())
+                            if roster.is_app(k) and not b.get('same_as') and not b.get('email') and addresses.form_url(b) and want in b['name'].lower()]
+            if skipped_apps:
+                print('Skipped app-* platform' + 's' * (len(skipped_apps) != 1) + ' (app-* platforms are turned off; run "apps on" to allow named ones): '
+                      + ', '.join(skipped_apps[:5]) + (' ... and ' + str(len(skipped_apps) - 5) + ' more' if len(skipped_apps) > 5 else '') + '.')
         return
     print('\n' + str(len(waiting)) + ' brokers insist on their own form. Of course they do.')
     print('Open this page. It has each form and your details ready to paste:\n  ' + pages.write_forms_page(state))
@@ -456,6 +470,50 @@ def do_business(state, switch=None):
     done = roster.business(state, {'on': True, 'off': False}.get(switch))
     print(str(done['companies']) + ' companies on your list sell work contacts. They are ' + ('written to: the next "letters" or "auto" includes them.' if done['written_to'] else 'not written to.')
           + ('' if switch else ' Run "business on" or "business off" to change it.'))
+
+
+def do_apps(state, text='', off=False, on=False):
+    """View social media, shops and big tech (app-*) pages, or turn avoiding all app-* emails and forms on or off."""
+    if off and on:
+        raise errors.Oops('Choose either --off or --on, not both.')
+    raw = str(text or '').strip()
+    if (off or on) and raw:
+        raise errors.Oops('Use "apps --off" or "apps --on" by itself to change the setting, or "apps TEXT" to search platforms.')
+    if not off and not on and raw.lower() in ('off', 'on'):
+        off, on, raw = raw.lower() == 'off', raw.lower() == 'on', ''
+    if off or on:
+        done = roster.app_policy(state, True if off else False)
+        if done['avoid_apps']:
+            counts = (' (' + str(done['platforms']) + ' platforms, ' + str(done['with_email']) + ' with email)' if done['platforms'] else '')
+            print('\nApp platforms (app-*): OFF — avoiding all app-* entries' + counts + '.')
+            print('No new letters or forms will be written to any app-* platform, even with --match. Requests already sent carry on.')
+            if done['removed_drafts']:
+                print('Removed ' + str(done['removed_drafts']) + ' unsent app-* draft' + 's' * (done['removed_drafts'] != 1) + '.')
+            print('Run "apps on" (or "apps --on") to allow named app-* platforms again.')
+        else:
+            print('\nApp platforms (app-*): ON only when named with --match.')
+            print('Plain "letters", "forms" and "auto" still skip them. Run "apps off" (or "apps --off") to avoid all app-* platforms completely.')
+        return
+    if roster.apps_avoided(state):
+        print('\nApp platforms (app-*): OFF — avoiding new app-* letters and forms. Run "apps on" to allow named ones.')
+    else:
+        print('\nApp platforms (app-*): ON only when named with --match. Run "apps off" to avoid all app-* entries.')
+    prompts.show(roster.apps(state, raw))
+
+
+def apps_menu(state):
+    """Show the platforms' own pages first, then offer the switch below them."""
+    prompts.show(roster.apps(state))
+    now = roster.app_policy(state)
+    counts = (' (' + str(now['platforms']) + ' platforms, ' + str(now['with_email']) + ' with email)' if now['platforms'] else '')
+    print('\n' + now['what'])
+    if now['avoid_apps']:
+        print('\nRight now: avoiding all app-* platforms' + counts + ' (no new app-* letters or forms; requests already sent carry on).')
+    else:
+        print('\nRight now: app-* platforms' + counts + ' are written to only when named with --match.')
+    choice = {'y': 'on', 'n': 'off'}.get(prompts.ask('Allow writing to app-* platforms when named with --match? (y/n, Enter to leave it as it is)').strip().lower()[:1], '')
+    if choice:
+        do_apps(state, off=choice == 'off', on=choice == 'on')
 
 
 def do_noid(state, ref):

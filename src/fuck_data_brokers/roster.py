@@ -3,7 +3,7 @@
 import json
 import secrets
 
-from . import addresses, clock, errors, laws, person, records, registry, templates
+from . import addresses, clock, errors, laws, outbound, person, records, registry, templates
 
 
 def import_registry(state, text=None):
@@ -18,6 +18,7 @@ def import_registry(state, text=None):
 
 def take(state, found):
     added = sum(1 for key in found if key not in state['brokers'])
+    old_addresses = {key: broker.get('email') for key, broker in state['brokers'].items()}
     for key, broker in found.items():
         state['brokers'][key] = {**state['brokers'].get(key, {}), **broker}
         if not broker.get('email'):
@@ -31,6 +32,9 @@ def take(state, found):
             request.pop('draft', None)
             request.update(via='form', subject=laws.LAW_NAME[request['law']] + ' [' + request['ref'] + ']', body=templates.form_text(person.need_profile(state), request['law'], request['ref']))
             records.log(request, 'The list now gives only their form: written as a form sheet.')
+        elif broker and broker['email'] and request['state'] == 'draft' and request.get('via') != 'form' and old_addresses.get(request['broker']) != broker['email']:
+            profile = person.for_broker(person.need_profile(state), broker)
+            request['draft'] = outbound.write_draft(profile, broker['email'], request['subject'], request['body'], request['ref'], 'request')
     return {'in_registry': len(found), 'new': added, 'with_email': sum(1 for b in found.values() if b['email'])}
 
 
@@ -49,6 +53,7 @@ def load_brokers(state):
     gone.update({key: '' for key in registry.corrections().get('left_out', {}) if key not in gone})
     dropped = forget(state, gone)
     unwanted_business(state)  # a company the list now marks as a seller of work contacts: its unsent first letter goes, unless turned on
+    unwanted_apps(state)  # when avoiding all app-* platforms, any unsent draft or form for one is discarded on refresh
     return {**taken, 'dropped': dropped, 'from': where}
 
 
@@ -111,12 +116,62 @@ def add_broker(state, name, email, website='', by_assistant=False):
     return key
 
 
+APP_PLATFORMS = ('Social media, shops and big tech (entries starting "app-", such as X (Twitter), Discord and Spotify) '
+                 'are platforms where you may hold an account, not data brokers. Normally they are written to only when you name '
+                 'one with --match. Turn app emails off to stop new letters and forms to every app-* entry (even with --match) and '
+                 'discard unsent app-* drafts; requests already sent carry on. Their privacy, data download and account deletion links '
+                 'stay available under "apps".')
+
+
+def is_app(key):
+    return str(key or '').startswith('app-')
+
+
+def apps_avoided(state):
+    return bool(state.get('avoid_apps'))
+
+
+def unwanted_apps(state):
+    """When app-* platforms are avoided, discard only unsent first-letter drafts and form sheets for them.
+    Requests that already went out (and any queued answers or reminders for them) carry on."""
+    if not apps_avoided(state):
+        return 0
+    gone = [ref for ref, r in state.get('requests', {}).items()
+            if is_app(r.get('broker')) and not r.get('sent_at') and r.get('state') in ('draft', 'form')]
+    for ref in gone:
+        del state['requests'][ref]
+    return len(gone)
+
+
+def app_policy(state, avoid=None):
+    """Say whether app-* platforms are avoided, or turn avoiding all app-* emails and forms on or off."""
+    if avoid is not None:
+        state['avoid_apps'] = bool(avoid)
+    removed = unwanted_apps(state) if avoid is True else 0
+    brokers = state.get('brokers') or {}
+    platforms = sum(1 for k, b in brokers.items() if is_app(k) and not b.get('same_as'))
+    with_email = sum(1 for k, b in brokers.items() if is_app(k) and not b.get('same_as') and b.get('email'))
+    return {
+        'avoid_apps': apps_avoided(state),
+        'written_to': not apps_avoided(state),
+        'platforms': platforms,
+        'with_email': with_email,
+        'removed_drafts': removed,
+        'what': APP_PLATFORMS,
+    }
+
+
 def apps(state, text=''):
     """Social media, shops and big tech. Nothing is ever written to one of these unless you name it: letters --match NAME.
-    That letter leaves your account alone. With --everything it asks for all of it, account included; download your data first."""
-    return [{'name': b['name'], 'letter': 'letters --match "' + b['name'] + '"' if b.get('email') else 'they publish no privacy email; use their page', 'their_privacy_page': addresses.form_url(b),
+    That letter leaves your account alone. With --everything it asks for all of it, account included; download your data first.
+    When avoid_apps is enabled, all app-* entries are excluded from letters and forms even if named."""
+    avoided = apps_avoided(state)
+    return [{'name': b['name'],
+             'letter': ('excluded (app-* emails are off; use their page, or run "apps on" to allow)' if avoided
+                        else 'letters --match "' + b['name'] + '"' if b.get('email') else 'they publish no privacy email; use their page'),
+             'their_privacy_page': addresses.form_url(b),
              'download_your_data_first': b.get('export_url', ''), 'close_your_account_yourself': b.get('delete_url', '')}
-            for key, b in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()) if key.startswith('app-') and str(text).strip().lower() in b['name'].lower()]
+            for key, b in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()) if is_app(key) and str(text).strip().lower() in b['name'].lower()]
 
 
 def find_brokers(state, text='', limit=50):
@@ -128,11 +183,12 @@ def find_brokers(state, text='', limit=50):
     asked = {r['broker']: 'already asked' if went(r) else 'form sheet written, not submitted' if r.get('via') == 'form' else 'letter written, not sent'
              for r in sorted(state['requests'].values(), key=went)}
     later = 'not asked yet' if state.get('business') else 'sells work contacts; written to only after "business on"'
+    app_status = 'platform (app-*); excluded while app emails are off' if apps_avoided(state) else 'platform (app-*); written to only when named with --match'
     letters = {}  # issue 115: the reference a reply needs, when the broker rewrote the subject line
     for r in sorted(state['requests'].values(), key=lambda r: r.get('sent_at') or 0):
         letters.setdefault(r['broker'], []).append({'ref': r['ref'], 'state': r['state'], 'sent': clock.day(r['sent_at']) if r.get('sent_at') else '', 'theirs': r.get('their_ref', '')})
     found = [{'name': b['name'], 'email': b.get('email', ''), 'website': b.get('website', ''), 'from': b.get('source', ''),
-              'status': 'skipped by you' if key in skipped else asked.get(key, later if b.get('business') else 'not asked yet'), 'requests': letters.get(key, [])}
+              'status': 'skipped by you' if key in skipped else asked.get(key, app_status if is_app(key) else later if b.get('business') else 'not asked yet'), 'requests': letters.get(key, [])}
              for key, b in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()) if want in b['name'].lower()]
     return {'matching': len(found), 'brokers': found[:limit]}
 

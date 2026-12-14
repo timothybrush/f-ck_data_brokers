@@ -11,8 +11,8 @@ from .support import FdbCase
 
 class LetterTests(FdbCase):
     def test_each_place_gets_its_own_law_and_the_letter_carries_no_street_address(self):
-        cites = {'california': '1798.105', 'new_jersey': 'N.J.S.A. 56:8-166.10(a)(3)', 'us_other': 'my state of residence', 'quebec': 'section 28.1', 'canada_other': 'Principle 4.3.8', 'eu': 'Article 17(1) of the General Data Protection Regulation',
-                 'uk': 'UK General Data Protection Regulation', 'brazil': 'Law No. 13,709/2018', 'australia': 'Australian Privacy Principle 7.6',
+        cites = {'california': '1798.105', 'new_jersey': 'N.J.S.A. 56:8-166.10(a)(3)', 'virginia': 'section 59.1-577 A 3', 'minnesota': 'section 325M.14, subdivision 1, paragraph (d)', 'nebraska': 'section 87-1107(2)(c)', 'new_hampshire': 'RSA 507-H:4, I(c)', 'oregon': 'ORS 646A.574(1)(c)', 'delaware': 'section 12D-104(a)(3)', 'montana': 'MCA 30-14-2808(1)(c)', 'iowa': 'section 715D.3(1)(b)', 'texas': 'section 541.051(b)(3)', 'utah': 'section 13-61-201(2)', 'indiana': 'Ind. Code 24-15-3-1(b)(3)', 'kentucky': 'KRS 367.3615(2)(c)', 'maryland': 'section 14-4705(b)(4)', 'rhode_island': 'section 6-48.1-5(e)(2)', 'colorado': 'C.R.S. 6-1-1306(1)(d)', 'connecticut': 'section 42-518(a)(3)', 'tennessee': 'Tenn. Code Ann. 47-18-3304(a)(2)(C)', 'us_other': 'my state of residence', 'quebec': 'section 28.1', 'canada_other': 'Principle 4.3.8', 'eu': 'Article 17(1) of the General Data Protection Regulation',
+                 'uk': 'UK General Data Protection Regulation', 'brazil': 'Law No. 13,709/2018', 'australia': 'Australian Privacy Principle 7.6', 'new_zealand': 'Privacy Act 2020',
                  'switzerland': 'Article 30 paragraph 2 letter b', 'mexico': 'Article 24 of Mexico', 'south_africa': 'section 11(3)(b)', 'japan': 'Article 27, paragraph (2)',
                  'chile': 'Law No. 19.628', 'argentina': 'Law No. 25,326', 'colombia': 'Law 1581 of 2012', 'ecuador': 'Organic Law on Personal Data Protection',
                  'peru': 'Law No. 29733', 'uruguay': 'Law No. 18,331', 'israel': 'section 17F(b)', 'india': 'section 12(3)', 'turkey': '6698 sayılı', 'other': 'your privacy policy'}
@@ -111,6 +111,31 @@ class LetterTests(FdbCase):
         steps = person.more(self.state)
         self.assertTrue(any('donotcall.gov.au' in step for step in steps) and any('idcare.org' in step for step in steps))
         self.assertTrue(all('National Do Not Call Registry' not in step and 'FTC' not in step for step in steps), 'no US advice for Australians')
+
+    def test_new_zealand_asks_for_access_and_claims_no_right_to_erasure_it_lacks(self):
+        self.assertEqual(laws.PLACES['new_zealand'], ('New Zealand', 'nz_privacy'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('new_zealand')
+        for words in ('Privacy Act 2020', 'principle 6(1) in section 22', 'Section 44(1)', 'not later than 20 working days', 'IPP 3A(1)', 'section 25A', 'IPP 11(1)', 'IPP 9', 'section 4(1)(b)', 'section 4(3)(b)'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'right to (erasure|be forgotten|deletion)', 'New Zealand law gives no general right to erasure, so the letter claims none')
+        self.assertNotIn('General Data Protection Regulation', request['body'])
+        self.assertNotIn('Privacy Act 1988', request['body'], 'New Zealand is not Australia')
+        self.assertNotRegex(request['body'].lower(), r'free of charge|without charge', 'section 66 lets a private sector agency charge for making information available')
+        self.assertIn('section 74(1)(a)', laws.REGULATOR['nz_privacy'][1])
+        self.assertIn('30 working days', laws.REGULATOR['nz_privacy'][1])
+        self.assertIn('69(4)(a)', laws.REGULATOR['nz_privacy'][1])
+        self.assertEqual(tracker.first_wait('nz_privacy', 1797292800), 57)  # December 2026
+        self.assertEqual(tracker.first_wait('nz_privacy', 1780272000), 35)  # June 2026
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Office of the Privacy Commissioner', notice['body'])
+        self.assertIn('privacy.org.nz/your-rights/making-a-complaint-to-the-privacy-commissioner', laws.REGULATOR['nz_privacy'][1])
+        person.set_profile(self.state, 'Sample Person', 'sample@example.com', 'Town', '', '', 'new_zealand')
+        steps = person.more(self.state)
+        self.assertTrue(any('marketing.org.nz' in step for step in steps) and any('ncsc.govt.nz' in step for step in steps) and any('Schedule 8' in step for step in steps))
+        self.assertTrue(all('donotcall.gov.au' not in step and 'oaic.gov.au' not in step and 'FTC' not in step for step in steps), 'no Australian or US advice for New Zealanders')
 
     def test_switzerland_and_mexico_quote_their_own_law_and_the_eea_shares_the_gdpr(self):
         self.assertEqual((laws.PLACES['switzerland'], laws.PLACES['mexico']), (('Switzerland', 'fadp'), ('Mexico', 'lfpdppp')))
@@ -222,6 +247,306 @@ class LetterTests(FdbCase):
         self.assertIn('New Jersey Division of Consumer Affairs', notice['body'])
         for words in ('56:8-166.19', 'njconsumeraffairs.gov/Pages/Consumer-Complaints.aspx', '56:8-166.7(f)'):
             self.assertIn(words, laws.REGULATOR['njdpa'][1])
+
+    def test_virginia_quotes_the_consumer_data_protection_act_and_its_forty_five_days(self):
+        self.assertEqual(laws.PLACES['virginia'], ('Virginia', 'vcdpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('virginia')
+        for words in ('Consumer Data Protection Act', 'Chapter 53 of Title 59.1 of the Code of Virginia', 'section 59.1-577 A 3', 'personal data provided by or obtained about me',
+                      'section 59.1-577 A 5', 'targeted advertising, the sale of personal data, and profiling', '59.1-577 B 1', 'within 45 days of receipt',
+                      'section 59.1-577 B 3', 'free of charge', 'section 59.1-577 B 2', 'how to appeal', 'section 59.1-577 B 5', 'section 59.1-576 A', 'over 50 percent of gross revenue'):
+            self.assertIn(words, request['body'])
+        self.assertNotIn('not required to authenticate', request['body'], 'Virginia has no opt-out without authentication; the letter does not claim one')
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        self.assertNotIn('New Jersey', request['body'], 'a Virginia letter quotes Virginia law')
+        self.assertNotIn('California', request['body'], 'a Virginia letter quotes Virginia law')
+        self.assertEqual(laws.DEADLINE_DAYS['vcdpa'], 45, 'section 59.1-577 B 1: 45 days, which the controller may extend once by 45 more')
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Office of the Attorney General of Virginia', notice['body'])
+        for words in ('section 59.1-584 A', 'section 59.1-584 E', 'oag.state.va.us/consumercomplaintform/start', 'section 59.1-577 C'):
+            self.assertIn(words, laws.REGULATOR['vcdpa'][1])
+
+    def test_minnesota_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['minnesota'], ('Minnesota', 'mncdpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('minnesota')
+        for words in ('Minnesota Consumer Data Privacy Act', 'sections 325M.10 to 325M.21', 'section 325M.14, subdivision 1, paragraph (d)', 'delete personal data concerning me', 'paragraph (f)', 'targeted advertising, the sale of personal data, and profiling', 'paragraph (h)', 'specific third parties', 'within 45 days of receipt', 'as soon as feasibly possible', 'free of charge', 'how to appeal', 'not required to authenticate an opt-out request', 'paragraph (k)', 'over 25 percent of gross revenue'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Minnesota letter quotes Minnesota law')
+        self.assertEqual(laws.DEADLINE_DAYS['mncdpa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Minnesota Attorney General', notice['body'])
+        for words in ('section 325M.20, paragraph (b)', 'private right of action', 'ag.state.mn.us/Data-Privacy/Complaint/', 'subdivision 5, paragraph (d)'):
+            self.assertIn(words, laws.REGULATOR['mncdpa'][1])
+
+    def test_nebraska_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['nebraska'], ('Nebraska', 'ndpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('nebraska')
+        for words in ('Data Privacy Act', 'sections 87-1101 to 87-1130', 'section 87-1107(2)(c)', 'personal data provided by or obtained about me', 'section 87-1107(2)(e)', 'targeted advertising, the sale of personal data, and profiling', '87-1108(2)', 'within forty-five days', 'section 87-1108(4)', 'free of charge', 'section 87-1108(3)', 'how to appeal', 'section 87-1108(6)', 'section 87-1103(1)', 'Small Business Act'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Nebraska letter quotes Nebraska law')
+        self.assertNotIn('not required to authenticate', request['body'], 'Nebraska has no opt-out without authentication; the letter does not claim one')
+        self.assertEqual(laws.DEADLINE_DAYS['ndpa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Nebraska Attorney General', notice['body'])
+        for words in ('section 87-1119', 'section 87-1125', 'protectthegoodlife.nebraska.gov/data-privacy-homepage', 'section 87-1109(4)'):
+            self.assertIn(words, laws.REGULATOR['ndpa'][1])
+
+    def test_new_hampshire_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['new_hampshire'], ('New Hampshire', 'nh_507h'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('new_hampshire')
+        for words in ('RSA chapter 507-H', 'RSA 507-H:4, I(c)', 'personal data provided by, or obtained about, me', 'RSA 507-H:4, I(e)', 'solely automated decisions', 'RSA 507-H:4, III(a)', 'not later than 45 days', 'RSA 507-H:4, III(c)', 'twelve-month period', 'RSA 507-H:4, III(b)', 'how to appeal', 'not required to authenticate an opt-out request', 'RSA 507-H:4, III(e)', 'RSA 507-H:2, I(b)', '10,000 unique consumers'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a New Hampshire letter quotes New Hampshire law')
+        self.assertEqual(laws.DEADLINE_DAYS['nh_507h'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('New Hampshire Attorney General', notice['body'])
+        for words in ('RSA 507-H:11, I', 'RSA 507-H:11, IV', 'doj.nh.gov/citizens/consumer-protection-antitrust-bureau/consumer-complaints', 'RSA 507-H:4, IV'):
+            self.assertIn(words, laws.REGULATOR['nh_507h'][1])
+
+    def test_oregon_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['oregon'], ('Oregon', 'ocpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('oregon')
+        for words in ('Oregon Consumer Privacy Act', 'ORS 646A.570 to 646A.589', 'ORS 646A.574(1)(c)', 'personal data you obtained from another source and derived data', 'ORS 646A.574(1)(d)', 'targeted advertising, selling the personal data, and profiling', 'ORS 646A.576(5)(a)', 'not later than 45 days', 'ORS 646A.576(5)(c)', 'without charge', 'ORS 646A.576(5)(b)', 'instructions for appealing', 'ORS 646A.576(5)(e)', 'without requiring authentication', 'ORS 646A.576(7)', 'ORS 646A.572(1)(a)(B)', '25 percent or more'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Oregon letter quotes Oregon law')
+        self.assertEqual(laws.DEADLINE_DAYS['ocpa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Oregon Department of Justice', notice['body'])
+        for words in ('ORS 646A.589(7)', 'private right of action', 'doj.state.or.us/consumer-protection/id-theft-data-breaches/privacy/', 'ORS 646A.576(6)(d)'):
+            self.assertIn(words, laws.REGULATOR['ocpa'][1])
+
+    def test_delaware_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['delaware'], ('Delaware', 'dpdpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('delaware')
+        for words in ('solely-automated decisions', 'Delaware Personal Data Privacy Act', 'chapter 12D of title 6', 'section 12D-104(a)(3)', 'personal data provided by, or obtained about, me', 'section 12D-104(a)(6)', 'targeted advertising, the sale of personal data, and profiling', '12D-104(c)(1)', 'not later than 45 days', 'section 12D-104(c)(3)', '12-month period', 'section 12D-104(c)(2)', 'how to appeal', 'not required to authenticate an opt-out request', 'section 12D-104(c)(5)', 'section 12D-103(a)(2)', '5,000 from 1 January 2027'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Delaware letter quotes Delaware law')
+        self.assertEqual(laws.DEADLINE_DAYS['dpdpa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Delaware Department of Justice', notice['body'])
+        for words in ('section 12D-111(a)', 'section 12D-111(d)', 'attorneygeneral.delaware.gov/fraud/privacy-complaint-form/', 'section 12D-104(d)'):
+            self.assertIn(words, laws.REGULATOR['dpdpa'][1])
+
+    def test_montana_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['montana'], ('Montana', 'mcdpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('montana')
+        for words in ('Consumer Data Privacy Act', 'Title 30, chapter 14, part 28', 'MCA 30-14-2808(1)(c)', 'delete personal data about me', 'MCA 30-14-2808(1)(e)', 'targeted advertising, the sale of my personal data, and profiling', 'MCA 30-14-2808(4)(a)', 'not later than 45 days', 'MCA 30-14-2808(4)(c)', '12-month period', 'MCA 30-14-2808(4)(b)', 'how to appeal', 'not be required to authenticate an opt-out request', 'MCA 30-14-2808(4)(e)', 'MCA 30-14-2803(1)', '15,000 consumers'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Montana letter quotes Montana law')
+        self.assertEqual(laws.DEADLINE_DAYS['mcdpa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Montana Office of Consumer Protection', notice['body'])
+        for words in ('MCA 30-14-2817(1)', 'MCA 30-14-2817(5)', 'dojmt.gov/office-of-consumer-protection/montana-consumer-data-privacy/', 'MCA 30-14-2808(5)'):
+            self.assertIn(words, laws.REGULATOR['mcdpa'][1])
+
+    def test_iowa_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['iowa'], ('Iowa', 'icdpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('iowa')
+        for words in ('Iowa Code chapter 715D', 'section 715D.3(1)(b)', 'personal data provided by me', 'under your own privacy policy', 'section 715D.3(1)(d)', 'opt out of the sale of personal data', '715D.3(2)(a)', 'within ninety days', 'section 715D.3(2)(c)', 'free of charge', 'section 715D.3(2)(b)', 'section 715D.3(3)', 'section 715D.2(1)', 'over fifty percent'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Iowa letter quotes Iowa law')
+        self.assertNotIn('not required to authenticate', request['body'], 'Iowa has no opt-out without authentication; the letter does not claim one')
+        self.assertEqual(laws.DEADLINE_DAYS['icdpa'], 90)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Iowa Attorney General', notice['body'])
+        for words in ('section 715D.8(1)', 'section 715D.8(4)', 'iowaattorneygeneral.gov/for-consumers/file-a-consumer-complaint/complaint-form', 'section 715D.3(3)'):
+            self.assertIn(words, laws.REGULATOR['icdpa'][1])
+
+    def test_texas_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['texas'], ('Texas', 'tx_541'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('texas')
+        for words in ('chapter 541 of the Texas Business and Commerce Code', 'section 541.051(b)(3)', 'personal data provided by or obtained about me', 'section 541.051(b)(5)', 'targeted advertising, the sale of personal data, and profiling', '541.052(b)', 'the 45th day', 'section 541.052(d)', 'free of charge', 'section 541.052(c)', 'how to appeal', 'section 541.052(f)', 'section 541.002(a)', 'Small Business Administration'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Texas letter quotes Texas law')
+        self.assertNotIn('not required to authenticate', request['body'], 'Texas has no opt-out without authentication; the letter does not claim one')
+        self.assertEqual(laws.DEADLINE_DAYS['tx_541'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Texas Attorney General', notice['body'])
+        for words in ('section 541.151', 'section 541.156', 'texasattorneygeneral.gov/consumer-protection/file-consumer-complaint', 'section 541.053(d)'):
+            self.assertIn(words, laws.REGULATOR['tx_541'][1])
+
+    def test_utah_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['utah'], ('Utah', 'ucpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('utah')
+        for words in ('Utah Consumer Privacy Act', 'Title 13, Chapter 61', 'section 13-61-201(2)', 'personal data that I provided to you', 'under your own privacy policy', 'section 13-61-201(5)', 'targeted advertising and the sale of personal data', '13-61-203(2)', 'within 45 days', 'section 13-61-203(4)(a)', 'section 13-61-203(3)', 'section 13-61-102(1)', '$25,000,000'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Utah letter quotes Utah law')
+        self.assertNotIn('not required to authenticate', request['body'], 'Utah has no opt-out without authentication; the letter does not claim one')
+        self.assertEqual(laws.DEADLINE_DAYS['ucpa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Utah Division of Consumer Protection', notice['body'])
+        for words in ('section 13-61-401(2)(a)', 'section 13-61-402(1)', 'section 13-61-305', 'commerce.utah.gov/dcp/ucpa/'):
+            self.assertIn(words, laws.REGULATOR['ucpa'][1])
+
+    def test_indiana_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['indiana'], ('Indiana', 'in_cdp'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('indiana')
+        for words in ('article 24-15, Consumer Data Protection', 'Ind. Code 24-15-3-1(b)(3)', 'personal data provided by or obtained about me', 'Ind. Code 24-15-3-1(b)(5)', 'targeted advertising, the sale of personal data, and profiling', '24-15-3-1(c)(1)', 'forty-five (45) days', 'Ind. Code 24-15-3-1(c)(3)', 'one time annually', 'Ind. Code 24-15-3-1(c)(2)', 'how to appeal', 'Ind. Code 24-15-3-1(c)(5)', 'Ind. Code 24-15-1-1(a)', 'fifty percent (50%)'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Indiana letter quotes Indiana law')
+        self.assertNotIn('not required to authenticate', request['body'], 'Indiana has no opt-out without authentication; the letter does not claim one')
+        self.assertEqual(laws.DEADLINE_DAYS['in_cdp'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Indiana Attorney General', notice['body'])
+        for words in ('Ind. Code 24-15-10-1', 'Ind. Code 24-15-10-4', 'in.gov/attorneygeneral/consumer-protection-division/file-a-complaint/', 'Ind. Code 24-15-3-1(d)'):
+            self.assertIn(words, laws.REGULATOR['in_cdp'][1])
+
+    def test_kentucky_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['kentucky'], ('Kentucky', 'ky_cdpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('kentucky')
+        for words in ('KRS 367.3611 to 367.3629', 'KRS 367.3615(2)(c)', 'personal data provided by or obtained about me', 'KRS 367.3615(2)(e)', 'targeted advertising, the sale of personal data, and profiling', 'KRS 367.3615(3)(a)', 'forty-five (45) days', 'KRS 367.3615(3)(c)', 'twice annually', 'KRS 367.3615(3)(b)', 'how to appeal', 'KRS 367.3615(3)(e)', 'KRS 367.3613(1)', 'fifty percent (50%)'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Kentucky letter quotes Kentucky law')
+        self.assertNotIn('not required to authenticate', request['body'], 'Kentucky has no opt-out without authentication; the letter does not claim one')
+        self.assertEqual(laws.DEADLINE_DAYS['ky_cdpa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Kentucky Attorney General', notice['body'])
+        for words in ('KRS 367.3627(1)', 'KRS 367.3627(4)', 'ag.ky.gov/Resources/Consumer-Resources/Consumers/Pages/Consumer-Complaints.aspx', 'KRS 367.3615(4)'):
+            self.assertIn(words, laws.REGULATOR['ky_cdpa'][1])
+
+    def test_maryland_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['maryland'], ('Maryland', 'modpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('maryland')
+        for words in ('Maryland Online Data Privacy Act of 2024', 'Title 14, Subtitle 47', 'section 14-4705(b)(4)', 'personal data provided by, or obtained about, me', 'section 14-4705(b)(7)', 'solely automated decisions', '14-4705(e)(2)', 'not later than 45 days', 'section 14-4705(e)(4)', '12-month period', 'section 14-4705(e)(3)', 'how to appeal', 'may not be required to authenticate an opt-out request', 'section 14-4705(e)(7)', 'section 14-4702', '20% of its gross revenue'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Maryland letter quotes Maryland law')
+        self.assertEqual(laws.DEADLINE_DAYS['modpa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn("Maryland Attorney General's Consumer Protection Division", notice['body'])
+        for words in ('section 14-4713(a)', 'unfair, abusive, or deceptive trade practice', 'oag.maryland.gov/i-need-to/Pages/business-complaints.aspx', 'section 14-4705(f)(4)'):
+            self.assertIn(words, laws.REGULATOR['modpa'][1])
+
+    def test_rhode_island_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['rhode_island'], ('Rhode Island', 'ri_dtppa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('rhode_island')
+        for words in ('Rhode Island Data Transparency and Privacy Protection Act', 'chapter 6-48.1', 'a "customer"', 'section 6-48.1-5(e)(2)', 'personal data provided by, or obtained about, me', 'section 6-48.1-5(e)(4)', 'solely automated decisions', '6-48.1-6(b)(1)', 'forty-five (45) days', 'section 6-48.1-6(b)(3)', 'twelve-month period', 'section 6-48.1-6(b)(2)', 'how to appeal', 'not be required to authenticate an opt-out request', 'section 6-48.1-6(b)(5)', 'section 6-48.1-5(a)', 'twenty percent (20%)'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Rhode Island letter quotes Rhode Island law')
+        self.assertEqual(laws.DEADLINE_DAYS['ri_dtppa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Rhode Island Attorney General', notice['body'])
+        for words in ('section 6-48.1-8(b)', 'section 6-48.1-8(c)', 'riag.ri.gov/forms/consumer-complaint', 'section 6-48.1-6(b)(6)'):
+            self.assertIn(words, laws.REGULATOR['ri_dtppa'][1])
+
+    def test_colorado_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['colorado'], ('Colorado', 'cpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('colorado')
+        for words in ('Colorado Privacy Act', 'C.R.S. 6-1-1301 to 6-1-1314', 'C.R.S. 6-1-1306(1)(d)', 'delete personal data concerning me', 'C.R.S. 6-1-1306(1)(a)', 'targeted advertising, the sale of personal data, and profiling', '6-1-1306(2)(a)', 'within forty-five days', 'C.R.S. 6-1-1306(2)(c)', 'twelve-month period', 'C.R.S. 6-1-1306(2)(b)', 'how to appeal', 'C.R.S. 6-1-1304(1)(a)(I)(B)', 'twenty-five thousand consumers'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Colorado letter quotes Colorado law')
+        self.assertNotIn('not required to authenticate', request['body'], 'Colorado has no opt-out without authentication; the letter does not claim one')
+        self.assertEqual(laws.DEADLINE_DAYS['cpa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Colorado Attorney General', notice['body'])
+        for words in ('C.R.S. 6-1-1311(1)(a)', 'C.R.S. 6-1-1311(1)(b)', 'coag.gov/file-complaint/', 'C.R.S. 6-1-1306(3)(c)'):
+            self.assertIn(words, laws.REGULATOR['cpa'][1])
+
+    def test_connecticut_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['connecticut'], ('Connecticut', 'ctdpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('connecticut')
+        for words in ('Connecticut Data Privacy Act', 'sections 42-515 to 42-526', 'section 42-518(a)(3)', 'personal data provided by, or obtained about, me', 'section 42-518(a)(5)', 'any automated decision', '42-518(c)(1)', 'forty-five days', 'section 42-518(c)(3)', 'twelve-month period', 'section 42-518(c)(2)', 'how to appeal', 'not be required to authenticate an opt-out request', 'section 42-518(c)(5)', 'section 42-516(3)', "offers consumers' personal data for sale"):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Connecticut letter quotes Connecticut law')
+        self.assertEqual(laws.DEADLINE_DAYS['ctdpa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Connecticut Attorney General', notice['body'])
+        for words in ('section 42-525(a)', 'section 42-525(d)', 'portal.ct.gov/ag/common/complaint-form-landing-page', 'Consumer Data Privacy', 'section 42-518(d)'):
+            self.assertIn(words, laws.REGULATOR['ctdpa'][1])
+
+    def test_tennessee_quotes_its_own_privacy_law(self):
+        self.assertEqual(laws.PLACES['tennessee'], ('Tennessee', 'tipa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('tennessee')
+        for words in ('Tennessee Information Protection Act', 'Tenn. Code Ann. 47-18-3301', 'Tenn. Code Ann. 47-18-3304(a)(2)(C)', 'personal information provided by or obtained about me', 'Tenn. Code Ann. 47-18-3304(a)(2)(E)', 'selling personal information about me, targeted advertising, and profiling', '47-18-3304(b)(1)', 'forty-five (45) days', 'Tenn. Code Ann. 47-18-3304(b)(3)', 'twice annually', 'Tenn. Code Ann. 47-18-3304(b)(2)', 'how to appeal', 'Tenn. Code Ann. 47-18-3303', '($25,000,000)'):
+            self.assertIn(words, request['body'])
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+            self.assertNotIn(other, request['body'], 'a Tennessee letter quotes Tennessee law')
+        self.assertNotIn('not required to authenticate', request['body'], 'Tennessee has no opt-out without authentication; the letter does not claim one')
+        self.assertEqual(laws.DEADLINE_DAYS['tipa'], 45)
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('Tennessee Attorney General', notice['body'])
+        for words in ('Tenn. Code Ann. 47-18-3313(a)', 'Tenn. Code Ann. 47-18-3313(e)', 'tn.gov/attorneygeneral/working-for-tennessee/consumer/file-a-complaint.html', 'Tenn. Code Ann. 47-18-3304(c)'):
+            self.assertIn(words, laws.REGULATOR['tipa'][1])
 
     def test_turkiye_asks_in_turkish_under_the_kvkk_and_warns_of_the_sixty_day_limit(self):
         self.assertEqual(laws.PLACES['turkey'], ('Türkiye', 'kvkk'))
