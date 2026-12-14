@@ -432,7 +432,7 @@ python fuck_data_brokers.py persona run tractor
 - **Make your own.** `persona template` prints one to fill in, `persona add myfile.json` takes it in. A persona is a name and a list of pages, nothing else. Good ones are welcome as pull requests.
 - **Let it pile up.** Once is a blip. Put `persona run tractor` on a schedule; `persona status` shows what you have worn.
 - **It needs** Chrome, Edge, Brave or Chromium. It uses a separate browser profile of its own, so your everyday browser, cookies and logins are never touched.
-- **To choose a browser yourself**, set `FDB_BROWSER` to the full path of a browser you trust. Use the actual executable (a local `.exe` file on Windows). Leave out links and command-line options.
+- **To choose a browser yourself**, set `FDB_BROWSER` to the full path of Chrome, Edge, Brave or Chromium in its usual installation folder or a trusted folder on `PATH`. Use the program itself (a local `.exe` on Windows) without command-line options. For a portable installation, add its folder to `PATH` in the shell where you run the tool. Leave `FDB_BROWSER` unset to use the first browser found.
 - **It never** clicks, types, signs in or downloads, and it leaves alone any site whose robots file refuses automated visits.
 - **If the rules cannot be checked safely**, the persona skips the site. This includes sites that require an HTTPS proxy, point to a private address or redirect the robots request more than five times.
 

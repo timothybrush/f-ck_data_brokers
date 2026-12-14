@@ -23,13 +23,13 @@ NAMES = {  # where each browser lives: Windows, macOS, and the command names tri
     'Brave': (r'BraveSoftware\Brave-Browser\Application\brave.exe', 'Brave Browser.app/Contents/MacOS/Brave Browser', ('brave-browser', 'brave')),
     'Chromium': (r'Chromium\Application\chrome.exe', 'Chromium.app/Contents/MacOS/Chromium', ('chromium', 'chromium-browser')),
 }
-NONE_FOUND = ('A persona needs Chrome, Edge, Brave or Chromium on this computer, and none was found. Install one, or set '
-              'FDB_BROWSER to the full path of the browser program. Firefox and Safari cannot be driven this way.')
+NONE_FOUND = ('A persona needs Chrome, Edge, Brave or Chromium on this computer, and none was found. Install one in '
+              'its usual folder or make it available on PATH. Firefox and Safari cannot be driven this way.')
 
 
 def executable(path):
     """A browser is one executable file, independent of the folder the tool was started in."""
-    if not path.is_absolute():
+    if not path.is_absolute() or '..' in path.parts:
         return False
     if os.name == 'nt':
         # A Windows batch file can involve a shell even when Popen is given an argument list.
@@ -39,26 +39,25 @@ def executable(path):
 
 
 def find():
-    """The browser to drive, as (name, path). FDB_BROWSER names one outright; otherwise the first one found."""
+    """Return (name, path) for an installed browser. FDB_BROWSER can only select among those found."""
     named = os.environ.get('FDB_BROWSER')
-    if named:
-        if os.name == 'nt' and Path(named).drive.startswith('\\'):
-            raise errors.Oops('Choose a local browser program for FDB_BROWSER.')
-        path = storage.configured_path(named, 'FDB_BROWSER')
-        if not executable(path):
-            raise errors.Oops('Set FDB_BROWSER to the full path of an executable browser program on this computer.')
-        return path.stem, str(path)
+    selected = Path(named) if named else None
     # Windows can search the current directory ahead of PATH. Only try explicit absolute folders.
     search = [Path(folder) for folder in os.get_exec_path() if Path(folder).is_absolute()]
+    folders = [os.environ.get(key) for key in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA')] if os.name == 'nt' else []
     for name, (windows, mac, commands) in NAMES.items():
-        folders = [os.environ.get(key) for key in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA')] if os.name == 'nt' else []
         places = [Path(folder) / windows for folder in folders if folder]
-        if sys.platform == 'darwin':
+        if os.name == 'nt':
+            commands = (Path(windows).name,) + tuple(cmd + '.exe' for cmd in commands)
+        elif sys.platform == 'darwin':
             places += [Path('/Applications') / mac, Path.home() / 'Applications' / mac]
-        places += [folder / (cmd + ('.exe' if os.name == 'nt' else '')) for cmd in commands for folder in search]
+            commands = (Path(mac).name,) + commands
+        places += [folder / cmd for cmd in commands for folder in search]
         for place in places:
-            if executable(place):
+            if (selected is None or selected == place) and executable(place):
                 return name, str(place)
+    if selected is not None:
+        raise errors.Oops('Set FDB_BROWSER to the full path of Chrome, Edge, Brave or Chromium in its usual folder or on PATH.')
     raise errors.Oops(NONE_FOUND)
 
 

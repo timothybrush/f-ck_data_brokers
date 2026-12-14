@@ -18,16 +18,15 @@ from . import errors, pages
 DATA = Path(__file__).resolve().parent / 'data'
 
 
-def configured_path(value, setting):
-    """A setting names one entry in a chosen folder. Resolve parent links such as /var on macOS,
-    but never let the last entry redirect the tool to another program or another person's records."""
+def configured_home(value):
+    """Resolve parent links such as /var on macOS while keeping the chosen data folder itself free of links."""
     requested = Path(value)
     if not requested.is_absolute() or not requested.name or '..' in requested.parts:
-        raise errors.Oops('Give ' + setting + ' a full path without parent steps (..).')
+        raise errors.Oops('Give FDB_HOME a full path without parent steps (..).')
     parent = os.path.realpath(requested.parent)
     resolved = os.path.realpath(requested)
     if not resolved.startswith(os.path.join(parent, '')) or Path(resolved) != Path(parent) / requested.name:
-        raise errors.Oops('Set ' + setting + ' to the actual path instead of a link.')
+        raise errors.Oops('Set FDB_HOME to the actual path instead of a link.')
     return Path(resolved)
 
 
@@ -50,7 +49,7 @@ def private_folder(path, keep_mode=False):
 def home():
     chosen = os.environ.get('FDB_HOME')
     if chosen:
-        return private_folder(configured_path(chosen, 'FDB_HOME'), keep_mode=True)
+        return private_folder(configured_home(chosen), keep_mode=True)
     return private_folder(Path.home() / '.fuck_data_brokers')
 
 

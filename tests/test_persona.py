@@ -359,11 +359,12 @@ while True:
         self.assertTrue(storage.home().exists())
 
     def test_browser_override_must_be_a_full_executable_path(self):
-        folder = Path(self.folder.name)
-        program = folder / 'Browser With Spaces.exe'
+        folder = Path(self.folder.name, 'Browser With Spaces')
+        folder.mkdir()
+        program = folder / ('chrome.exe' if os.name == 'nt' else 'google-chrome')
         program.touch(mode=0o700)
-        with mock.patch.dict(os.environ, {'FDB_BROWSER': str(program)}):
-            self.assertEqual(browser.find(), (program.stem, str(program.resolve())))
+        with mock.patch.dict(os.environ, {'FDB_BROWSER': str(program), 'PATH': str(folder)}):
+            self.assertEqual(Path(browser.find()[1]), program)
             (folder / 'nested').mkdir()
             os.environ['FDB_BROWSER'] = str(folder / 'nested' / '..' / program.name)
             with self.assertRaisesRegex(errors.Oops, 'FDB_BROWSER'):
@@ -381,6 +382,24 @@ while True:
             os.environ['FDB_BROWSER'] = str(other)
             with self.assertRaisesRegex(errors.Oops, 'FDB_BROWSER'):
                 browser.find()
+
+    def test_browser_choice_only_selects_an_installed_browser(self):
+        root = Path(self.folder.name)
+        first, second = root / 'first', root / 'second'
+        name = 'chromium.exe' if os.name == 'nt' else 'chromium'
+        for folder in (first, second):
+            folder.mkdir()
+            (folder / name).touch(mode=0o700)
+        unrelated = first / ('other.exe' if os.name == 'nt' else 'other')
+        unrelated.touch(mode=0o700)
+        (root / name).touch(mode=0o700)
+        with mock.patch.dict(os.environ, {'PATH': os.pathsep.join([str(first), str(second)])}):
+            for path in (unrelated, root / name):
+                with self.subTest(path=path), self.assertRaisesRegex(errors.Oops, 'FDB_BROWSER'):
+                    os.environ['FDB_BROWSER'] = str(path)
+                    browser.find()
+            os.environ['FDB_BROWSER'] = str(second / name)
+            self.assertEqual(Path(browser.find()[1]), second / name)
 
     def test_browser_lookup_skips_the_working_directory(self):
         folder = Path(self.folder.name)
