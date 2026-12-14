@@ -17,7 +17,8 @@ def pick_place(default):
     keys = list(laws.PLACES)
     print('Which location should the tool use for your request? Choose Anywhere else for a general privacy-policy request.')
     for number, key in enumerate(keys, 1):
-        print('   ' + str(number) + '. ' + laws.PLACES[key][0])
+        label, law = laws.PLACES[key]
+        print('   ' + str(number) + '. ' + label + (' (privacy policy)' if law == 'policy' and key != 'other' else ''))
     while True:
         answer = prompts.ask('Pick a number', str(keys.index(default) + 1 if default in keys else len(keys))).lower()
         if answer in ('/back', '/forward'):
@@ -122,11 +123,12 @@ def do_import(state):
 
 BROKER_REGIONS = {
     'Africa': {'south_africa'},
-    'Asia': {'india', 'israel', 'japan', 'turkey'},  # Türkiye with Israel under Western Asia, as the UN M49 regions place them
-    'Europe': {'eu', 'uk', 'switzerland'},
-    'North America': {*laws.US_PLACES, 'quebec', 'canada_other', 'mexico'},
+    'Asia': {'india', 'israel', 'japan', 'turkey', 'south_korea', 'singapore', 'hong_kong', 'taiwan'},  # Türkiye with Israel under Western Asia, as the UN M49 regions place them
+    'Europe': {'eu', 'uk', 'switzerland', 'albania', 'bosnia_herzegovina', 'kosovo', 'montenegro', 'north_macedonia', 'serbia', 'ukraine', 'moldova'},
+    'North America': {*laws.US_PLACES, 'quebec', 'canada_other', 'mexico', 'costa_rica', 'el_salvador', 'nicaragua', 'panama', 'dominican_republic', 'jamaica', 'barbados', 'bahamas',
+                      'belize', 'guatemala', 'honduras', 'trinidad_tobago'},
     'Oceania': {'australia', 'new_zealand'},
-    'South America': {'argentina', 'brazil', 'chile', 'colombia', 'ecuador', 'peru', 'uruguay'},
+    'South America': {'argentina', 'brazil', 'chile', 'colombia', 'ecuador', 'peru', 'uruguay', 'guyana', 'suriname'},
 }
 
 

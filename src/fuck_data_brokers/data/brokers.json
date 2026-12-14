@@ -5000,6 +5000,36 @@
    "source": "reported, with evidence",
    "website": "https://aimon.it"
   },
+  "more-allpeople": {
+   "business": true,
+   "email": "",
+   "name": "AllPeople",
+   "only": [
+    "california",
+    "colorado",
+    "connecticut",
+    "delaware",
+    "indiana",
+    "iowa",
+    "kentucky",
+    "maryland",
+    "minnesota",
+    "montana",
+    "nebraska",
+    "new_hampshire",
+    "new_jersey",
+    "oregon",
+    "rhode_island",
+    "tennessee",
+    "texas",
+    "us_other",
+    "utah",
+    "virginia"
+   ],
+   "rights_url": "https://allpeople.com/removal",
+   "source": "reported, with evidence",
+   "website": "https://allpeople.com"
+  },
   "more-alumni-us": {
    "email": "",
    "name": "Alumni US",
@@ -5155,6 +5185,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.b2b-datenbank.de"
+  },
+  "more-b2bhint": {
+   "business": true,
+   "email": "",
+   "name": "B2BHint",
+   "only": [
+    "mexico"
+   ],
+   "rights_url": "https://b2bhint.com/es/contact-us",
+   "source": "reported, with evidence",
+   "website": "https://b2bhint.com/es/data-sources/mexico--155"
   },
   "more-batchdata-entree": {
    "email": "",
@@ -5595,6 +5636,16 @@
    "source": "reported, with evidence",
    "website": "https://datahq.co.uk"
   },
+  "more-data-iq": {
+   "email": "privacy@data-iq.co.nz",
+   "name": "Data-IQ",
+   "only": [
+    "new_zealand"
+   ],
+   "rights_url": "https://data-iq.co.nz/privacy-policy/",
+   "source": "reported, with evidence",
+   "website": "https://data-iq.co.nz"
+  },
   "more-data-locator-group-consumer-lifestyles-surveys-uk": {
    "email": "compliance@dlg.co.uk",
    "name": "Data Locator Group Ltd (Consumer Lifestyles, Surveys.co.uk)",
@@ -5662,6 +5713,16 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://datagma.com"
+  },
+  "more-dateas": {
+   "email": "",
+   "name": "Dateas",
+   "only": [
+    "argentina"
+   ],
+   "rights_url": "https://www.dateas.com/es/baja_datos",
+   "source": "reported, with evidence",
+   "website": "https://www.dateas.com/es/servicios/buscar-personas"
   },
   "more-dbs-datamarketing": {
    "email": "complianceteam@dbsdata.co.uk",
@@ -6203,6 +6264,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.kaspr.io"
+  },
+  "more-kerko": {
+   "business": true,
+   "email": "",
+   "name": "Kerko",
+   "only": [
+    "kosovo"
+   ],
+   "rights_url": "https://kerko.com/en/privacy",
+   "source": "reported, with evidence",
+   "website": "https://kerko.com/en"
   },
   "more-kompass-international-sasu": {
    "business": true,
@@ -6973,6 +7045,17 @@
    "source": "reported, with evidence",
    "website": "https://recentlybooked.com"
   },
+  "more-recordowl": {
+   "business": true,
+   "email": "",
+   "name": "RecordOwl",
+   "only": [
+    "singapore"
+   ],
+   "rights_url": "https://recordowl.com/contact?topic=data",
+   "source": "reported, with evidence",
+   "website": "https://recordowl.com"
+  },
   "more-reveal-phone-owner": {
    "email": "",
    "name": "Reveal Phone Owner",
@@ -7032,6 +7115,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.reworldmedia.com"
+  },
+  "more-riesgo-online": {
+   "email": "info@riesgoonline.com",
+   "name": "Riesgo Online",
+   "only": [
+    "argentina"
+   ],
+   "request_subject": "DERECHO DE RECTIFICACIÓN, ACTUALIZACIÓN O SUPRESIÓN",
+   "rights_url": "https://riesgoonline.com/legal/",
+   "source": "reported, with evidence",
+   "website": "https://riesgoonline.com"
   },
   "more-sagacity-solutions-my-data-choices": {
    "email": "dpo@sagacitysolutions.co.uk",
@@ -7172,6 +7266,30 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.tdb.co.jp"
+  },
+  "more-todosbiz": {
+   "business": true,
+   "email": "",
+   "name": "TodosBiz",
+   "only": [
+    "bahamas",
+    "barbados",
+    "belize",
+    "costa_rica",
+    "dominican_republic",
+    "el_salvador",
+    "guatemala",
+    "guyana",
+    "honduras",
+    "jamaica",
+    "nicaragua",
+    "panama",
+    "suriname",
+    "trinidad_tobago"
+   ],
+   "rights_url": "https://www.todosbiz.com/en/contact",
+   "source": "reported, with evidence",
+   "website": "https://www.todosbiz.com/en/"
   },
   "more-tr-sor-du-patrimoine": {
    "email": "rgpd@tresordupatrimoine.fr",

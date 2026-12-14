@@ -8,6 +8,7 @@ import json
 import os
 import random
 import socket
+import ssl
 import sys
 from pathlib import Path
 from unittest import mock
@@ -18,6 +19,12 @@ from .support import FdbCase
 
 
 GOOD = {'name': 'Lawn Bowls Fanatic', 'about': 'Rolls on Sundays.', 'sites': ['https://www.example.com/', 'https://www.example.org/clubs/', 'https://news.example.net/bowls/']}
+
+
+def dns_answer(ip, scope=0):
+    if ':' in ip:
+        return (socket.AF_INET6, socket.SOCK_STREAM, 6, '', (ip, 443, 0, scope))
+    return (socket.AF_INET, socket.SOCK_STREAM, 6, '', (ip, 443))
 
 
 class FakeBrowser:
@@ -124,6 +131,7 @@ class PersonaTests(FdbCase):
                 raise err
             self.assertFalse(persona.allowed('https://broken-http.example.com/', {}, broken))
 
+    @mock.patch.object(persona.urllib.request, 'getproxies', lambda: {})
     def test_robots_are_read_only_from_public_websites(self):
         # A redirect is followed only to an address a persona could name itself.
         asked, follow = persona.urllib.request.Request('https://www.example.com/robots.txt'), persona.StayPublic()
@@ -151,6 +159,64 @@ class PersonaTests(FdbCase):
                 with self.assertRaises(OSError):
                     persona.fetch_robots('https://www.example.com')
             self.assertEqual(connect.call_args[0][0] if connect.called else None, reached)
+
+    def test_the_first_page_is_checked_even_with_cached_rules(self):
+        with mock.patch.object(persona.urllib.request, 'build_opener') as opener:
+            for site in ('http://www.example.com', 'https://localhost', 'https://www.example.com:8443', 'file:///tmp'):
+                self.assertFalse(persona.allowed(site, {'https://www.example.com': True}), site)
+                with self.assertRaises(errors.Oops):
+                    persona.fetch_robots(site)
+            opener.assert_not_called()
+
+    @mock.patch.object(persona.urllib.request, 'getproxies', lambda: {})
+    def test_one_non_public_answer_stops_the_whole_lookup(self):
+        public = dns_answer('93.184.215.14')
+        blocked = ['224.0.0.1', '192.0.0.8', '100.64.0.1', '169.254.169.254', '::1', 'ff02::1', 'fe80::1%3',
+                   '::ffff:127.0.0.1', '64:ff9b::7f00:1', '64:ff9b:1::1', '2002::1', '3fff::1', '2001:4860::1%3']
+        for ip in blocked:
+            with self.subTest(ip=ip), mock.patch.object(socket, 'getaddrinfo', return_value=[public, dns_answer(ip)]), \
+                    mock.patch.object(socket, 'create_connection', side_effect=AssertionError('must not connect')):
+                self.assertFalse(persona.allowed('https://www.example.com/', {}))
+        for answers in ([], [dns_answer('2001:4860::1', scope=3)]):
+            with mock.patch.object(socket, 'getaddrinfo', return_value=answers), self.assertRaises(OSError):
+                persona.public_addresses('www.example.com', 443)
+
+    @mock.patch.object(persona.urllib.request, 'getproxies', lambda: {})
+    def test_robots_redirects_check_every_hop_before_connecting(self):
+        # Run the real redirect, HTTP and robots handlers. Only DNS, the sockets and TLS are stand-ins.
+        def redirect(path):
+            return ('HTTP/1.1 302 Found\r\nLocation: ' + path + '\r\nContent-Length: 0\r\n\r\n').encode()
+
+        def connection(address, *args):
+            reached.append(address)
+            sock = mock.Mock()
+            sock.makefile.return_value = io.BytesIO(responses.pop(0))
+            return sock
+
+        first = '93.184.215.14'
+        other = 'https://rules.example.org/robots.txt'
+        public = '2001:4860:4860::8888'
+        rules = b'HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nUser-agent: *\nDisallow: /private/\n'
+        for last, ok in ((public, True), ('64:ff9b::5db8:d70e', True), ('::ffff:93.184.215.14', True), ('::1', False)):
+            responses, reached = [redirect('/rules'), redirect(other), rules], []
+            answers = [[dns_answer(ip)] for ip in (first, first, last)]
+            with self.subTest(last=last), mock.patch.object(socket, 'getaddrinfo', side_effect=answers) as lookup, \
+                    mock.patch.object(socket, 'create_connection', side_effect=connection), \
+                    mock.patch.object(ssl.SSLContext, 'wrap_socket', side_effect=lambda sock, **kw: sock) as tls:
+                cache = {}
+                self.assertEqual(persona.allowed('https://www.example.com/fishing/', cache), ok)
+                self.assertFalse(persona.allowed('https://www.example.com/private/', cache))
+                self.assertEqual([call[0][0] for call in lookup.call_args_list], ['www.example.com', 'www.example.com', 'rules.example.org'])
+                self.assertEqual(reached, [(first, 443)] * 2 + ([(last, 443)] if ok else []))
+                self.assertEqual([call[1]['server_hostname'] for call in tls.call_args_list], ['www.example.com'] * 2 + (['rules.example.org'] if ok else []))
+
+        for hops in (5, 6):
+            responses, reached = [redirect('/rules/' + str(i)) for i in range(hops)] + [rules], []
+            with mock.patch.object(socket, 'getaddrinfo', return_value=[dns_answer(first)]), \
+                    mock.patch.object(socket, 'create_connection', side_effect=connection), \
+                    mock.patch.object(ssl.SSLContext, 'wrap_socket', side_effect=lambda sock, **kw: sock):
+                self.assertEqual(persona.allowed('https://www.example.com/', {}), hops == 5)
+                self.assertEqual(len(reached), 6)
 
     def test_a_session_keeps_to_its_minutes_and_reads_only_the_persona_pages(self):
         who = dict(persona.check(GOOD), key='lawn-bowls-fanatic')
@@ -291,3 +357,44 @@ while True:
             with self.assertRaises(errors.Oops):
                 browser.find()
         self.assertTrue(storage.home().exists())
+
+    def test_browser_override_must_be_a_full_executable_path(self):
+        folder = Path(self.folder.name)
+        program = folder / 'Browser With Spaces.exe'
+        program.touch(mode=0o700)
+        with mock.patch.dict(os.environ, {'FDB_BROWSER': str(program)}):
+            self.assertEqual(browser.find(), (program.stem, str(program.resolve())))
+            (folder / 'nested').mkdir()
+            os.environ['FDB_BROWSER'] = str(folder / 'nested' / '..' / program.name)
+            with self.assertRaisesRegex(errors.Oops, 'FDB_BROWSER'):
+                browser.find()
+            previous = os.getcwd()
+            try:
+                os.chdir(folder)
+                os.environ['FDB_BROWSER'] = program.name
+                with self.assertRaisesRegex(errors.Oops, 'FDB_BROWSER'):
+                    browser.find()
+            finally:
+                os.chdir(previous)
+            other = folder / 'browser.cmd'
+            other.touch(mode=0o700 if os.name == 'nt' else 0o600)
+            os.environ['FDB_BROWSER'] = str(other)
+            with self.assertRaisesRegex(errors.Oops, 'FDB_BROWSER'):
+                browser.find()
+
+    def test_browser_lookup_skips_the_working_directory(self):
+        folder = Path(self.folder.name)
+        install = folder / 'installed'
+        install.mkdir()
+        name = 'test-browser' + ('.exe' if os.name == 'nt' else '')
+        for parent in (folder, install):
+            (parent / name).touch(mode=0o700)
+        browsers = {'Test': ('missing.exe', 'missing.app', ('test-browser',))}
+        previous = os.getcwd()
+        try:
+            os.chdir(folder)
+            with mock.patch.object(browser, 'NAMES', browsers), mock.patch.dict(os.environ, {
+                    'FDB_BROWSER': '', 'PATH': os.pathsep.join(['.', '', str(install)])}):
+                self.assertEqual(browser.find(), ('Test', str(install / name)))
+        finally:
+            os.chdir(previous)

@@ -126,6 +126,8 @@ Run `python fuck_data_brokers.py forms`. You get a page with a link to each brok
 
 Before you open one, `python fuck_data_brokers.py checkform req-1a2b3c4d` reads the form and tells you what it would take from you: what is required, what you can leave empty, and whether it insists on anything your letter never gave them, like a phone number, street address, birthday or ID. It reads the page only from the broker's own website or a known privacy form service (OneTrust, Google Forms and the like), with no cookies and nothing about you, and fills in nothing. When a reply says "use our form" and links to it, that link is the one kept.
 
+If your network requires an HTTPS proxy for a site, the tool skips that form check. It cannot verify which address the proxy would contact. You can still open the form yourself.
+
 If a form demands a photo of your ID, close the tab. They sell personal data. They are not getting more of it from you.
 
 Then tell the tool, so the request does not die there:
@@ -184,7 +186,7 @@ A broker that refuses twice gets a final notice with seven days to act. After th
 
 ## Where it works
 
-The letter quotes the law of the place you live. You pick it once, in setup.
+Pick where you live in setup. The tool uses that choice to select local brokers and the wording of your request. Places marked **privacy policy** let you reach those brokers with a general request while local rights and complaint routes are still being checked.
 
 | You live in | The letter quotes | Who takes complaints |
 |---|---|---|
@@ -226,9 +228,39 @@ The letter quotes the law of the place you live. You pick it once, in setup.
 | Peru | Law 29733 and its Regulation, Article 26.5 | Autoridad Nacional de Protección de Datos Personales |
 | Uruguay | Law 18,331, Articles 15 and 21 | Unidad Reguladora y de Control de Datos Personales |
 | Israel | Protection of Privacy Law, sections 13 and 17F | Privacy Protection Authority |
+| India | Your broker's privacy policy until 13 May 2027, then the DPDP Act where it applies | The company's grievance officer first, then the Data Protection Board of India for covered grievances from that date |
+| Türkiye | [Law No. 6698](https://www.kvkk.gov.tr/Icerik/6649/Personal-Data-Protection-Law), Articles 7, 11 and 13 | Personal Data Protection Board |
+| South Korea | [Personal Information Protection Act](https://elaw.klri.re.kr/eng_mobile/viewer.do?hseq=62389&key=15&type=sogan), Article 37 | KISA Privacy Call Center |
+| Singapore | [Personal Data Protection Act 2012](https://sso.agc.gov.sg/Act/PDPA2012?WholeDoc=1), sections 16 and 25 | Personal Data Protection Commission |
+| Hong Kong | [Personal Data (Privacy) Ordinance](https://www.pcpd.org.hk/english/resources_centre/publications/files/GN_DM_e.pdf), sections 35G and 35L | Privacy Commissioner for Personal Data |
+| Taiwan | [Personal Data Protection Act](https://law.pdpc.gov.tw/EngLawContent.aspx?id=5&lan=E), Articles 3, 11, 13 and 20 | The authority responsible for the broker's industry |
+| Albania | [Law No. 124/2024](https://www.idp.al/wp-content/uploads/2025/08/Eng-_Law-124_2024-_On-Personal-Data-Protection.pdf), Articles 15 and 19 | Commissioner for the Right to Information and Protection of Personal Data |
+| Bosnia and Herzegovina | [Law on Personal Data Protection](https://www.azlp.ba/Gradani/default.aspx?id=4702&langTag=bs-BA&pageIndex=1&template_id=149), Articles 19 and 23 | Personal Data Protection Agency |
+| Kosovo | [Law No. 06/L-082](https://gzk.rks-gov.net/ActDetail.aspx?ActID=18616&langid=2), Articles 16 and 21 | Information and Privacy Agency |
+| Montenegro | [Law on Personal Data Protection](https://www.azlp.me/storage/docs/zajednicka/zakoni/Zakon%20o%20zastiti%20podataka%20o%20licnosti%20-2024.pdf), Articles 15 and 44 until [19 March 2027](https://www.sluzbenilist.me/propisi/398066), then a policy request pending review | Agency for Personal Data Protection and Free Access to Information |
+| North Macedonia | [Law on Personal Data Protection](https://azlp.mk/kontrolori/chpp/), Article 96 | Personal Data Protection Agency |
+| Serbia | [Law on Personal Data Protection](https://poverenik.rs/zastita-podataka/kako-da-ostvarite-svoja-prava/?script=lat), Articles 30 and 37 | Commissioner for Information of Public Importance and Personal Data Protection |
+| Ukraine | [Law No. 2297-VI](https://www.ombudsman.gov.ua/uk/zahist-personalnih-danih-faq), Article 8 | Ukrainian Parliament Commissioner for Human Rights |
+| Moldova | [Law No. 195/2024](https://www.caa.md/sites/default/files/users-media/media-13/Cadrul%20Normativ/Legi%20%C8%99i%20HGRM/09%20RO.pdf), Articles 17 and 21 | National Centre for Personal Data Protection |
+| Costa Rica | [Law No. 8968](https://www.tse.go.cr/pdf/normativa/leydeprotecciondelapersona.pdf), Article 7 | PRODHAB |
+| El Salvador | [Decree No. 144](https://ace.gob.sv/documentos/decretos/decreto_144_proteccion_datos.pdf), Articles 10 and 12 | Agencia de Ciberseguridad del Estado |
+| Nicaragua | [Law No. 787](https://sajurin.enriquebolanos.org/docs/G-2012-03-29.pdf), Articles 25 and 26 | Dirección de Protección de Datos Personales under Article 48. Filing service unverified |
+| Panama | [Law No. 81 of 2019](https://antai.gob.pa/wp-content/uploads/2019/09/Ley-81-de-2019-Proteccion-de-Datos-Personales.pdf), Article 15 | ANTAI |
+| Dominican Republic | [Law No. 172-13](https://dgii.gov.do/transparencia/marcoLegal/Documents/Leyes/172-13.pdf), Article 71 | A court through a habeas data action |
+| Jamaica | [Data Protection Act, 2020](https://icta.gov.jm/wp-content/uploads/2025/10/The-Data-Protection-Act-2020-No.-7-July-10-2020.pdf), section 10 | Office of the Information Commissioner |
+| Barbados | [Data Protection Act, 2019-29](https://oag.gov.bb/attachments/Data%20Protection%20Act%2C%202019-29.pdf), section 17 | Data Protection Commissioner |
+| The Bahamas | [Data Protection (Privacy of Personal Information) Act](https://cdn.bahamas.gov.bs/tenant/tenantministryoffinance/documents/All%20Documents/DataProtectionAct2003-20240425052359.pdf), section 11 | Data Protection Commissioner |
+| Belize | The broker's own privacy policy | No route configured in this tool |
+| Guatemala | The broker's own privacy policy | No route configured in this tool |
+| Honduras | The broker's own privacy policy | No route configured in this tool |
+| Trinidad and Tobago | The broker's own privacy policy | No route configured in this tool |
+| Guyana | The broker's own privacy policy | No route configured in this tool |
+| Suriname | The broker's own privacy policy | No route configured in this tool |
 | Anywhere else | The broker's own privacy policy | No route configured in this tool |
 
 **In the EU, UK or Brazil?** The broker list comes from US registries, because the US is where brokers are made to register. Your law still reaches them: the GDPR covers a company outside the EU that offers services to people in the EU or tracks what they do there (Article 3(2)), the UK GDPR does the same for people in the UK (Article 3(2)), and Brazil's law covers a company that processes the data of people in Brazil (Article 3). Add any broker from your own country with the `add` command.
+
+**In India?** Choose India in setup. The tool asks for deletion and written confirmation now. From [13 May 2027](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2336151), new requests also invoke sections 11 and 12 of the [Digital Personal Data Protection Act](https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf) for data you previously consented to have processed. Processing outside India must be linked to offering goods or services to people in India. Some public data and other processing are exempt. The [Rules](https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf) allow up to 90 days to answer a grievance. The tool's 30-day reminder is just a reminder.
 
 **In Australia?** Australian law has no general right to have your data deleted yet. The letter uses what the law does give you: Australian Privacy Principle 7.6 lets you tell a company to stop sending you direct marketing, to stop using or disclosing your details to help others market to you, and to name where it got them; it must do so free and within a reasonable period, which the regulator generally treats as 30 days. The letter also withdraws your consent, and asks the broker to destroy or de-identify what it no longer needs, which APP 11.2 requires. Most businesses with turnover of $3 million or less are outside the Privacy Act, but not one that trades in personal information without consent (section 6D(4)). A company outside Australia is covered only if it carries on business in Australia (section 5B), and many brokers on the US registries do not; for those the letter is a request, not a demand. Add any Australian broker with the `add` command.
 
@@ -293,11 +325,33 @@ One fair point for the brokers: a company with real doubts about who is asking m
 
 It gets the request made properly, answered, chased and escalated. You have to take the broker's word for whether it really deleted you, and the tool says so: it reports "they say deleted", not "deleted".
 
+For a public listing, save its URL privately and check the live page again after the broker's stated processing time. A search engine can keep showing an old snippet after the page disappears.
+
+For **UnMask**, [a user reported](https://github.com/gary23w/f-ck_data_brokers/issues/134) that the first request went unanswered and a follow-up with the listing URL worked. They were told to allow 48 hours after confirmation. If your listing is still up, check [UnMask's current privacy options](https://unmask.com/privacy-rights/) before following up. The tool uses the registered contact. It won't forward your details to an address supplied only in a public report.
+
 ## Where your data lives
 
 In one file, `state.json`, in a folder called `.fuck_data_brokers` in your home directory. Letters waiting to be sent are in `outbox` beside it. Nothing is uploaded anywhere. Delete the folder and it is gone.
 
-To keep it somewhere else, set the `FDB_HOME` environment variable to a folder. One folder per person lets one copy of the tool look after a whole household: run it with each person's folder in turn, or give each person their own entry in your AI's MCP settings with `"env": {"FDB_HOME": "/path/to/their/folder"}`. The letters are written in that person's own name, so send them from that person's own mailbox.
+Set **`FDB_HOME`** before running the tool to choose a different folder for your records, drafts and pages. For example, on Linux or macOS, run
+
+```sh
+export FDB_HOME="$HOME/.local/share/fdb"
+python fuck_data_brokers.py status
+```
+
+In PowerShell, run
+
+```powershell
+$env:FDB_HOME = Join-Path $env:LOCALAPPDATA "fdb"
+python fuck_data_brokers.py status
+```
+
+These settings last for the current shell. Put the setting in your shell profile to keep it, and set it separately for scheduled runs or an MCP server. If you already use the tool, stop any scheduled runs and move the **whole** existing folder to the new location first. An empty folder starts a fresh record and can lead to duplicate letters. Check `status` before you send again.
+
+Use a separate folder for each person. For MCP, give each person an entry with `"env": {"FDB_HOME": "/path/to/their/folder"}`. Send each person's letters from their own mailbox.
+
+Give `FDB_HOME` the full path of a private folder you own. Use the actual folder and leave out symbolic links, Windows junctions and `..` steps. On Linux and macOS, an existing folder you select must have group and other write permissions turned off. The tool leaves its permissions alone.
 
 ## The broker list
 
@@ -378,7 +432,9 @@ python fuck_data_brokers.py persona run tractor
 - **Make your own.** `persona template` prints one to fill in, `persona add myfile.json` takes it in. A persona is a name and a list of pages, nothing else. Good ones are welcome as pull requests.
 - **Let it pile up.** Once is a blip. Put `persona run tractor` on a schedule; `persona status` shows what you have worn.
 - **It needs** Chrome, Edge, Brave or Chromium. It uses a separate browser profile of its own, so your everyday browser, cookies and logins are never touched.
+- **To choose a browser yourself**, set `FDB_BROWSER` to the full path of a browser you trust. Use the actual executable (a local `.exe` file on Windows). Leave out links and command-line options.
 - **It never** clicks, types, signs in or downloads, and it leaves alone any site whose robots file refuses automated visits.
+- **If the rules cannot be checked safely**, the persona skips the site. This includes sites that require an HTTPS proxy, point to a private address or redirect the robots request more than five times.
 
 It is not a perfect answer. It cannot change a record a broker holds under your name, and nobody can measure how much it muddies the rest. Ads and prices on your connection may start to follow the persona, so pick a harmless one. The letters delete. This is noise.
 

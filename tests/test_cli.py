@@ -14,6 +14,13 @@ from .support import FdbCase
 
 
 class CliTests(FdbCase):
+    def test_help_explains_how_to_choose_the_output_folder(self):
+        with contextlib.redirect_stdout(io.StringIO()) as shown, self.assertRaises(SystemExit) as stop:
+            cli.main(['--help'])
+        self.assertEqual(stop.exception.code, 0)
+        self.assertIn('FDB_HOME', shown.getvalue())
+        self.assertIn('~/.fuck_data_brokers', shown.getvalue())
+
     def test_nothing_ends_in_a_stack_trace(self):
         def run(argv, typed=()):
             answers, shown = iter(typed), io.StringIO()

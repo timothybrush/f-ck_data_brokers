@@ -2549,6 +2549,126 @@
     "eu"
    ],
    "checked": "2026-12-09"
+  },
+  {
+   "name": "AllPeople",
+   "website": "https://allpeople.com",
+   "rights_url": "https://allpeople.com/removal",
+   "evidence": "https://allpeople.com/",
+   "only": [
+    "california",
+    "new_jersey",
+    "virginia",
+    "minnesota",
+    "nebraska",
+    "new_hampshire",
+    "oregon",
+    "delaware",
+    "montana",
+    "iowa",
+    "texas",
+    "utah",
+    "indiana",
+    "kentucky",
+    "maryland",
+    "rhode_island",
+    "colorado",
+    "connecticut",
+    "tennessee",
+    "us_other"
+   ],
+   "business": true,
+   "checked": "2026-12-14"
+  },
+  {
+   "name": "Data-IQ",
+   "email": "privacy@data-iq.co.nz",
+   "website": "https://data-iq.co.nz",
+   "rights_url": "https://data-iq.co.nz/privacy-policy/",
+   "evidence": "https://data-iq.co.nz/privacy-policy/",
+   "only": [
+    "new_zealand"
+   ],
+   "checked": "2026-12-14"
+  },
+  {
+   "name": "RecordOwl",
+   "website": "https://recordowl.com",
+   "rights_url": "https://recordowl.com/contact?topic=data",
+   "evidence": "https://recordowl.com/privacy",
+   "only": [
+    "singapore"
+   ],
+   "business": true,
+   "checked": "2026-12-14"
+  },
+  {
+   "name": "Kerko",
+   "website": "https://kerko.com/en",
+   "rights_url": "https://kerko.com/en/privacy",
+   "evidence": "https://kerko.com/en/blog/te-dhenat-personale-dhe-publike",
+   "only": [
+    "kosovo"
+   ],
+   "business": true,
+   "checked": "2026-12-14"
+  },
+  {
+   "name": "TodosBiz",
+   "website": "https://www.todosbiz.com/en/",
+   "rights_url": "https://www.todosbiz.com/en/contact",
+   "evidence": "https://www.todosbiz.com/en/",
+   "only": [
+    "costa_rica",
+    "el_salvador",
+    "nicaragua",
+    "panama",
+    "dominican_republic",
+    "jamaica",
+    "barbados",
+    "bahamas",
+    "belize",
+    "guatemala",
+    "honduras",
+    "trinidad_tobago",
+    "guyana",
+    "suriname"
+   ],
+   "business": true,
+   "checked": "2026-12-14"
+  },
+  {
+   "name": "Dateas",
+   "website": "https://www.dateas.com/es/servicios/buscar-personas",
+   "rights_url": "https://www.dateas.com/es/baja_datos",
+   "evidence": "https://www.dateas.com/es/servicios/buscar-personas",
+   "only": [
+    "argentina"
+   ],
+   "checked": "2026-12-14"
+  },
+  {
+   "name": "Riesgo Online",
+   "email": "info@riesgoonline.com",
+   "website": "https://riesgoonline.com",
+   "rights_url": "https://riesgoonline.com/legal/",
+   "evidence": "https://riesgoonline.com/soluciones/prospecting-marketing/",
+   "request_subject": "DERECHO DE RECTIFICACIÓN, ACTUALIZACIÓN O SUPRESIÓN",
+   "only": [
+    "argentina"
+   ],
+   "checked": "2026-12-14"
+  },
+  {
+   "name": "B2BHint",
+   "website": "https://b2bhint.com/es/data-sources/mexico--155",
+   "rights_url": "https://b2bhint.com/es/contact-us",
+   "evidence": "https://b2bhint.com/es",
+   "only": [
+    "mexico"
+   ],
+   "business": true,
+   "checked": "2026-12-14"
   }
  ],
  "looked_at": {
@@ -2632,8 +2752,7 @@
   "CIAL Dun & Bradstreet": "Read 2026-11-29. A commercial database of Latin American companies with a privacy request form (https://es.cialdnb.com/privacy-request); nothing read says what it holds about people.",
   "Sección Amarilla": "Read 2026-11-29. A business advertising directory; its privacy page is the advertising contract and prints no privacy address.",
   "Cosmos Online": "Read 2026-11-29. A directory of industrial suppliers; its ARCO route is for its own registered users.",
-  "EUREK": "Read 2026-11-29. A directory of supplier companies; it holds a person's details only when a listing is a sole trader's, and removal goes by the listing's address (hola@eurek.com.mx).",
-  "B2BHint": "Read 2026-11-29. Its pages turned the reader away, so nothing could be confirmed.",
+  "EUREK": "Read 2026-12-14. https://eurek.com.mx/aviso-privacidad-directorio/ describes business listings, with removal by listing. It says the data are neither sold nor transferred.",
   "ATIA Buró": "Read 2026-11-29. Background or tenant screening ordered by an employer or landlord, a consumer report like credit reporting, which this tool does not cover.",
   "Revisame": "Read 2026-11-29. Background or tenant screening ordered by an employer or landlord, a consumer report like credit reporting, which this tool does not cover.",
   "Buró de Crédito": "Read 2026-11-29. Credit reporting, which this tool does not cover.",
@@ -2655,9 +2774,8 @@
   "CRIF Information Services Bahamas": "Read 2026-11-29. Credit reporting, which this tool does not cover.",
   "EveryData ECCU": "Read 2026-11-29. Credit reporting, which this tool does not cover.",
   "Caribbean Credit Bureau (CCB)": "Read 2026-11-29. Credit reporting, which this tool does not cover.",
-  "Yello Media Group (FindYello)": "Read 2026-11-29. Its privacy page turned the reader away, and the tool has no place for the Caribbean yet.",
+  "Yello Media Group (FindYello)": "Checked 2026-12-14. The privacy notice describes withdrawal of consent, but no specific route for removing a residential directory listing could be verified.",
   "TSTT / bmobile": "Read 2026-11-29. A phone company's directory: an unlisted number is asked of the phone company by its own customer.",
-  "TodosBiz": "Read 2026-11-29. Its pages turned the reader away, so nothing could be confirmed.",
   "ServiYaPR": "Read 2026-11-29. A Puerto Rico directory of service businesses; its removal page is for business listings.",
   "First Advantage": "Read 2026-11-29. Background or tenant screening ordered by an employer or landlord, a consumer report like credit reporting, which this tool does not cover.",
   "Greenlight Background Checks": "Read 2026-11-29. Background or tenant screening ordered by an employer or landlord, a consumer report like credit reporting, which this tool does not cover.",
@@ -2677,29 +2795,26 @@
   "Ukrainian Bureau of Credit Histories (UBKI)": "Read 2026-11-29. Credit reporting, which this tool does not cover.",
   "First All-Ukrainian Bureau of Credit Histories (PVBKI)": "Read 2026-11-29. Credit reporting, which this tool does not cover.",
   "International Bureau of Credit Histories (MBKI)": "Read 2026-11-29. Credit reporting, which this tool does not cover.",
-  "CompanyWall Business": "Read 2026-11-29. Company records that can name owners and managers. The tool has no place for the Western Balkans yet.",
+  "CompanyWall Business": "Checked 2026-12-14. It publishes company data including managers, but the group contact page does not establish a privacy route for named individuals in each national database.",
   "LRC BIS": "Read 2026-11-29. Business reports about companies; nothing read shows data about private people.",
   "Open Corporates Albania": "Read 2026-11-29. Its pages turned the reader away, so nothing could be confirmed.",
-  "Kerko": "Read 2026-11-29. It republishes the owners named in the Kosovo business registry; a person named there can use the \"Request name removal\" button on the profile, or write to info@kerko.com. The tool has no place for Kosovo yet.",
-  "InfoBiz": "Read 2026-11-29. Business information reports. The tool has no place for Moldova yet.",
-  "YouControl": "Read 2026-11-29. Its pages turned the reader away, so nothing could be confirmed.",
+  "InfoBiz": "Read 2026-12-14. Business information reports. The security policy describes data supplied by site users. No confirmed individual removal route for the reports.",
+  "YouControl": "Read 2026-12-14. It offers checks on individuals. Its data protection policy identifies website visitors and registered users as the people covered. No confirmed request route for individuals who appear only in a report.",
   "Opendatabot": "Read 2026-11-29. Its pages turned the reader away, so nothing could be confirmed.",
   "BH Telecom": "Read 2026-11-29. A phone company's own directory: a listing is changed or hidden by asking the phone company as its customer.",
   "Telekom Srbija (11811)": "Read 2026-11-29. A phone company's own directory: a listing is changed or hidden by asking the phone company as its customer.",
   "Orion Telekom Crna Gora": "Read 2026-11-29. A phone company's own directory: a listing is changed or hidden by asking the phone company as its customer.",
-  "Kyivstar": "Read 2026-11-29. A mobile operator's targeted SMS product built on its own subscribers' data. The tool has no place for Ukraine yet.",
-  "Vodafone Ukraine (Big Data Scoring)": "Read 2026-11-29. A mobile operator's scoring product built on its own subscribers' data. The tool has no place for Ukraine yet.",
+  "Kyivstar": "Read 2026-11-29. A mobile operator's targeted SMS product built on its own subscribers' data.",
+  "Vodafone Ukraine (Big Data Scoring)": "Read 2026-11-29. A mobile operator's scoring product built on its own subscribers' data.",
   "Intimate Merger (IM-DMP)": "Read 2026-11-29. An advertising audience platform keyed to browsers; its opt-out page offers browser tracking refusal, which a letter cannot do.",
   "Tokyo Shoko Research (TSR)": "Read 2026-11-29. It sells data on company executives and stops third-party provision on request, but its request address is shown only as an image and the request must come with an identity document. The tool never hands over ID.",
-  "SK Planet (Planet AD DMP)": "Read 2026-11-29. An advertising data platform. The tool has no place for South Korea yet.",
-  "Data-IQ": "Read 2026-11-29. Its pages turned the reader away, so nothing could be confirmed.",
+  "SK Planet (Planet AD DMP)": "Advertising audience segments. No verified route for looking up a person's record by name or email.",
   "Data Insight": "Read 2026-11-29. It works on its clients' own customer data; nothing read shows it selling data about people.",
-  "Dun & Bradstreet Singapore": "Read 2026-11-29. A business database with professional contacts. The tool has no place for Singapore yet.",
-  "RecordOwl": "Read 2026-11-29. Company profiles naming corporate roles from Singapore records. The tool has no place for Singapore yet.",
+  "Dun & Bradstreet Singapore": "Read 2026-12-14. The B2B database includes professional contacts. https://dnb.com.sg/privacy/ gives officers for queries, access and correction. No verified removal address or form for the marketing database.",
   "SGPBusiness / HKGBusiness": "Read 2026-11-29. Its pages turned the reader away, so nothing could be confirmed.",
-  "Taiwan Economic Journal (TEJ)": "Read 2026-11-29. A financial database of directors' holdings; its pages failed the secure connection check. The tool has no place for Taiwan yet.",
+  "Taiwan Economic Journal (TEJ)": "Read 2026-12-14. The director holdings product tracks individuals, but the privacy notice covers visitors to the website. No removal route confirmed for the financial data product.",
   "HKT (1081 directory)": "Read 2026-11-29. A phone company's own directory: a listing is changed or hidden by asking the phone company as its customer.",
-  "Chunghwa Yellow Pages": "Read 2026-11-29. A telephone and business directory. The tool has no place for Taiwan yet.",
+  "Chunghwa Yellow Pages": "A telephone and business directory. No separate privacy route confirmed for a list of individuals.",
   "White Pages and Yellow (New Zealand)": "Read 2026-11-29. A phone company's own directory: a listing is changed or hidden by asking the phone company as its customer.",
   "CIC (Japan)": "Read 2026-11-29. Credit reporting, which this tool does not cover.",
   "Japan Credit Information Reference Centre (JICC)": "Read 2026-11-29. Credit reporting, which this tool does not cover.",
@@ -2747,8 +2862,6 @@
   "CRIF Tajikistan": "Read 2026-11-29. Credit reporting, which this tool does not cover.",
   "Credit Histories Bureau Somoniyon": "Read 2026-11-29. Credit reporting, which this tool does not cover.",
   "DTM Deutsche Tele Medien GmbH": "Read 2026-11-30. A directory publisher (Das Telefonbuch, Gelbe Seiten, Das Örtliche); its pages describe publishing directory entries from the telecom providers, not renting or selling lists of private people.",
-  "Riesgo Online": "Read 2026-12-01. Its pages turned the reader away.",
-  "Dateas": "Read 2026-12-01. Its pages turned the reader away.",
   "Nosis": "Credit and commercial reports, which this tool does not cover.",
   "Fidelitas": "Credit and commercial reports, which this tool does not cover.",
   "Equifax Argentina (Veraz)": "Credit reporting, which this tool does not cover.",
@@ -3038,7 +3151,6 @@
   "Affluense.ai": "Read 2026-12-05. Wealth-prospect SaaS for enterprise customers in India and Singapore; no single sentence on its pages says it sells or shows data about named people.",
   "AllAreaCodes (allareacodes.com)": "Tried 2026-12-05. Home page and privacy page returned status 403.",
   "AllHighSchools.com": "Tried 2026-12-05. Status 403 on home page.",
-  "AllPeople (allpeople.com)": "Tried 2026-12-05. Status 403 on home page.",
   "AllPeople.biz": "Tried 2026-12-05. Directory of business contacts for India; the privacy and removal pages returned 403.",
   "Amedisys, Inc. (amedisys.com)": "Read 2026-12-05. Home health and hospice care provider, not a data broker.",
   "Anymail Finder (anymailfinder.com)": "Read 2026-12-05. A business email finder with an Opt Out link in its footer; the page behind it and a privacy address were not reached, so no removal route was read.",
@@ -3288,7 +3400,18 @@
   "1188.lv (SIA Helio Media)": "Read 2026-12-09. A directory and news site; its privacy policy describes no sale or rental of data.",
   "118.lt": "Checked 2026-12-09. Its site refused the connection, so nothing could be confirmed.",
   "Leadsson": "Read 2026-12-09. It only passes requests on; its own pages say the lists are made and delivered by SUPEReROI AB, which holds a publishing certificate (utgivningsbevis) for its database.",
-  "InsightOne Nordic AB": "Read 2026-12-14. Its privacy policy dated 2026-02-04 directs rights requests to the data protection officer by post with identification. It gives the email address for questions. No email or web form for exercising rights was confirmed."
+  "InsightOne Nordic AB": "Read 2026-12-14. Its privacy policy dated 2026-02-04 directs rights requests to the data protection officer by post with identification. It gives the email address for questions. No email or web form for exercising rights was confirmed.",
+  "CourtRecords.us state sites": "Checked 2026-12-14. The 49 state domains in issue 93 use CourtRecords.us. https://courtrecords.us/privacy/ covers the state sites and names InfoPay and Intermedia Ventures. Both already have California entries. The state privacy pages direct sale and sharing choices to the same site.",
+  "State arrest guides (issue 93)": "Checked 2026-12-14. The submission groups 50 different domains under Arrests.org. Samples including www.alabamaarrests.org and www.ohioarrests.org describe guides to county and state records. No evidence that the same company operates all 50 or that an address at arrests.org takes removal requests for them.",
+  "PeopleWhiz spelling variants": "Checked 2026-12-14. Thirteen sites in issue 93 point to the same PeopleWhiz opt-out page. Peoplewhiz, Inc. is on the California registry. No separate removal route confirmed. The other two sites in the group, azerch.com and mashpanel.com, have their own notes.",
+  "AnswerLady (answerlady.com)": "Checked 2026-12-14. The supplied address is the Peoplefinders contact already on the California registry. The AnswerLady page provided no separate privacy route.",
+  "BackgroundChecks.org": "Read 2026-12-14. A directory of public record searches. The submitted opt-out goes to BeenVerified, already listed, and no separate removal route for this site was confirmed.",
+  "EasyBackgroundChecks.com and Snoopstation.com": "Read 2026-12-14. Both name Intelius and link to its privacy center for requests. Intelius is already listed.",
+  "FreePeopleSearch.io": "Tried 2026-12-14. The site would not load. The submitted address is on freepeoplesearch.com, a different domain with its own registry entry. No verified link between the two.",
+  "Neustar (neustar.com)": "Read 2026-12-14. https://www.transunion.com/privacy/neustar directs requests to TransUnion's privacy choices. The registries already cover Neustar Information Services and Neustar IP Intelligence.",
+  "PeopleConnect (peopleconnect.us)": "Checked 2026-12-14. Its suppression center serves brands including Intelius, TruthFinder and Instant Checkmate. Those companies already have registry entries. No additional request to the parent.",
+  "PublicRecordsSearcher.com": "Read 2026-12-14. https://publicrecordssearcher.com/privacy.php covers customer information. No confirmation that the proposed address on another domain, searchpublicrecords.com, accepts removal requests for this site.",
+  "premium.telephonedirectories.us": "Checked 2026-12-14. The proposed request goes to the parent domain TelephoneDirectories.us, already reviewed. No independent operator or new request route was established."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",

@@ -62,6 +62,7 @@ class HardeningTests(FdbCase):
         self.assertEqual(found['kind'], 'use_form')
         self.assertNotIn('collector', formcheck.request_form(self.state, self.state['requests'][request['ref']]))
 
+    @mock.patch.object(persona.urllib.request, 'getproxies', lambda: {})
     def test_a_form_page_is_read_only_from_public_websites(self):
         self.person()
         broker = self.state['brokers']['ca-1']
@@ -80,6 +81,17 @@ class HardeningTests(FdbCase):
         with self.assertRaises(errors.Oops) as told:
             formcheck.form_check(self.state, request['ref'], 'https://localhost:8443/admin')
         self.assertIn('could not be read', str(told.exception))
+
+    def test_a_proxy_cannot_pick_a_different_address_for_robots_or_forms(self):
+        self.person()
+        broker = self.state['brokers']['ca-1']
+        with mock.patch.object(persona.urllib.request, 'getproxies', return_value={'https': 'http://proxy.example.org:8080'}), \
+                mock.patch.object(persona.urllib.request, 'proxy_bypass', return_value=False), \
+                mock.patch.object(socket, 'getaddrinfo', side_effect=AssertionError('no lookup through a proxy')), \
+                mock.patch.object(socket, 'create_connection', side_effect=AssertionError('no proxy or direct connection')):
+            self.assertFalse(persona.allowed('https://www.example.com/', {}))
+            with self.assertRaisesRegex(OSError, 'proxy'):
+                formcheck.read_page('https://broker1.example.com/privacy', broker)
 
     def test_a_page_or_reply_made_to_stall_the_reader_does_not(self):
         started = time.perf_counter()

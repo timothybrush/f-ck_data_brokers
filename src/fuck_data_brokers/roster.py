@@ -21,6 +21,8 @@ def take(state, found):
     old_addresses = {key: broker.get('email') for key, broker in state['brokers'].items()}
     for key, broker in found.items():
         state['brokers'][key] = {**state['brokers'].get(key, {}), **broker}
+        if 'request_subject' not in broker:
+            state['brokers'][key].pop('request_subject', None)
         if not broker.get('email'):
             records.clear_mail(state, lambda item, k=key: item['ref'] in state['requests'] and state['requests'][item['ref']]['broker'] == k, sent=False)
     state['lists'] = registry.shipped()  # the lists this copy was brought up to date with: see keep_current

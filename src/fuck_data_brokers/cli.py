@@ -44,7 +44,8 @@ def main(argv=None):
 
 
 def run_cli(argv=None):
-    parser = argparse.ArgumentParser(prog='fuck_data_brokers', description='Make data brokers delete you. Run with no command for the menu.')
+    parser = argparse.ArgumentParser(prog='fuck_data_brokers', description='Make data brokers delete you. Run with no command for the menu.',
+                                     epilog='Set FDB_HOME to choose the folder for your records, drafts and pages. The default is ~/.fuck_data_brokers.')
     parser.add_argument('--version', action='version', version=commands.version_line())
     sub = parser.add_subparsers(dest='command')
     for name, text, takes in COMMANDS:

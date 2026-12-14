@@ -110,7 +110,7 @@ class BrokerListTests(FdbCase):
         shipped = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['brokers']
         self.assertTrue(shipped)
         for entry in shipped:
-            self.assertEqual(sorted(set(entry) - {'name', 'email', 'website', 'rights_url', 'evidence', 'checked', 'only', 'business'}), [], entry['name'])
+            self.assertEqual(sorted(set(entry) - {'name', 'email', 'website', 'rights_url', 'evidence', 'checked', 'only', 'business', 'request_subject'}), [], entry['name'])
             self.assertRegex(entry['evidence'], r'^https://', entry['name'] + ' says where it was read')
             self.assertTrue(set(entry.get('only', [])) <= set(laws.PLACES), entry['name'])
             if 'us_other' in entry.get('only', []):
@@ -125,6 +125,92 @@ class BrokerListTests(FdbCase):
         self.assertFalse(local & {r['broker'] for r in tracker.prepare(self.state, 9999) + tracker.prepare_forms(self.state, 9999)}, 'someone in California is never made to write to them')
         person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', '', 'Austria', 'eu')
         self.assertEqual(local & {r['broker'] for r in tracker.prepare(self.state, 9999)}, local, 'someone in the European Union is')
+
+    def test_allpeople_uses_its_removal_tool_only_for_us_work_contacts(self):
+        registry.MORE_LIST = self.more
+        key = 'more-allpeople'
+        entry = registry.read_more()[key]
+        bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        self.assertEqual(bundled[key], entry)
+        self.assertEqual(set(entry['only']), set(laws.US_PLACES))
+        self.assertEqual(entry['rights_url'], 'https://allpeople.com/removal')
+        self.assertEqual(entry['email'], '')
+        self.person('california')
+        roster.take(self.state, {key: entry})
+        self.assertFalse(tracker.prepare_forms(self.state))
+        self.assertEqual([r['broker'] for r in tracker.prepare_forms(self.state, match='AllPeople')], [key])
+
+    def test_new_zealand_and_singapore_routes_stay_in_their_own_markets(self):
+        registry.MORE_LIST = self.more
+        found = registry.read_more()
+        self.person('new_zealand')
+        roster.take(self.state, {key: found[key] for key in ('more-data-iq', 'more-recordowl')})
+        self.assertEqual([r['broker'] for r in tracker.prepare(self.state, match='Data-IQ')], ['more-data-iq'])
+        self.assertFalse(tracker.prepare_forms(self.state, match='RecordOwl'))
+        self.state['profile']['place'] = 'singapore'
+        self.assertFalse(tracker.prepare_forms(self.state), 'work contacts are off by default')
+        self.assertEqual([r['broker'] for r in tracker.prepare_forms(self.state, match='RecordOwl')], ['more-recordowl'])
+        self.assertEqual(found['more-recordowl']['email'], '')
+        self.assertEqual(found['more-recordowl']['rights_url'], 'https://recordowl.com/contact?topic=data')
+
+    def test_kerko_points_to_the_profile_removal_instructions(self):
+        registry.MORE_LIST = self.more
+        kerko = registry.read_more()['more-kerko']
+        self.assertEqual(kerko['only'], ['kosovo'])
+        self.assertTrue(kerko['business'])
+        self.assertEqual(kerko['email'], '')
+        self.assertEqual(kerko['rights_url'], 'https://kerko.com/en/privacy')
+
+    def test_todosbiz_has_one_optional_route_for_its_supported_markets(self):
+        registry.MORE_LIST = self.more
+        key = 'more-todosbiz'
+        entry = registry.read_more()[key]
+        self.assertEqual(entry['rights_url'], 'https://www.todosbiz.com/en/contact')
+        self.assertEqual(entry['email'], '')
+        self.assertEqual(set(entry['only']), {'costa_rica', 'el_salvador', 'nicaragua', 'panama',
+                                              'dominican_republic', 'jamaica', 'barbados', 'bahamas',
+                                              'belize', 'guatemala', 'honduras', 'trinidad_tobago', 'guyana', 'suriname'})
+        self.person('mexico')
+        roster.take(self.state, {key: entry})
+        self.assertFalse(tracker.prepare_forms(self.state, match='TodosBiz'))
+        for place in ('belize', 'guatemala', 'honduras', 'trinidad_tobago', 'guyana', 'suriname'):
+            self.state['profile']['place'] = place
+            request = tracker.prepare_forms(self.state, match='TodosBiz')[0]
+            self.assertEqual(request['law'], 'policy')
+            self.assertIn('your privacy policy', request['body'])
+            del self.state['requests'][request['ref']]
+        self.state['profile']['place'] = 'jamaica'
+        self.assertFalse(tracker.prepare_forms(self.state))
+        roster.business(self.state, True)
+        self.assertEqual([r['broker'] for r in tracker.prepare_forms(self.state)], [key])
+
+    def test_argentina_and_mexico_match_the_published_request_routes(self):
+        registry.MORE_LIST = self.more
+        found = registry.read_more()
+        self.person('argentina')
+        keys = ('more-dateas', 'more-riesgo-online', 'more-b2bhint')
+        roster.take(self.state, {key: found[key] for key in keys})
+        self.assertEqual([r['broker'] for r in tracker.prepare_forms(self.state)], ['more-dateas'])
+        request = tracker.prepare(self.state, match='Riesgo Online')[0]
+        self.assertEqual(request['subject'], 'DERECHO DE RECTIFICACIÓN, ACTUALIZACIÓN O SUPRESIÓN [' + request['ref'] + ']')
+        self.assertIn('Law No. 25,326', request['body'])
+        self.assertIn(laws.LAW_NAME['ley_25326'], tracker.prepare(self.state, 1)[0]['subject'])
+        self.assertFalse(tracker.prepare_forms(self.state, match='B2BHint'))
+        self.state['profile']['place'] = 'mexico'
+        self.assertFalse(tracker.prepare_forms(self.state))
+        self.assertEqual([r['broker'] for r in tracker.prepare_forms(self.state, match='B2BHint')], ['more-b2bhint'])
+
+    def test_a_refresh_can_drop_a_brokers_special_subject(self):
+        registry.MORE_LIST = self.more
+        self.person('argentina')
+        key = 'more-riesgo-online'
+        entry = registry.read_more()[key]
+        roster.take(self.state, {key: entry})
+        self.assertIn('request_subject', self.state['brokers'][key])
+        del entry['request_subject']
+        roster.take(self.state, {key: entry})
+        request = tracker.prepare(self.state, match='Riesgo Online')[0]
+        self.assertIn(laws.LAW_NAME['ley_25326'], request['subject'])
 
     def test_a_seller_of_work_contacts_is_written_to_only_once_the_person_turns_it_on(self):  # issue 94
         registry.MORE_LIST = Path(self.folder.name, 'more.json')
@@ -276,7 +362,7 @@ class BrokerListTests(FdbCase):
         self.assertGreater(len(registry.usable(bundled['brokers'])), 100)
         for key, broker in bundled['brokers'].items():
             self.assertRegex(key, r'^(ca-\d+|or-[a-z]+-\d+|tx-\d+|more-[a-z0-9-]+|app-[a-z0-9-]+)$')
-            self.assertEqual(sorted(k for k in broker if k not in ('same_as', 'delete_url', 'export_url', 'only', 'business')), ['email', 'name', 'rights_url', 'source', 'website'])
+            self.assertEqual(sorted(k for k in broker if k not in ('same_as', 'delete_url', 'export_url', 'only', 'business', 'request_subject')), ['email', 'name', 'rights_url', 'source', 'website'])
             if 'business' in broker:
                 self.assertIs(broker['business'], True)
                 self.assertTrue(key.startswith('more-'), 'only a hand-added entry is marked as a seller of work contacts; registry entries are unchanged')

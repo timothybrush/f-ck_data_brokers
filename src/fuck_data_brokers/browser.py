@@ -8,7 +8,6 @@ live there. So a persona never sees your cookies, your history or your accounts.
 import json
 import os
 import queue
-import shutil
 import subprocess
 import sys
 import threading
@@ -28,21 +27,37 @@ NONE_FOUND = ('A persona needs Chrome, Edge, Brave or Chromium on this computer,
               'FDB_BROWSER to the full path of the browser program. Firefox and Safari cannot be driven this way.')
 
 
+def executable(path):
+    """A browser is one executable file, independent of the folder the tool was started in."""
+    if not path.is_absolute():
+        return False
+    if os.name == 'nt':
+        # A Windows batch file can involve a shell even when Popen is given an argument list.
+        if path.drive.startswith('\\') or path.suffix.lower() != '.exe' or ':' in str(path)[2:]:
+            return False
+    return path.is_file() and os.access(path, os.X_OK)
+
+
 def find():
     """The browser to drive, as (name, path). FDB_BROWSER names one outright; otherwise the first one found."""
     named = os.environ.get('FDB_BROWSER')
     if named:
-        if not Path(named).is_file():
-            raise errors.Oops('FDB_BROWSER points at ' + named + ', and there is no program there.')
-        return Path(named).stem, named
+        if os.name == 'nt' and Path(named).drive.startswith('\\'):
+            raise errors.Oops('Choose a local browser program for FDB_BROWSER.')
+        path = storage.configured_path(named, 'FDB_BROWSER')
+        if not executable(path):
+            raise errors.Oops('Set FDB_BROWSER to the full path of an executable browser program on this computer.')
+        return path.stem, str(path)
+    # Windows can search the current directory ahead of PATH. Only try explicit absolute folders.
+    search = [Path(folder) for folder in os.get_exec_path() if Path(folder).is_absolute()]
     for name, (windows, mac, commands) in NAMES.items():
         folders = [os.environ.get(key) for key in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA')] if os.name == 'nt' else []
         places = [Path(folder) / windows for folder in folders if folder]
         if sys.platform == 'darwin':
             places += [Path('/Applications') / mac, Path.home() / 'Applications' / mac]
-        places += [Path(found) for found in map(shutil.which, commands) if found]
+        places += [folder / (cmd + ('.exe' if os.name == 'nt' else '')) for cmd in commands for folder in search]
         for place in places:
-            if place.is_file():
+            if executable(place):
                 return name, str(place)
     raise errors.Oops(NONE_FOUND)
 
@@ -166,8 +181,7 @@ class Browser:
         return self
 
     def start(self):
-        self.profile.mkdir(parents=True, exist_ok=True)
-        storage.only_you(self.profile, 0o700)
+        storage.private_folder(self.profile)
         name, command = (Path(self.program).stem, [self.program]) if isinstance(self.program, str) else (Path(self.program[0]).stem, list(self.program)) if self.program else find()
         command = [command] if isinstance(command, str) else command
         self.process, self.wire = launch(command, [

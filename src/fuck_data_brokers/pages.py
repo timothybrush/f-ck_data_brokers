@@ -61,8 +61,10 @@ PAGE = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="wid
 
 
 def write_page(name, title, heading, intro, cards):
-    storage.outbox(name).write_text(PAGE % (title, len(cards), heading, intro, ''.join(cards)) + COPY_SCRIPT, encoding='utf-8')
-    return str(storage.outbox(name))
+    path = storage.outbox(name)
+    with storage.private_output(path) as page:
+        page.write((PAGE % (title, len(cards), heading, intro, ''.join(cards)) + COPY_SCRIPT).encode('utf-8'))
+    return str(path)
 
 
 def mailto(to, subject, body):

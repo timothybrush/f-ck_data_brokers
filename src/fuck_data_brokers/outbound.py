@@ -68,8 +68,10 @@ def make_email(profile, to, subject, body, cte=None):
 def write_draft(profile, to, subject, body, ref, label):
     # A draft is written as plain text, with none of the quoted-printable "=" line breaks that some mail programs
     # misread, showing "eras=re" for "erasure" (issue 53). Mail the tool sends itself is still encoded for the wire.
-    storage.outbox(ref + '-' + label + '.eml').write_bytes(bytes(make_email(profile, to, subject, body, '8bit')))
-    return str(storage.outbox(ref + '-' + label + '.eml'))
+    path = storage.outbox(ref + '-' + label + '.eml')
+    with storage.private_output(path) as draft:
+        draft.write(bytes(make_email(profile, to, subject, body, '8bit')))
+    return str(path)
 
 
 def smtp_send(profile, items, password=None, sent=lambda item, bounced=False: None):

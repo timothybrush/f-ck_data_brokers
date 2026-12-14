@@ -20,11 +20,11 @@ APP_ALL = 'This request covers everything: any account registered to the email a
 
 
 def first_letter(profile, broker, law, ref, everything=None):
-    subject = laws.LAW_NAME[law] + ' from ' + profile['name'] + ' [' + ref + ']'
+    subject = (broker.get('request_subject') or laws.LAW_NAME[law] + ' from ' + profile['name']) + ' [' + ref + ']'
     body = '\n\n'.join([
         'To the privacy contact at ' + broker['name'] + ',',
         'I am ' + profile['name'] + '. This is my own request about my own personal information.',
-        laws.LAW_TEXT[law],
+        laws.request_text(law),
         BROKER_ASK if everything is None else APP_ALL if everything else APP_KEEP,
         'Details, provided only so that you can locate my records:\n' + '\n'.join(details(profile)),
         *filter(None, [person.reply_only_note(profile)]),
@@ -89,7 +89,7 @@ def final_notice(profile, broker, law, request):
 
 
 def form_text(profile, law, ref):
-    return laws.LAW_TEXT[law] + ' Please locate only records matching me; do not affect people who share my name. Reference ' + ref + '. ' + profile['name']
+    return laws.request_text(law) + ' Please locate only records matching me; do not affect people who share my name. Reference ' + ref + '. ' + profile['name']
 
 
 ID_WALL = 'Your web form will not accept this request without a government identity document, which I do not agree to provide. This letter is my request, made in writing to the address you publish for privacy matters.'
