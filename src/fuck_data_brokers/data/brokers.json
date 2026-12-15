@@ -4910,6 +4910,16 @@
    "source": "reported, with evidence",
    "website": "https://www.addressscoop.com"
   },
+  "more-addresspoint-ab": {
+   "email": "dpo@adressandring.se",
+   "name": "AddressPoint AB",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://www.adressandring.se/publicfiles/integritetspolicy.pdf",
+   "source": "reported, with evidence",
+   "website": "https://www.adressandring.se/"
+  },
   "more-addressvitt-s-r-l": {
    "email": "dpo@addressvitt.com",
    "name": "Addressvitt S.r.l.",
@@ -5718,7 +5728,8 @@
    "email": "",
    "name": "Dateas",
    "only": [
-    "argentina"
+    "argentina",
+    "paraguay"
    ],
    "rights_url": "https://www.dateas.com/es/baja_datos",
    "source": "reported, with evidence",
@@ -5812,6 +5823,16 @@
    "rights_url": "https://drunkdrivers.org/remove-my-info/",
    "source": "reported, with evidence",
    "website": "https://drunkdrivers.org"
+  },
+  "more-dun-bradstreet-czech-republic-and-slovakia": {
+   "email": "gdpr.cz@dnb.com",
+   "name": "Dun & Bradstreet Czech Republic and Slovakia",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://www.dnb.com/cs-cz/proc-dnb/privacy/form.html",
+   "source": "reported, with evidence",
+   "website": "https://www.dnb.com/cs-cz/"
   },
   "more-dun-bradstreet-denmark": {
    "email": "",
@@ -6167,6 +6188,16 @@
    "rights_url": "https://www.informa.es/textos-legales#privacidadbd",
    "source": "reported, with evidence",
    "website": "https://www.informa.es"
+  },
+  "more-infoservice-i-kalmar-ab": {
+   "email": "info@infoserviceab.se",
+   "name": "Infoservice i Kalmar AB",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://infoserviceab.se/data-policy/",
+   "source": "reported, with evidence",
+   "website": "https://infoserviceab.se"
   },
   "more-iper-direkte-as": {
    "email": "kildeservice@iper.no",
@@ -6958,7 +6989,7 @@
    "website": "https://www.publicrecords.info"
   },
   "more-publicrecords-us": {
-   "email": "",
+   "email": "support@publicrecords.us",
    "name": "PublicRecords.us",
    "only": [
     "california",
@@ -6982,7 +7013,7 @@
     "utah",
     "virginia"
    ],
-   "rights_url": "https://www.publicrecords.us/",
+   "rights_url": "https://dashboard.mypublicrecords.us/opt-out",
    "source": "reported, with evidence",
    "website": "https://www.publicrecords.us"
   },
@@ -7237,6 +7268,16 @@
    "source": "reported, with evidence",
    "website": "https://www.post.at"
   },
+  "more-supereroi-ab-adressfakta-mailadresser-se": {
+   "email": "",
+   "name": "SUPEReROI AB (AdressFakta, Mailadresser.se)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://adressfakta.se/registerutdrag/",
+   "source": "reported, with evidence",
+   "website": "https://adressfakta.se"
+  },
   "more-swisscom-directories-ag-localsearch": {
    "email": "dataprivacy@localsearch.ch",
    "name": "Swisscom Directories AG (localsearch)",
@@ -7346,6 +7387,16 @@
    "rights_url": "https://www.truthviewer.com/api/helper/optOutLight/search",
    "source": "reported, with evidence",
    "website": "https://www.truthviewer.com"
+  },
+  "more-tsmedia-telefonski-imenik-slovenije-tis": {
+   "email": "imenik@tsmedia.si",
+   "name": "TSmedia (Telefonski imenik Slovenije, TIS)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://itis.siol.net/Page_LegalNotices.aspx",
+   "source": "reported, with evidence",
+   "website": "https://itis.siol.net/"
   },
   "more-twentyci-data": {
    "email": "dataprotection@twentyci.co.uk",

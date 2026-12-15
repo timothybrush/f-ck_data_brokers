@@ -126,6 +126,48 @@ class BrokerListTests(FdbCase):
         person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', '', 'Austria', 'eu')
         self.assertEqual(local & {r['broker'] for r in tracker.prepare(self.state, 9999)}, local, 'someone in the European Union is')
 
+    def test_publicrecords_takes_email_and_keeps_its_listing_removal_form(self):
+        registry.MORE_LIST = self.more
+        key = 'more-publicrecords-us'
+        entry = registry.read_more()[key]
+        self.assertEqual(entry, json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers'][key])
+        self.assertEqual(entry['email'], 'support@' + 'publicrecords.us')
+        self.assertEqual(entry['rights_url'], 'https://dashboard.mypublicrecords.us/opt-out')
+        self.assertEqual(set(entry['only']), set(laws.US_PLACES))
+        self.person()
+        roster.take(self.state, {key: dict(entry, email='')})
+        sheet = tracker.prepare_forms(self.state, match='PublicRecords.us')[0]
+        roster.take(self.state, {key: entry})
+        self.assertFalse(records.form_waiting(sheet))
+        self.assertIn('To: ' + entry['email'], Path(sheet['draft']).read_text(encoding='utf-8'))
+        self.assertEqual([item['ref'] for item in records.unsent(self.state)], [sheet['ref']])
+        self.assertEqual(tracker.prepare(self.state, match='PublicRecords.us'), [])
+        tracker.mark_sent(self.state, [sheet['ref']])
+        roster.take(self.state, {key: dict(entry, email='')})
+        roster.take(self.state, {key: entry})
+        self.assertEqual(records.unsent(self.state), [])
+
+    def test_eu_directories_and_the_joint_czech_and_slovak_office(self):
+        registry.MORE_LIST = self.more
+        listed = registry.read_more()
+        bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        keys = {key for key, entry in listed.items() if any(word in entry['name'] for word in
+                ('AddressPoint AB', 'Dun & Bradstreet Czech', 'Dun & Bradstreet Slovakia', 'Infoservice i Kalmar', 'SUPEReROI', 'TSmedia'))}
+        self.assertEqual(len(keys), 5)
+        for key in keys:
+            self.assertEqual(listed[key]['only'], ['eu'])
+            self.assertEqual(bundled[key], listed[key])
+        self.person('california')
+        roster.take(self.state, {key: listed[key] for key in keys})
+        self.assertFalse(keys.intersection(r['broker'] for r in tracker.prepare_forms(self.state, 9999)))
+        self.state['profile']['place'] = 'eu'
+        letters = [r['broker'] for r in tracker.prepare(self.state, 9999) if r['broker'] in keys]
+        self.assertCountEqual(letters, ['more-addresspoint-ab', 'more-dun-bradstreet-czech-republic-and-slovakia',
+                                        'more-infoservice-i-kalmar-ab', 'more-tsmedia-telefonski-imenik-slovenije-tis'])
+        forms = [r['broker'] for r in tracker.prepare_forms(self.state, 9999) if r['broker'] in keys]
+        self.assertEqual(len(forms), 1)
+        self.assertEqual(listed[forms[0]]['rights_url'], 'https://adressfakta.se/registerutdrag/')
+
     def test_allpeople_uses_its_removal_tool_only_for_us_work_contacts(self):
         registry.MORE_LIST = self.more
         key = 'more-allpeople'
@@ -182,6 +224,26 @@ class BrokerListTests(FdbCase):
         self.state['profile']['place'] = 'jamaica'
         self.assertFalse(tracker.prepare_forms(self.state))
         roster.business(self.state, True)
+        self.assertEqual([r['broker'] for r in tracker.prepare_forms(self.state)], [key])
+
+    def test_batchdata_and_vermont_lookup_are_available_across_us_choices(self):
+        registry.MORE_LIST = self.more
+        entry = registry.read_more()['more-batchdata-entree']
+        self.assertEqual(set(entry['only']), set(laws.US_PLACES))
+        self.assertEqual(entry['rights_url'], 'https://batchdata.io/your-privacy-choices')
+        self.assertFalse(entry['email'])
+        for place in laws.US_PLACES + ('other',):
+            tips = person.more({'profile': {'place': place}})
+            self.assertEqual(any('bizfilings.vermont.gov/databrokersearch/Search' in line for line in tips), place != 'other')
+
+    def test_one_dateas_form_covers_argentina_and_paraguay(self):
+        registry.MORE_LIST = self.more
+        key = 'more-dateas'
+        entry = registry.read_more()[key]
+        self.assertEqual(entry['only'], ['argentina', 'paraguay'])
+        self.assertEqual(entry, json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers'][key])
+        self.person('paraguay')
+        roster.take(self.state, {key: entry})
         self.assertEqual([r['broker'] for r in tracker.prepare_forms(self.state)], [key])
 
     def test_argentina_and_mexico_match_the_published_request_routes(self):

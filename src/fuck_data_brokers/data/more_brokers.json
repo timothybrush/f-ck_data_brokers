@@ -1431,7 +1431,7 @@
    "name": "OpenPeopleSearch",
    "website": "https://openpeoplesearch.com",
    "rights_url": "https://openpeoplesearch.com/Consumer",
-   "evidence": "https://openpeoplesearch.com/privacy",
+   "evidence": "https://openpeoplesearch.com/Consumer",
    "only": [
     "california",
     "new_jersey",
@@ -1454,7 +1454,7 @@
     "tennessee",
     "us_other"
    ],
-   "checked": "2026-12-04"
+   "checked": "2026-12-14"
   },
   {
    "name": "PropertyRec",
@@ -2014,9 +2014,10 @@
   },
   {
    "name": "PublicRecords.us",
+   "email": "support@publicrecords.us",
    "website": "https://www.publicrecords.us",
-   "rights_url": "https://www.publicrecords.us/",
-   "evidence": "https://www.publicrecords.us/",
+   "rights_url": "https://dashboard.mypublicrecords.us/opt-out",
+   "evidence": "https://www.publicrecords.us/privacy",
    "only": [
     "california",
     "new_jersey",
@@ -2039,7 +2040,7 @@
     "tennessee",
     "us_other"
    ],
-   "checked": "2026-12-05"
+   "checked": "2026-12-14"
   },
   {
    "name": "Sprouts.ai",
@@ -2643,7 +2644,8 @@
    "rights_url": "https://www.dateas.com/es/baja_datos",
    "evidence": "https://www.dateas.com/es/servicios/buscar-personas",
    "only": [
-    "argentina"
+    "argentina",
+    "paraguay"
    ],
    "checked": "2026-12-14"
   },
@@ -2669,6 +2671,60 @@
    ],
    "business": true,
    "checked": "2026-12-14"
+  },
+  {
+   "name": "AddressPoint AB",
+   "email": "dpo@adressandring.se",
+   "website": "https://www.adressandring.se/",
+   "rights_url": "https://www.adressandring.se/publicfiles/integritetspolicy.pdf",
+   "evidence": "https://www.adressandring.se/info/addresspoint",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-15"
+  },
+  {
+   "name": "Dun & Bradstreet Czech Republic and Slovakia",
+   "email": "gdpr.cz@dnb.com",
+   "website": "https://www.dnb.com/cs-cz/",
+   "rights_url": "https://www.dnb.com/cs-cz/proc-dnb/privacy/form.html",
+   "evidence": "https://www.dnb.com/content/dam/web/int/czechia/legal/vseobecne-informace-o-ochrane-osobnich-udaju.pdf",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-15"
+  },
+  {
+   "name": "Infoservice i Kalmar AB",
+   "email": "info@infoserviceab.se",
+   "website": "https://infoserviceab.se",
+   "rights_url": "https://infoserviceab.se/data-policy/",
+   "evidence": "https://infoserviceab.se/print-och-tryckeri/adresserad-direktreklam/adr-till-privatpersoner/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-15"
+  },
+  {
+   "name": "SUPEReROI AB (AdressFakta, Mailadresser.se)",
+   "website": "https://adressfakta.se",
+   "rights_url": "https://adressfakta.se/registerutdrag/",
+   "evidence": "https://adressfakta.se/integritetspolicy/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-15"
+  },
+  {
+   "name": "TSmedia (Telefonski imenik Slovenije, TIS)",
+   "email": "imenik@tsmedia.si",
+   "website": "https://itis.siol.net/",
+   "rights_url": "https://itis.siol.net/Page_LegalNotices.aspx",
+   "evidence": "https://itis.siol.net/Tis-na-DVDju_FAQ.aspx",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-15"
   }
  ],
  "looked_at": {
@@ -2945,7 +3001,7 @@
   "RevaliQ": "Read 2026-12-02. Its data is about companies, which ask for removal by email; lists of companies, not people.",
   "TERMENE JUST S.R.L. (Termene.ro)": "Read 2026-12-02. Company information with court and payment-incident records for registered clients. Credit and commercial reports, which this tool does not cover.",
   "SBCB – Slovak Banking Credit Bureau": "Credit reporting, which this tool does not cover.",
-  "TSmedia (Bizi.si, TIS)": "Read 2026-12-02. It publishes only data that official bodies already publish about businesses.",
+  "TSmedia (Bizi.si)": "Read 2026-12-02. Bizi.si publishes business records. TSmedia's separate telephone directory, TIS, is listed under brokers.",
   "WeNet SK, s.r.o. (Zlaté stránky)": "Read 2026-12-02. A phone directory whose listings come from telephone operators with the subscriber's consent.",
   "Adsmurai": "Read 2026-12-02. An advertising agency; its privacy policy says it does not sell personal information.",
   "Beedigital (Páginas Amarillas/Blancas)": "Read 2026-12-02. It publishes the details of traders and professionals in their business capacity; nothing read shows data about private people.",
@@ -3411,7 +3467,12 @@
   "Neustar (neustar.com)": "Read 2026-12-14. https://www.transunion.com/privacy/neustar directs requests to TransUnion's privacy choices. The registries already cover Neustar Information Services and Neustar IP Intelligence.",
   "PeopleConnect (peopleconnect.us)": "Checked 2026-12-14. Its suppression center serves brands including Intelius, TruthFinder and Instant Checkmate. Those companies already have registry entries. No additional request to the parent.",
   "PublicRecordsSearcher.com": "Read 2026-12-14. https://publicrecordssearcher.com/privacy.php covers customer information. No confirmation that the proposed address on another domain, searchpublicrecords.com, accepts removal requests for this site.",
-  "premium.telephonedirectories.us": "Checked 2026-12-14. The proposed request goes to the parent domain TelephoneDirectories.us, already reviewed. No independent operator or new request route was established."
+  "premium.telephonedirectories.us": "Checked 2026-12-14. The proposed request goes to the parent domain TelephoneDirectories.us, already reviewed. No independent operator or new request route was established.",
+  "Dun & Bradstreet Slovakia, s.r.o.": "Read 2026-12-15. Included with Dun & Bradstreet Czech Republic. Both offices use the same database and the Czech office normally handles requests for both. See page 12 of https://www.dnb.com/content/dam/web/int/slovakia/legal/vseobecne-informacie-o-ochrane-osobnych-udajov.pdf",
+  "Sveriges Fastighetsregister (Fastighetsregistret i Gävle AB)": "Read 2026-12-15. https://www.sverigesfastighetsregister.se/produkter/villaagare/ sells homeowner lists made from other sources and says it keeps no register of its own. No separate removal route for the people on the lists was confirmed.",
+  "Svensk Adressändring AB": "Read 2026-12-15. Its sister company AddressPoint AB is listed. Section 7.2 of https://www.adressandring.se/publicfiles/integritetspolicy.pdf names AddressPoint as the controller for sharing movers' details with partners even when the mover did not request it. Section 20 gives both companies the same privacy contact.",
+  "Vrisko.gr (Newsphone Hellas)": "Read 2026-12-15. https://www.vrisko.gr/en/TermsAndConditions/ describes listings for businesses and professionals and asks for a signed request to remove a listing. The operator also answers directory enquiries through 11880. No sale of private subscriber lists was confirmed.",
+  "11888.gr (OTE)": "Read 2026-12-15. https://www.11888.gr/white-pages/ lets people look up private subscribers by name. The rights instructions at https://www.11888.gr/terms_of_use/privacy_faq/ ask for a copy of an identity document and the line number. No listing removal route using the letter alone was confirmed."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",
