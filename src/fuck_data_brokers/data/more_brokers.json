@@ -652,13 +652,13 @@
   },
   {
    "name": "Marknadsinformation Analys MIA AB",
-   "email": "dininfo.se@dnb.com",
    "website": "https://www.dnb.com/sv-se/",
    "evidence": "https://www.dnb.com/sv-se/varfor-dnb/dataskydd/personuppgifter/personuppgifter-mia.html",
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-15",
+   "rights_url": "https://www.dnb.com/sv-se/varfor-dnb/dataskydd/personuppgifter/personuppgifter-mia.html"
   },
   {
    "name": "Mdeg Limited",
@@ -1884,8 +1884,8 @@
    "name": "Fastbase",
    "email": "compliance@fastbase.com",
    "website": "https://www.fastbase.com",
-   "evidence": "https://www.fastbase.com/privacy-policy",
-   "checked": "2026-12-05",
+   "evidence": "https://m.fastbase.com/privacy_policy_new.aspx",
+   "checked": "2026-12-15",
    "business": true
   },
   {
@@ -2723,6 +2723,16 @@
    "evidence": "https://itis.siol.net/Tis-na-DVDju_FAQ.aspx",
    "only": [
     "eu"
+   ],
+   "checked": "2026-12-15"
+  },
+  {
+   "name": "Serasa",
+   "website": "https://www.serasa.com.br/",
+   "rights_url": "https://www.serasa.com.br/protecao-dados-pessoais/gerenciar-preferencias",
+   "evidence": "https://www.serasa.com.br/app/politica-de-privacidade/",
+   "only": [
+    "brazil"
    ],
    "checked": "2026-12-15"
   }
@@ -3579,6 +3589,31 @@
    "rights_url": "https://hunter.io/claim",
    "checked": "2026-12-04",
    "why": "California lists a named person's mailbox (see \"dead\") and a sign-in page. Hunter's privacy policy gives this address for privacy requests, and this page for a person to update or delete what its profiles database holds about them."
+  },
+  "ca-1746": {
+   "name": "DealMachine Operations Inc.",
+   "checked": "2026-12-15",
+   "why": "Section 9 of https://dealmachine.com/privacy-policy gives this address and subject for exercising privacy rights.",
+   "preferred": true,
+   "email": "privacy@dealmachine.com",
+   "rights_url": "https://privacyrequest.dealmachine.com/remove",
+   "request_subject": "Privacy Rights Request"
+  },
+  "ca-1173": {
+   "name": "WINR Data Pty Ltd",
+   "checked": "2026-12-15",
+   "why": "The old US policy returns 404. https://www.winrdata.com/privacy-policy/ links to the active notices, which use the published privacy inbox.",
+   "preferred": true,
+   "email": "privacy@winrdata.com",
+   "rights_url": "https://www.winrdata.com/privacy-policy/"
+  },
+  "ca-1421": {
+   "name": "Innovative Database Solutions, Inc.",
+   "checked": "2026-12-15",
+   "why": "The site https://idatabasesolutions.com/privacy/ identifies Innovative and lists this compliance contact for consumer privacy questions.",
+   "preferred": true,
+   "email": "compliance@idatabasesolutions.com",
+   "rights_url": "https://idatabasesolutions.com/privacy/"
   }
  },
  "same": {
@@ -3815,6 +3850,30 @@
    "as": "ca-1869",
    "checked": "2026-11-29",
    "why": "Both registries give the same website, lemlist.com, under the same name. One company, one letter."
+  },
+  "or-data-00112": {
+   "name": "VERSIUM ANALYTICS INC",
+   "checked": "2026-12-15",
+   "why": "Versar identifies Versium Analytics as a trading name at https://versium.com/privacy-policy/.",
+   "as": "ca-1367"
+  },
+  "or-data-00275": {
+   "name": "MONEVO INC",
+   "checked": "2026-12-15",
+   "why": "Monevo sends US privacy choices to TransUnion at https://app.monevo.us/contact/. Its Texas record gives the TransUnion privacy inbox.",
+   "as": "ca-1316"
+  },
+  "tx-20260176": {
+   "name": "DMS Purchaser, LLC",
+   "checked": "2026-12-15",
+   "why": "Both registrations link to https://dmsunsub.io/. Its form names Digital Media Solutions and the same consumer inquiries inbox.",
+   "as": "ca-1220"
+  },
+  "or-data-00467": {
+   "name": "WINR ALCHEMIST PTY LTD",
+   "checked": "2026-12-15",
+   "why": "The WINR entities share the same privacy inbox and webform. Group their requests to avoid sending a second copy. https://www.winrdata.com/privacy-policy/alchemist-us/",
+   "as": "ca-1173"
   }
  },
  "left_out": {
@@ -3863,11 +3922,6 @@
    "checked": "2026-12-02",
    "why": "Read 2026-12-02. It republishes Brazilian company registrations with the people linked to those companies. Nothing read shows data about private people beyond that."
   },
-  "more-serasa": {
-   "name": "Serasa",
-   "checked": "2026-12-02",
-   "why": "Read 2026-12-02. Credit reporting, which this tool does not cover; its privacy page names clients as recipients for credit and fraud checks, not marketing."
-  },
   "more-yellow-pages-digital-media-solutions-canada411": {
    "name": "Yellow Pages Digital & Media Solutions Limited (Canada411)",
    "checked": "2026-12-02",
@@ -3892,6 +3946,31 @@
    "name": "Baron App, Inc.",
    "checked": "2026-12-09",
    "why": "Read 2026-12-09. California lists Baron App, Inc., the company behind Cameo, with candl.app as its website. Cameo's privacy policy says its birthday reminder app, Candl, has been discontinued and all associated personal data deleted. Mail to safety@cameo.com, the address California gives, is answered that the address is no longer read and that Candl has been sunset and all data associated with it deleted. Reported with that answer in issue 114."
+  },
+  "ca-1350": {
+   "name": "PubMatic Inc.",
+   "checked": "2026-12-15",
+   "why": "PubMatic requested that named letters stop. The device and browser choices at https://pubmatic.com/legal/your-privacy-choices/ use identifiers on the device itself."
+  },
+  "tx-20250120": {
+   "name": "Equation Consulting, LLC",
+   "checked": "2026-12-15",
+   "why": "Equation Consulting says it cannot fulfill requests directly. https://finthrive.com/texas-data-broker-disclosure-equation-consulting"
+  },
+  "ca-1234": {
+   "name": "TSG Holdco, LLC",
+   "checked": "2026-12-15",
+   "why": "TSG Holdco says it cannot fulfill requests directly. https://finthrive.com/texas-data-broker-disclosure-tsg-holdco"
+  },
+  "or-data-00313": {
+   "name": "PREQIN INC",
+   "checked": "2026-12-15",
+   "why": "Oregon gives a third party tax registration inbox. Preqin Ltd already has a privacy contact and no independent Preqin Inc route was verified at https://www.preqin.com/policies/privacy-policy."
+  },
+  "tx-20250174": {
+   "name": "Insight Data Solutions LLC",
+   "checked": "2026-12-15",
+   "why": "The website and mailbox identify Innovative Database Solutions, listed separately. No independent route for Insight was verified at https://idatabasesolutions.com/privacy/."
   }
  }
 }

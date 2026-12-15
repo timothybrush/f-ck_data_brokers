@@ -6443,12 +6443,12 @@
    "website": "https://www.activeyou.co.uk"
   },
   "more-marknadsinformation-analys-mia-ab": {
-   "email": "dininfo.se@dnb.com",
+   "email": "",
    "name": "Marknadsinformation Analys MIA AB",
    "only": [
     "eu"
    ],
-   "rights_url": "",
+   "rights_url": "https://www.dnb.com/sv-se/varfor-dnb/dataskydd/personuppgifter/personuppgifter-mia.html",
    "source": "reported, with evidence",
    "website": "https://www.dnb.com/sv-se/"
   },
@@ -7219,6 +7219,16 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://selekt.no"
+  },
+  "more-serasa": {
+   "email": "",
+   "name": "Serasa",
+   "only": [
+    "brazil"
+   ],
+   "rights_url": "https://www.serasa.com.br/protecao-dados-pessoais/gerenciar-preferencias",
+   "source": "reported, with evidence",
+   "website": "https://www.serasa.com.br/"
   },
   "more-simunix-ukphonebook-com": {
    "email": "dpo@simunix.com",
@@ -8155,6 +8165,7 @@
    "email": "optout@versium.com",
    "name": "VERSIUM ANALYTICS INC",
    "rights_url": "https://versium.com/ccpa-opt-out",
+   "same_as": "ca-1367",
    "source": "oregon registry",
    "website": "https://versium.com/ccpa-opt-out"
   },
@@ -9114,6 +9125,7 @@
    "email": "",
    "name": "MONEVO INC",
    "rights_url": "https://www.transunion.com/consumer-privacy",
+   "same_as": "ca-1316",
    "source": "oregon registry",
    "website": "https://www.transunion.com/consumer-privacy"
   },
@@ -10408,6 +10420,7 @@
    "email": "privacy@winrdata.com",
    "name": "WINR ALCHEMIST PTY LTD",
    "rights_url": "https://www.winrdata.com/privacy-policy-us/",
+   "same_as": "ca-1173",
    "source": "oregon registry",
    "website": "https://www.winrdata.com/privacy-policy-us/"
   },
@@ -12171,7 +12184,7 @@
    "email": "privacy@transunion.com",
    "name": "Monevo Inc",
    "rights_url": "https://www.transunion.com/consumer-privacy",
-   "same_as": "or-data-00275",
+   "same_as": "ca-1316",
    "source": "texas registry",
    "website": "www.transunion.com"
   },
@@ -13632,7 +13645,7 @@
    "email": "privacy@winrdata.com",
    "name": "WINR Alchemist Pty Ltd",
    "rights_url": "https://www.winrdata.com/privacy-policy-us/",
-   "same_as": "or-data-00467",
+   "same_as": "ca-1173",
    "source": "texas registry",
    "website": "https://www.winrdata.com/"
   },
@@ -14088,6 +14101,7 @@
    "email": "legal@dmsgroup.com",
    "name": "DMS Purchaser, LLC",
    "rights_url": "dmsunsub.io",
+   "same_as": "ca-1220",
    "source": "texas registry",
    "website": "digitalmediasolutions.com"
   },

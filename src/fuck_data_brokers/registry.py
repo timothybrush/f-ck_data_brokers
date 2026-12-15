@@ -259,6 +259,8 @@ def usable(brokers):
                 out[key]['email'] = email
             if page:
                 out[key]['rights_url'] = page
+            if email and fix.get('request_subject'):
+                out[key]['request_subject'] = ' '.join(addresses.printable(fix['request_subject']).split())[:150]
     return out
 
 

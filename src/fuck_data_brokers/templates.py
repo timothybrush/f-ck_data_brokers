@@ -90,7 +90,15 @@ def final_notice(profile, broker, law, request):
     ])
 
 
-def form_text(profile, law, ref):
+def form_text(profile, law, ref, key=''):
+    if key == 'more-serasa':
+        return ('Sign in and use section 2 of the preferences page. Choose “Quero interromper” to stop '
+                'sharing and processing for targeted offers, then confirm. “Quero retomar” restarts it. '
+                'This choice leaves your credit records alone.')
+    if key == 'more-marknadsinformation-analys-mia-ab':
+        return ('Use the section “Registerutdrag och DM-spärr” for marketing suppression. '
+                'The operator asks for Swedish identity details. Review its contact options yourself '
+                'and keep your personal identity number out of this tool.')
     return laws.request_text(law) + ' Please locate only records matching me; do not affect people who share my name. Reference ' + ref + '. ' + profile['name']
 
 

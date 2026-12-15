@@ -19,6 +19,7 @@ def import_registry(state, text=None):
 def take(state, found):
     added = sum(1 for key in found if key not in state['brokers'])
     old_addresses = {key: broker.get('email') for key, broker in state['brokers'].items()}
+    old_subjects = {key: broker.get('request_subject') for key, broker in state['brokers'].items()}
     for key, broker in found.items():
         state['brokers'][key] = {**state['brokers'].get(key, {}), **broker}
         if 'request_subject' not in broker:
@@ -32,9 +33,11 @@ def take(state, found):
         broker = found.get(request['broker'])
         if broker and not broker['email'] and addresses.form_url(broker) and request['state'] == 'draft' and request.get('via') != 'form':
             request.pop('draft', None)
-            request.update(via='form', subject=laws.LAW_NAME[request['law']] + ' [' + request['ref'] + ']', body=templates.form_text(person.need_profile(state), request['law'], request['ref']))
+            request.update(via='form', subject=laws.LAW_NAME[request['law']] + ' [' + request['ref'] + ']',
+                           body=templates.form_text(person.need_profile(state), request['law'], request['ref'], request['broker']))
             records.log(request, 'The list now gives only their form: written as a form sheet.')
-        elif broker and broker['email'] and request['state'] == 'draft' and old_addresses.get(request['broker']) != broker['email']:
+        elif broker and broker['email'] and request['state'] == 'draft' and (
+                old_addresses.get(request['broker']) != broker['email'] or old_subjects.get(request['broker']) != broker.get('request_subject')):
             profile = person.for_broker(person.need_profile(state), broker)
             if request.get('via') == 'form':
                 # Only a first, unsent form can switch to a newly published address. A broker may have
@@ -49,6 +52,8 @@ def take(state, found):
                 request.pop('via')
                 records.log(request, 'The broker now accepts email. Replaced the unsent form with a letter.')
                 continue
+            if not request['sent_at'] and old_subjects.get(request['broker']) != broker.get('request_subject'):
+                request['subject'] = templates.first_letter(profile, broker, request['law'], request['ref'])[0]
             request['draft'] = outbound.write_draft(profile, broker['email'], request['subject'], request['body'], request['ref'], 'request')
     return {'in_registry': len(found), 'new': added, 'with_email': sum(1 for b in found.values() if b['email'])}
 

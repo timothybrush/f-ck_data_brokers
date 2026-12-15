@@ -48,7 +48,7 @@ def business_ok(state, broker, want):
 def write_letter(profile, broker, key, law, ref, forms, everything=False):
     """A first letter, or the text for the broker's own form. A platform letter asks for everything only when told to."""
     if forms:
-        return laws.LAW_NAME[law] + ' [' + ref + ']', templates.form_text(profile, law, ref)
+        return laws.LAW_NAME[law] + ' [' + ref + ']', templates.form_text(profile, law, ref, key)
     return templates.first_letter(profile, broker, law, ref, everything if key.startswith('app-') else None)
 
 

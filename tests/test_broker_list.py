@@ -262,6 +262,43 @@ class BrokerListTests(FdbCase):
         self.assertFalse(tracker.prepare_forms(self.state))
         self.assertEqual([r['broker'] for r in tracker.prepare_forms(self.state, match='B2BHint')], ['more-b2bhint'])
 
+    def test_serasa_preferences_and_swedish_identity_checks_stay_personal(self):
+        registry.MORE_LIST = self.more
+        brokers = registry.usable(json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers'])
+        keys = ['more-serasa', 'more-marknadsinformation-analys-mia-ab']
+        self.person('brazil')
+        self.state['brokers'].clear()
+        roster.take(self.state, {key: brokers[key] for key in keys})
+        self.assertEqual(tracker.prepare(self.state), [])
+        form, = tracker.prepare_forms(self.state)
+        self.assertEqual(form['broker'], 'more-serasa')
+        self.assertIn('Quero interromper', form['body'])
+        self.assertNotIn(self.state['profile']['name'], form['body'])
+        self.assertTrue(addresses.form_url(brokers[form['broker']]).endswith('/gerenciar-preferencias'))
+        self.state['profile']['place'] = 'eu'
+        self.assertEqual(tracker.prepare(self.state), [])
+        swedish, = tracker.prepare_forms(self.state)
+        self.assertIn('DM-spärr', swedish['body'])
+
+    def test_shared_privacy_routes_and_superseded_drafts(self):
+        registry.MORE_LIST = self.more
+        raw = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        brokers = registry.usable(raw)
+        for key in ('or-data-00112', 'or-data-00275', 'tx-20250138', 'tx-20260176', 'or-data-00467', 'tx-20260118'):
+            self.assertNotIn(key, brokers)
+            self.assertIn(raw[key]['same_as'], brokers)
+        for key in ('ca-1350', 'tx-20250120', 'ca-1234', 'or-data-00313', 'tx-20250174'):
+            self.assertNotIn(key, brokers)
+        for key in ('ca-1173', 'ca-1421', 'ca-1746'):
+            self.assertEqual(brokers[key]['email'], registry.corrections()['found'][key]['email'])
+            self.assertNotEqual(brokers[key]['email'], raw[key]['email'])
+        self.person('california')
+        roster.take(self.state, {'ca-1746': raw['ca-1746']})
+        draft, = tracker.prepare(self.state, match='DealMachine')
+        roster.take(self.state, {'ca-1746': brokers['ca-1746']})
+        self.assertEqual(draft['subject'], 'Privacy Rights Request [' + draft['ref'] + ']')
+        self.assertEqual(self.state['brokers']['ca-1746']['email'], brokers['ca-1746']['email'])
+
     def test_a_refresh_can_drop_a_brokers_special_subject(self):
         registry.MORE_LIST = self.more
         self.person('argentina')
