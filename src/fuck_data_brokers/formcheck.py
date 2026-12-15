@@ -4,8 +4,10 @@ import base64
 import html
 import html.parser
 import http.client
+import ipaddress
 import json
 import re
+import socket
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -104,6 +106,63 @@ def form_link(text, broker, profile, ref=''):
     return best
 
 
+# Some special-purpose ranges count as global on older Pythons. None is needed for a website.
+SPECIAL = tuple(map(ipaddress.ip_network, ('192.0.0.0/24', '192.88.99.0/24', '2001::/23', '2002::/16', '3fff::/20')))
+UNICAST_V6 = ipaddress.ip_network('2000::/3')
+NAT64 = ipaddress.ip_network('64:ff9b::/96')
+
+
+def public_web_address(ip):
+    """For mapped addresses and the standard NAT64 prefix, check the IPv4 destination too."""
+    if ip.version == 6:
+        if ip.ipv4_mapped is not None:
+            ip = ip.ipv4_mapped
+        elif ip in NAT64:
+            ip = ipaddress.IPv4Address(ip.packed[-4:])
+        elif ip not in UNICAST_V6:
+            return False
+    return ip.is_global and not ip.is_multicast and not any(ip in block for block in SPECIAL)
+
+
+def public_addresses(host, port):
+    """Use a form host only if every address it returns is on the public internet."""
+    found = []
+    for _, _, _, _, address in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM):
+        # An IPv6 scope can be in the address itself or in the fourth field of the socket address.
+        if '%' in address[0] or (len(address) == 4 and address[3]) or not public_web_address(ipaddress.ip_address(address[0])):
+            raise OSError(host + ' points to this computer, your own network or another address that is not a public website.')
+        found.append(address[0])
+    if not found:
+        raise OSError('No address for ' + host)
+    return found
+
+
+class PublicOnly(http.client.HTTPSConnection):
+    """A connection made only to an address that was just checked, so a name cannot give one answer to the check
+    and another to the connection."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._create_connection = self.connect_public
+
+    def connect_public(self, address, *rest):
+        if self._tunnel_host:
+            # The proxy would look up the name again. Never let it choose another address or bypass it.
+            raise OSError('Cannot verify the website address through an HTTPS proxy.')
+        problem = OSError('No address for ' + str(address[0]))
+        for ip in public_addresses(*address):
+            try:
+                return socket.create_connection((ip, address[1]), *rest)
+            except OSError as failed:
+                problem = failed
+        raise problem
+
+
+class PublicHTTPS(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(PublicOnly, req, context=self._context)
+
+
 class StayOnTheirSite(urllib.request.HTTPRedirectHandler):
     """Every hop of a redirect is checked before it is asked for, not only the page it ends on."""
 
@@ -124,10 +183,7 @@ def read_page(url, broker, vouched=''):
     if not form_host_allowed(url, broker, vouched):
         raise errors.Oops('That page is not on ' + broker['name'] + '\'s own website or a privacy form service, so it is not read.')
     asked = urllib.request.Request(url, headers={'User-Agent': 'fuck_data_brokers/' + VERSION + ' (reads what a privacy form asks for)', 'Accept': 'text/html,*/*'})
-    # Only from public addresses, as a persona's robots file is read: a broker's name, or a broker added by hand, could
-    # point at this computer or your own network.
-    from . import persona  # here, not at the top: persona needs storage, which needs the pages, which need this module
-    with urllib.request.build_opener(StayOnTheirSite(broker), persona.PublicHTTPS).open(asked, timeout=30) as response:  # nosec B310
+    with urllib.request.build_opener(StayOnTheirSite(broker), PublicHTTPS).open(asked, timeout=30) as response:  # nosec B310
         return response.read(8 * 1024 * 1024).decode('utf-8', 'replace')
 
 

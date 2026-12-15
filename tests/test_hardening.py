@@ -5,13 +5,21 @@ import io
 import json
 import os
 import socket
+import ssl
 import time
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import addresses, commands, errors, formcheck, inbound, mcp_server, pages, person, persona, records, replies, roster, storage, tracker
+from fuck_data_brokers import addresses, commands, errors, formcheck, inbound, mcp_server, pages, person, records, replies, roster, storage, tracker
 
 from .support import FdbCase
+
+
+def dns_answer(ip, scope=0):
+    if ':' in ip:
+        return (socket.AF_INET6, socket.SOCK_STREAM, 6, '', (ip, 443, 0, scope))
+    return (socket.AF_INET, socket.SOCK_STREAM, 6, '', (ip, 443))
 
 
 def mail(sender, subject, body, extra=''):
@@ -62,14 +70,14 @@ class HardeningTests(FdbCase):
         self.assertEqual(found['kind'], 'use_form')
         self.assertNotIn('collector', formcheck.request_form(self.state, self.state['requests'][request['ref']]))
 
-    @mock.patch.object(persona.urllib.request, 'getproxies', lambda: {})
+    @mock.patch.object(urllib.request, 'getproxies', lambda: {})
     def test_a_form_page_is_read_only_from_public_websites(self):
         self.person()
         broker = self.state['brokers']['ca-1']
         listener = socket.create_server(('127.0.0.1', 0))
         listener.setblocking(False)
         here = [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('127.0.0.1', listener.getsockname()[1]))]
-        with listener, mock.patch.object(persona.socket, 'getaddrinfo', return_value=here):
+        with listener, mock.patch.object(socket, 'getaddrinfo', return_value=here):
             with self.assertRaises(OSError):  # their name points to this computer
                 formcheck.read_page('https://broker1.example.com/privacy', broker)
             with self.assertRaises(BlockingIOError, msg='nothing connected to this computer'):
@@ -82,14 +90,55 @@ class HardeningTests(FdbCase):
             formcheck.form_check(self.state, request['ref'], 'https://localhost:8443/admin')
         self.assertIn('could not be read', str(told.exception))
 
-    def test_a_proxy_cannot_pick_a_different_address_for_robots_or_forms(self):
+    def test_one_non_public_answer_stops_the_whole_lookup(self):
+        public = dns_answer('93.184.215.14')
+        blocked = ['224.0.0.1', '192.0.0.8', '100.64.0.1', '169.254.169.254', '::1', 'ff02::1', 'fe80::1%3',
+                   '::ffff:127.0.0.1', '64:ff9b::7f00:1', '64:ff9b:1::1', '2002::1', '3fff::1', '2001:4860::1%3']
+        for answers in [[], [dns_answer('2001:4860::1', scope=3)]] + [[public, dns_answer(ip)] for ip in blocked]:
+            with self.subTest(answers=answers), mock.patch.object(socket, 'getaddrinfo', return_value=answers), self.assertRaises(OSError):
+                formcheck.public_addresses('broker1.example.com', 443)
+
+    @mock.patch.object(urllib.request, 'getproxies', lambda: {})
+    def test_form_redirects_connect_only_to_the_public_addresses_checked_at_each_hop(self):
         self.person()
         broker = self.state['brokers']['ca-1']
-        with mock.patch.object(persona.urllib.request, 'getproxies', return_value={'https': 'http://proxy.example.org:8080'}), \
-                mock.patch.object(persona.urllib.request, 'proxy_bypass', return_value=False), \
+
+        def redirect(path):
+            return ('HTTP/1.1 302 Found\r\nLocation: ' + path + '\r\nContent-Length: 0\r\n\r\n').encode()
+
+        def connection(address, *args):
+            reached.append(address)
+            sock = mock.Mock()
+            sock.makefile.return_value = io.BytesIO(responses.pop(0))
+            return sock
+
+        first = '93.184.215.14'
+        url = 'https://broker1.example.com/privacy'
+        other = 'https://privacyportal.onetrust.com/webform/a/b'
+        for last, ok in (('2001:4860:4860::8888', True), ('64:ff9b::5db8:d70e', True), ('::ffff:93.184.215.14', True), ('::1', False)):
+            responses = [redirect('/next'), redirect(other), b'HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nForm']
+            reached = []
+            answers = [[dns_answer(ip)] for ip in (first, first, last)]
+            with self.subTest(last=last), mock.patch.object(socket, 'getaddrinfo', side_effect=answers) as lookup, \
+                    mock.patch.object(socket, 'create_connection', side_effect=connection), \
+                    mock.patch.object(ssl.SSLContext, 'wrap_socket', side_effect=lambda sock, **kw: sock) as tls:
+                if ok:
+                    self.assertEqual(formcheck.read_page(url, broker), 'Form')
+                else:
+                    with self.assertRaises(OSError):
+                        formcheck.read_page(url, broker)
+                hosts = ['broker1.example.com', 'broker1.example.com', 'privacyportal.onetrust.com']
+                self.assertEqual([call[0][0] for call in lookup.call_args_list], hosts)
+                self.assertEqual(reached, [(first, 443)] * 2 + ([(last, 443)] if ok else []))
+                self.assertEqual([call[1]['server_hostname'] for call in tls.call_args_list], hosts[:len(reached)])
+
+    def test_a_proxy_cannot_pick_a_different_address_for_forms(self):
+        self.person()
+        broker = self.state['brokers']['ca-1']
+        with mock.patch.object(urllib.request, 'getproxies', return_value={'https': 'http://proxy.example.org:8080'}), \
+                mock.patch.object(urllib.request, 'proxy_bypass', return_value=False), \
                 mock.patch.object(socket, 'getaddrinfo', side_effect=AssertionError('no lookup through a proxy')), \
                 mock.patch.object(socket, 'create_connection', side_effect=AssertionError('no proxy or direct connection')):
-            self.assertFalse(persona.allowed('https://www.example.com/', {}))
             with self.assertRaisesRegex(OSError, 'proxy'):
                 formcheck.read_page('https://broker1.example.com/privacy', broker)
 

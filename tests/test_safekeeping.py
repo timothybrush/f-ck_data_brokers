@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import cli, errors, inbound, mcp_server, outbound, pages, persona, replies, storage, tracker
+from fuck_data_brokers import cli, errors, inbound, mcp_server, outbound, pages, replies, storage, tracker
 
 from .support import FdbCase
 
@@ -39,14 +39,11 @@ class SafekeepingTests(FdbCase):
         storage.save(self.state)
         before = (home / 'state.json').read_bytes()
         for path in (home / 'state.tmp', home / 'state.bak', storage.outbox('send.html'),
-                     storage.outbox('req-12345678-request.eml'), persona.own_folder() / 'local-fan.json'):
+                     storage.outbox('req-12345678-request.eml')):
             os.link(original, path)
         storage.save(self.state)
         pages.write_send_page(self.state)
         outbound.write_draft(self.state['profile'], 'broker@example.com', 'Subject', 'Body', 'req-12345678', 'request')
-        source = home / 'example.json'
-        source.write_text(json.dumps(dict(persona.STARTER, name='Local Fan')), encoding='utf-8')
-        persona.add(source)
         self.assertEqual(original.read_bytes(), b'keep me')
         self.assertEqual((home / 'state.bak').read_bytes(), before)
         self.assertEqual(storage.load()['profile'], self.state['profile'])
@@ -74,11 +71,8 @@ class SafekeepingTests(FdbCase):
             (home / 'outbox').symlink_to(other, target_is_directory=True)
         except OSError as problem:
             self.skipTest(str(problem))
-        (home / 'personas').symlink_to(other, target_is_directory=True)
         with self.assertRaises(errors.Oops):
             pages.write_send_page(self.state)
-        with self.assertRaises(errors.Oops):
-            persona.own_folder()
         self.assertEqual(list(other.iterdir()), [])
 
     @unittest.skipUnless(os.name == 'nt', 'Windows directory junctions')

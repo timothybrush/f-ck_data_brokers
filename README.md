@@ -416,26 +416,3 @@ From data brokers with love.
 - The people who make this tool are not responsible for how anyone uses it.
 
 The policy covers every version since the first release on 26 November 2026, and every version after it.
-
-## F*ck with Data Brokers
-
-Deleting is one half. The other half is feeding them garbage.
-
-Pick a persona, and a browser on your computer quietly reads that made-up person's favourite sites for a few minutes. The trackers on those pages file your connection under the wrong hobbies. Tonight you collect vintage tractors.
-
-```
-python fuck_data_brokers.py persona
-python fuck_data_brokers.py persona run tractor
-```
-
-- **Five personas come with it:** Weekend Angler, Sourdough Zealot, Backyard Astronomer, Vintage Tractor Collector, Devoted Birdwatcher.
-- **Make your own.** `persona template` prints one to fill in, `persona add myfile.json` takes it in. A persona is a name and a list of pages, nothing else. Good ones are welcome as pull requests.
-- **Let it pile up.** Once is a blip. Put `persona run tractor` on a schedule; `persona status` shows what you have worn.
-- **It needs** Chrome, Edge, Brave or Chromium. It uses a separate browser profile of its own, so your everyday browser, cookies and logins are never touched.
-- **To choose a browser yourself**, set `FDB_BROWSER` to the full path of Chrome, Edge, Brave or Chromium in its usual installation folder or a trusted folder on `PATH`. Use the program itself (a local `.exe` on Windows) without command-line options. For a portable installation, add its folder to `PATH` in the shell where you run the tool. Leave `FDB_BROWSER` unset to use the first browser found.
-- **It never** clicks, types, signs in or downloads, and it leaves alone any site whose robots file refuses automated visits.
-- **If the rules cannot be checked safely**, the persona skips the site. This includes sites that require an HTTPS proxy, point to a private address or redirect the robots request more than five times.
-
-It is not a perfect answer. It cannot change a record a broker holds under your name, and nobody can measure how much it muddies the rest. Ads and prices on your connection may start to follow the persona, so pick a harmless one. The letters delete. This is noise.
-
-[![f-ck_data_brokers MCP server](https://glama.ai/mcp/servers/gary23w/f-ck_data_brokers/badges/score.svg)](https://glama.ai/mcp/servers/gary23w/f-ck_data_brokers)
