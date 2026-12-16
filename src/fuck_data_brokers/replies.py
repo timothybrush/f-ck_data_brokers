@@ -405,6 +405,16 @@ SETTLED = {'done': 'it is deleted', 'no_record': 'they hold nothing on you'}  # 
 # a****n@example.com is confirmed". The others may still be held, so they get one follow-up naming only them.
 ALL_ADDRESSES = r'\b(?:the |all |each of the |every )?(?:other )?(?:e-?mail )?addresses (?:you (?:named|listed|gave|provided|sent)|in your (?:message|request|letter|email))|\ball (?:of )?(?:your|the) (?:e-?mail )?addresses\b|\beach (?:e-?mail )?address\b'
 
+# A quoted letter starts with who sent it: "On 5 Dec, <you@example.com> wrote:", "From: you@example.com Sent: ...", and Outlook
+# adds "You don't often get email from you@example.com". Their mail program wrote that line, not the broker, so the address in
+# it is no answer about that address.
+AN_ADDRESS = r'(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+'
+QUOTED_SENDER = (r'\b(?:from|von|de|da|van|fra|från) ?: *(?:mailto:|[^:]){0,160}?' + AN_ADDRESS + r'(?:mailto:|[^:]){0,160}?'
+                 r'\b(?:sent|date|to|gesendet|datum|envoyé|enviado|fecha|inviato|data|verzonden|sendt|skickat) ?:'
+                 r'|' + AN_ADDRESS + r'[>\])]* *(?:wrote|a écrit|ha scritto|escribió|schreef|skrev) ?:'
+                 r'|\b(?:schrieb|skrev|schreef) (?:mailto:|[^:]){0,120}?' + AN_ADDRESS + r'[>\])]* ?:'
+                 r'|\bdon[\'’]?t often get e-?mail from ' + AN_ADDRESS)
+
 
 def names_address(text, address):
     """Whether the reply names this address, written out or masked the way confirmation pages do (a****n@example.com)."""
@@ -421,7 +431,7 @@ def names_address(text, address):
 def left_out(profile, theirs, original):
     """The addresses a confirmation leaves out: those it does not name, when it names some of them and not all.
     A reply naming none of them, or saying it covers every address given, leaves none out."""
-    given = person.lookup_emails(profile)
+    given, theirs = person.lookup_emails(profile), re.sub(QUOTED_SENDER, ' ', ' '.join(str(theirs).split()), flags=re.I)
     # Only names still on the profile and already in the sent letter may go back out.
     listed = {line.split(': ', 1)[1].lower() for line in original.splitlines()
               if line.strip().startswith(('Email address: ', 'Other email address: '))}
