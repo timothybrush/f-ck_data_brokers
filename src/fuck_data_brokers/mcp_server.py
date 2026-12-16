@@ -79,7 +79,8 @@ def run_tool(name, args):
         'fdb_find_brokers': lambda: roster.find_brokers(state, args.get('text', '')), 'fdb_form_demands_id': lambda: tracker.form_demands_id(state, args.get('ref', '')), 'fdb_check_form': lambda: formcheck.form_check(state, args.get('ref', ''), args.get('url', '')),
         'fdb_business': lambda: roster.business(state, {'yes': True, 'true': True, '1': True, 'no': False, 'false': False, '0': False}.get(str(args.get('on', '')).strip().lower())),
         'fdb_skip_brokers': lambda: roster.skip_brokers(state, args.get('text', ''), str(args.get('undo', '')).strip().lower() in ('yes', 'true', '1')),
-        'fdb_mark_sent': lambda: {'marked_sent': tracker.record_sent(state, [r.strip() for r in str(args.get('refs', '')).split(',') if r.strip()])},
+        # Some assistants send a list where the schema asks for commas; read as text, it named no request at all.
+        'fdb_mark_sent': lambda: {'marked_sent': tracker.record_sent(state, [str(r).strip() for r in (args['refs'] if isinstance(args.get('refs'), list) else str(args.get('refs', '')).split(',')) if str(r).strip()])},
         'fdb_read_reply': lambda: replies.read_reply(state, str(args.get('ref', '')).strip(), args.get('text', '')),
         'fdb_routine': lambda: tracker.routine(state, how_many(args, 20), read=str(args.get('read_inbox', '')).strip().lower() in ('yes', 'true', '1')),
         'fdb_more': lambda: {'steps': person.more(state)}, 'fdb_teach': lambda: replies.teach(state, str(args.get('kind', '')).strip(), args.get('phrase', '')),

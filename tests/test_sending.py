@@ -90,8 +90,9 @@ class SendingTests(FdbCase):
         for typed, host in (('mail.example.org', ('mail.example.org', 587)), ('', None)):
             tracker.prepare(self.state, 1)
             seen, server, no_wait = self.mail_server()
-            asked, answers = [], iter([typed])
+            asked, answers = [], iter([typed])  # typed at a terminal, where the password is asked without showing it
             with server, no_wait, mock.patch.dict(os.environ), contextlib.redirect_stdout(io.StringIO()) as shown, \
+                    mock.patch('sys.stdin', mock.Mock(isatty=lambda: True)), \
                     mock.patch('builtins.input', lambda prompt='': asked.append(prompt) or next(answers)), \
                     mock.patch.object(getpass, 'getpass', lambda prompt: asked.append(prompt) or 'app-password-for-test'):
                 commands.attempt(lambda: commands.do_send(self.state))

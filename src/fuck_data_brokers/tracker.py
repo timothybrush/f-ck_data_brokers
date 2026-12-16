@@ -108,6 +108,9 @@ def mark_sent(state, refs):
     """Record what the person sent themselves. A reference stands for what waits to go for that request: its first
     letter or form, or its follow-up; REF:LABEL names one of several follow-ups waiting under it."""
     wanted = list(dict.fromkeys(str(ref).strip().partition(':')[::2] for ref in refs))
+    unknown = [ref for ref, _ in wanted if ref not in state['requests']]
+    if unknown:  # a mistyped reference recorded nothing and said so only as "nothing"
+        raise errors.Oops('No request with reference ' + ', '.join(unknown) + '. Nothing was changed. "list" shows yours.')
     first = lambda ref, label: not label and state['requests'].get(ref, {}).get('state') in ('draft', 'form')
     # Every reference is checked before any is recorded: one that does not say which of its emails went records nothing.
     picks = [(ref, None if first(ref, label) else records.follow_up(state, ref, label, 'sent')) for ref, label in wanted]

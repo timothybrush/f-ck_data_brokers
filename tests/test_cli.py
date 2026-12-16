@@ -183,3 +183,13 @@ class CliTests(FdbCase):
         reloaded = storage.load()
         self.assertEqual(reloaded['mail'], [])
         self.assertTrue(any('Answer wants id sent.' in entry for entry in reloaded['requests'][ref]['log']))
+
+    def test_cli_sent_with_a_mistyped_reference_says_so_and_records_nothing(self):
+        self.person()
+        draft = tracker.prepare(self.state, 1)[0]
+        storage.save(self.state)
+        with contextlib.redirect_stdout(io.StringIO()) as shown:
+            self.assertEqual(cli.main(['sent', draft['ref'], 'req-nope']), 1)
+        self.assertIn('No request with reference req-nope. Nothing was changed.', shown.getvalue())
+        self.assertNotIn('Marked as sent', shown.getvalue())
+        self.assertEqual(storage.load()['requests'][draft['ref']]['state'], 'draft')
