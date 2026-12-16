@@ -5516,6 +5516,17 @@
    "source": "reported, with evidence",
    "website": "https://www.coloradoresidentdirectory.com"
   },
+  "more-conexum-pty": {
+   "email": "consumeroptout@conexum.com.au",
+   "name": "Conexum Pty Ltd",
+   "only": [
+    "australia",
+    "new_zealand"
+   ],
+   "rights_url": "https://conexum.com.au/privacy/",
+   "source": "reported, with evidence",
+   "website": "https://conexum.com.au"
+  },
   "more-contatus": {
    "email": "",
    "name": "Contatus",
@@ -5695,6 +5706,16 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://dataondemand.co.uk"
+  },
+  "more-data-solutions-australia-pty": {
+   "email": "privacy@dsadata.com.au",
+   "name": "Data Solutions Australia Pty Limited",
+   "only": [
+    "australia"
+   ],
+   "rights_url": "https://dsadata.com.au/privacy/",
+   "source": "reported, with evidence",
+   "website": "https://dsadata.com.au"
   },
   "more-databroker": {
    "email": "compliance@data-broker.co.uk",
@@ -6158,6 +6179,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.habitatpresto.com"
+  },
+  "more-id4me-pty": {
+   "email": "",
+   "name": "iD4me Pty Ltd",
+   "only": [
+    "australia",
+    "new_zealand"
+   ],
+   "rights_url": "https://admin.id4me.me/remove",
+   "source": "reported, with evidence",
+   "website": "https://id4me.me/"
   },
   "more-idaia-easyfichiers-cartegie": {
    "email": "dpo@idaia.group",
@@ -6784,6 +6816,16 @@
    "source": "reported, with evidence",
    "website": "https://www.peopletraceuk.com"
   },
+  "more-person-lookup": {
+   "email": "",
+   "name": "Person Lookup",
+   "only": [
+    "australia"
+   ],
+   "rights_url": "https://personlookup.com.au/removals",
+   "source": "reported, with evidence",
+   "website": "https://personlookup.com.au"
+  },
   "more-phonelookup": {
    "email": "",
    "name": "PhoneLookup",
@@ -7137,16 +7179,6 @@
    "source": "reported, with evidence",
    "website": "https://www.reversecanada.com"
   },
-  "more-reworld-media-unify-group": {
-   "email": "dpd@reworldmedia.com",
-   "name": "Reworld Media (Unify Group)",
-   "only": [
-    "eu"
-   ],
-   "rights_url": "",
-   "source": "reported, with evidence",
-   "website": "https://www.reworldmedia.com"
-  },
   "more-riesgo-online": {
    "email": "info@riesgoonline.com",
    "name": "Riesgo Online",
@@ -7317,6 +7349,16 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.tdb.co.jp"
+  },
+  "more-thryv-australia-pty-thryv-data-formerly-sensis-data-solutions": {
+   "email": "thryvprivacy_au@thryv.com",
+   "name": "Thryv Australia Pty Ltd (Thryv Data, formerly Sensis Data Solutions)",
+   "only": [
+    "australia"
+   ],
+   "rights_url": "https://www.thryv.com/privacy/",
+   "source": "reported, with evidence",
+   "website": "https://www.sensisdata.com.au/"
   },
   "more-todosbiz": {
    "business": true,

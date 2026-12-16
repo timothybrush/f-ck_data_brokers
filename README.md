@@ -148,7 +148,7 @@ Run it once a week and the whole list is covered in a few months without you thi
 0 9 * * 1  python3 /path/to/fuck_data_brokers.py auto
 ```
 
-It can read the replies too. `python fuck_data_brokers.py inbox`, or `auto --inbox`, signs in to your mailbox with the same app password, only looks, and acts only on mail from the broker's own domain that names your request. No app password? Paste each reply into `reply`.
+It can read the replies too. `python fuck_data_brokers.py inbox`, or `auto --inbox`, signs in to your mailbox with the same app password, only looks, and acts only on mail from the broker's own domain that names your request. No app password? Paste each reply into `reply`. If a mail rule files their replies into a folder, set `FDB_IMAP_FOLDERS` to the folders to read, for example `INBOX,Brokers` (IMAP only).
 
 A broker that reports a successful opt-out may still hold your information. The request list shows **opted out, deletion unconfirmed** separately. That finishes an opt-out form like [OpenPeopleSearch’s](https://openpeoplesearch.com/Consumer). An email request for deletion still gets a reminder if the broker never confirms deletion.
 
@@ -290,6 +290,7 @@ Pick where you live in setup. The tool uses that choice to select local brokers 
 | Singapore | [Personal Data Protection Act 2012](https://sso.agc.gov.sg/Act/PDPA2012?WholeDoc=1), sections 16 and 25 | Personal Data Protection Commission |
 | Hong Kong | [Personal Data (Privacy) Ordinance](https://www.pcpd.org.hk/english/resources_centre/publications/files/GN_DM_e.pdf), sections 35G and 35L | Privacy Commissioner for Personal Data |
 | Taiwan | [Personal Data Protection Act](https://law.pdpc.gov.tw/EngLawContent.aspx?id=5&lan=E), Articles 3, 11, 13 and 20 | The authority responsible for the broker's industry |
+| Philippines | Data Privacy Act of 2012, section 16(e) | National Privacy Commission |
 | Albania | [Law No. 124/2024](https://www.idp.al/wp-content/uploads/2025/08/Eng-_Law-124_2024-_On-Personal-Data-Protection.pdf), Articles 15 and 19 | Commissioner for the Right to Information and Protection of Personal Data |
 | Bosnia and Herzegovina | [Law on Personal Data Protection](https://www.azlp.ba/Gradani/default.aspx?id=4702&langTag=bs-BA&pageIndex=1&template_id=149), Articles 19 and 23 | Personal Data Protection Agency |
 | Kosovo | [Law No. 06/L-082](https://gzk.rks-gov.net/ActDetail.aspx?ActID=18616&langid=2), Articles 16 and 21 | Information and Privacy Agency |

@@ -291,6 +291,22 @@ class LetterTests(FdbCase):
                 self.assertIn(contact, authority)
                 self.assertIn(site, instructions)
 
+    def test_philippines_quotes_the_data_privacy_act_and_its_working_days(self):
+        self.assertEqual(laws.PLACES['philippines'], ('Philippines', 'ph_dpa'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        request = self.sent_request('philippines')
+        for words in ('Data Privacy Act of 2012', 'section 16(e)', 'no longer necessary', '30 working days', '15 working days'):
+            self.assertIn(words, request['body'])
+            self.assertIn(words, templates.form_text(self.state['profile'], 'ph_dpa', request['ref']))
+        self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+        self.assertEqual(laws.DEADLINE_DAYS['ph_dpa'], 45)
+        self.assertNotIn('@', laws.REGULATOR['ph_dpa'][1], 'no email address in the complaint route: the leak check flags a real one')
+        replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+        tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+        notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+        self.assertIn('National Privacy Commission', notice['body'])
+        self.assertIn('privacy.gov.ph/filing-a-complaint', laws.REGULATOR['ph_dpa'][1])
+
     def test_western_balkans_ukraine_and_moldova_requests(self):
         cases = [
             ('albania', 'Article 19(2)', 'Article 15(2)', 'idp.al'),

@@ -21,6 +21,13 @@ class CliTests(FdbCase):
         self.assertIn('FDB_HOME', shown.getvalue())
         self.assertIn('~/.fuck_data_brokers', shown.getvalue())
 
+    def test_inbox_help_says_how_to_read_other_folders(self):
+        # Issue 174: replies filed into a folder by a mail rule are read once FDB_IMAP_FOLDERS names it.
+        with contextlib.redirect_stdout(io.StringIO()) as shown, self.assertRaises(SystemExit):
+            cli.main(['inbox', '--help'])
+        self.assertIn('read the brokers\' replies', shown.getvalue())
+        self.assertIn('FDB_IMAP_FOLDERS', shown.getvalue())
+
     def test_nothing_ends_in_a_stack_trace(self):
         def run(argv, typed=()):
             answers, shown = iter(typed), io.StringIO()

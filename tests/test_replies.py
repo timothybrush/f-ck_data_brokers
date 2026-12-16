@@ -376,6 +376,26 @@ class ReplyTests(FdbCase):
             result = replies.read_reply(self.state, ref, team.format(d=domain, inbox=inbox))
             self.assertEqual((result['kind'], broker['email']), ('moved', inbox + '@' + domain), inbox)
 
+    def test_a_general_inbox_that_names_its_privacy_team_moves_the_letter(self):
+        # Issue 173: AmeriList's automatic answer from the general mailbox Texas lists. Its last line carries the taught
+        # "does not constitute confirmation" (received), which must not hide the address it names.
+        reply = ('Thank you for contacting AmeriList. Please be advised that you have reached the incorrect email address for '
+                 'privacy-related removal requests. All privacy inquiries, data removal requests, and opt-out requests should be '
+                 'directed to our dedicated Privacy Compliance Department at: privacy.compliance@{d} Kindly resend your request to '
+                 'the email address above to ensure it is received and handled by the appropriate department. Thank you for your '
+                 'cooperation and understanding. Best regards, AmeriList Please note: This is an automated response and does not '
+                 'constitute confirmation that your removal request has been processed.')
+        request = self.sent_request('california')
+        broker = self.state['brokers'][request['broker']]
+        domain = broker['email'].split('@')[1]
+        broker['email'] = 'info@' + domain  # the letter went to the general inbox
+        result = replies.read_reply(self.state, request['ref'], reply.format(d=domain))
+        self.assertEqual((result['kind'], broker['email'], request['state']), ('moved', 'privacy.compliance@' + domain, 'draft'))
+        # A receipt that sends questions somewhere else moves nothing.
+        for receipt in ('Thank you, we have received your request. Any questions should be directed to support@{d}.',
+                        'We received your request and will respond within 45 days. Questions about this policy should be sent to legal@{d}.'):
+            self.assertEqual(replies.classify(receipt.format(d=domain)), 'received', receipt)
+
     def test_we_got_it_and_it_is_pending_is_not_a_refusal(self):
         # A refusal refuses; "not yet" and "if we cannot" do not.
         for text in (
@@ -529,6 +549,11 @@ class ReplyTests(FdbCase):
             'We have not found your request in our records.': 'unclear',
             'We did not find your request in our records.': 'unclear',
             'We did not find your email in our inbox. Please resend it.': 'unclear',
+            'We could not find any email address matching yours in our records.': 'no_record',
+            'We did not find an email address matching yours in our database, so we hold no data about you.': 'no_record',
+            "Thank you for your message. Our data is organised by professional email address and company domain, not by "
+            "name, and we could not find an email address or phone number in the body of your message. Please reply with "
+            "the email addresses and phone numbers you would like us to remove, written in the body of the email.": 'wants_details',
             'We did not find your request, but we did not find any records about you either.': 'no_record',
             'We have not found any records matching your details. To proceed, please send a copy of your government-issued ID.': 'wants_id',
             'We have not found any records. We cannot confirm whether we hold information under another email.': 'unclear',
@@ -536,6 +561,20 @@ class ReplyTests(FdbCase):
             'Your email did not identify any personal data we could match, so we cannot verify you.': 'refused',
             'Your message did not identify any personal data. Please provide your full name and address.': 'wants_details',
             'We did not identify any problems with your request and will delete your data.': 'received',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+
+    def test_rules_people_sent_in_from_issue_168(self):
+        # Three of the eleven go in. "We will promptly fulfill your request" is a promise, so it is a receipt and not "done".
+        for text, kind in {
+            'Please resubmit using the form linked in our privacy policy.': 'use_form',
+            'Acme has none of the personal data provided.': 'no_record',
+            'Acme has none of the personal data provided. To search further, please send a copy of your ID.': 'wants_id',
+            'We will promptly fulfill your request using the information you provided.': 'received',
+            # Left out: "we only process verified requests" taught as click_link would hide an ID demand, and
+            # "has been updated" taught as received would hide a refusal.
+            'We only process verified requests. Please reply with a copy of your government-issued photo ID.': 'wants_id',
+            'Our privacy policy has been updated. We cannot process requests sent by an authorized agent.': 'refused',
         }.items():
             self.assertEqual(replies.classify(text), kind, text)
 

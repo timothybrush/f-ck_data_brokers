@@ -77,6 +77,18 @@ def platform(sender):
     return any(under(addresses.plain_domain(sender), base) for base in PLATFORMS)
 
 
+# Replies it changed nothing for and that only the person can judge. A scheduled run may print to nobody, and each
+# message is read once, so these wait in the records until "inbox" shows them.
+LOOK = ('unconfirmed', 'stranger', 'unreadable', 'unclear')
+
+
+def set_aside(state, found):
+    waiting = state.setdefault('to_read', [])
+    waiting += [clock.day(clock.now()) + '  ' + item['broker'] + ': ' + item['meaning'] + (' Subject: "' + item['subject'] + '".' if item.get('subject') else '')
+                for item in found if item.get('kind') in LOOK]
+    del waiting[:-50]
+
+
 def under(domain, base):
     return bool(domain and base) and (domain == base or domain.endswith('.' + base))
 

@@ -130,7 +130,7 @@ def do_import(state):
 
 BROKER_REGIONS = {
     'Africa': {'south_africa'},
-    'Asia': {'india', 'israel', 'japan', 'turkey', 'south_korea', 'singapore', 'hong_kong', 'taiwan'},  # Türkiye with Israel under Western Asia, as the UN M49 regions place them
+    'Asia': {'india', 'israel', 'japan', 'turkey', 'south_korea', 'singapore', 'hong_kong', 'taiwan', 'philippines'},  # Türkiye with Israel under Western Asia, as the UN M49 regions place them
     'Europe': {'eu', 'uk', 'switzerland', 'albania', 'bosnia_herzegovina', 'kosovo', 'montenegro', 'north_macedonia', 'serbia', 'ukraine', 'moldova'},
     'North America': {*laws.US_PLACES, 'quebec', 'canada_other', 'mexico', 'costa_rica', 'el_salvador', 'nicaragua', 'panama', 'dominican_republic', 'jamaica', 'barbados', 'bahamas',
                       'belize', 'guatemala', 'honduras', 'trinidad_tobago'},
@@ -336,6 +336,8 @@ def do_inbox(state):
         inbound.imap_host(state['profile'])
         found = inbound.inbox(state, mail_password(state['profile'], 'IMAP'), missing=missing)
     print('\n\n'.join(item['broker'] + ': ' + item['meaning'] for item in found) or 'No new replies.')
+    if state.get('to_read'):
+        print('\nSet aside by an automatic run, for you to read in your mailbox:\n' + '\n'.join(state.pop('to_read')))
     if missing:
         print('\n' + inbound.MISSING_FOLDERS + ', '.join(missing))
     if any(item['answer'] and item['answer'].get('to', True) for item in found):
@@ -590,8 +592,7 @@ def do_form_problem(state, ref=None, reason=None):
         if records.form_waiting(state['requests'][result['ref']]):
             print(pages.write_forms_page(state))
     else:
-        print('\nThis request is on hold. There is no working email thread to follow up on. '
-              'Check the broker’s privacy page for another route. Use "formproblem" with the saved reference and "retry" to resume.')
+        print('\n' + result['meaning'])
 
 
 def do_checkform(state, ref, url=''):
@@ -610,3 +611,5 @@ def do_auto(state, limit, send, read):
     if done['complaints_ready']:
         print('Brokers to complain about: ' + str(done['complaints_ready']) + '   run "chase" to see where')
     print('\n'.join(done['notes']), end='\n' if done['notes'] else '')
+    if done.get('replies'):
+        print('\n' + '\n\n'.join(item['broker'] + ': ' + item['meaning'] for item in done['replies']))

@@ -27,11 +27,22 @@ def take(state, found):
         if not broker.get('email'):
             records.clear_mail(state, lambda item, k=key: item['ref'] in state['requests'] and state['requests'][item['ref']]['broker'] == k, sent=False)
     state['lists'] = registry.shipped()  # the lists this copy was brought up to date with: see keep_current
+    dead = registry.corrections().get('dead', {})
     # A company the list now reaches only through its own page gets each first letter still waiting for it as a form sheet,
     # so no letter is left addressed to nobody.
     for request in state['requests'].values():
         broker = found.get(request['broker'])
-        if broker and not broker['email'] and addresses.form_url(broker) and request['state'] == 'draft' and request.get('via') != 'form':
+        old = old_addresses.get(request['broker'])
+        if (broker and broker['email'] and old in dead and old != broker['email'] and request['state'] in ('sent', 'acknowledged')
+                and request.get('via') != 'form' and request['broker'] not in state.get('skip', ())):
+            # Issue 173: the letter went to a mailbox the list now knows is not read for requests ("dead"), and a reminder to
+            # the new address would point to a letter it never had. The same letter goes there instead; any other change of
+            # address leaves a sent letter alone.
+            records.clear_mail(state, lambda item, ref=request['ref']: item['ref'] == ref, sent=False)
+            profile = person.for_broker(person.need_profile(state), broker)
+            request.update(state='draft', draft=outbound.write_draft(profile, broker['email'], request['subject'], request['body'], request['ref'], 'request'))
+            records.log(request, 'The list now gives ' + broker['email'] + ' for requests: the same letter is ready to go there.')
+        elif broker and not broker['email'] and addresses.form_url(broker) and request['state'] == 'draft' and request.get('via') != 'form':
             request.pop('draft', None)
             request.update(via='form', subject=laws.LAW_NAME[request['law']] + ' [' + request['ref'] + ']',
                            body=templates.form_text(person.need_profile(state), request['law'], request['ref'], request['broker']))

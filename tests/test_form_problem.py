@@ -81,6 +81,7 @@ class FormProblemTests(FdbCase):
         self.assertTrue(records.form_waiting(sheet))
         result = tracker.form_problem(self.state, ref, 'broken')
         self.assertIn('on hold', result['meaning'])
+        self.assertIn('only through their form, and nothing went to them by email', result['meaning'])  # issue 164
         self.assertIsNone(result['answer'])
         self.assertFalse(records.form_waiting(sheet))
         self.assertFalse(tracker.prepare_forms(self.state))
@@ -94,6 +95,20 @@ class FormProblemTests(FdbCase):
         self.assertTrue(records.form_waiting(sheet))
         self.assertIn('Avery Newname', sheet['body'])
         self.assertEqual(tracker.mark_sent(self.state, [ref]), [ref])
+
+    def test_the_hold_says_a_letter_went_out_when_the_list_later_lost_the_address(self):
+        # Issue 164: a broker that was emailed and then left with no address by a refresh of the list was not "never emailed".
+        request = self.sent_request()
+        ref, key = request['ref'], request['broker']
+        replies.read_reply(self.state, ref, 'Please submit your request through our privacy portal.')
+        self.assertTrue(records.form_waiting(request))
+        roster.take(self.state, {key: {**self.state['brokers'][key], 'email': ''}})
+        storage.save(self.state)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(['formproblem', ref, 'broken']), 0)
+        self.assertIn('Your letter went out, but the broker list no longer has a working email address', out.getvalue())
+        self.assertIn('formproblem ' + ref + ' retry', out.getvalue())
+        self.assertFalse(records.unsent(storage.load()))
 
     def test_a_bounce_never_retries_a_dead_address(self):
         request = self.sent_request()

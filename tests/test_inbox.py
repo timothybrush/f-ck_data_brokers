@@ -482,6 +482,30 @@ class InboxTests(FdbCase):
         self.assertTrue(any(note.startswith('Your mailbox was not read') for note in done['notes']), done['notes'])
         self.assertIn('send_page', done, 'the rest of the run still happened')
 
+    def test_a_scheduled_run_keeps_the_replies_it_changed_nothing_for_until_inbox_shows_them(self):
+        """Each message is read once. A reply only the person can judge is printed by auto, kept in the records, listed by
+        status and shown once by the next inbox, so a run on a schedule that prints to nobody loses none of them."""
+        request = self.sent_request('california')
+        found = [{'ref': request['ref'], 'broker': 'Example Broker 1', 'kind': 'unconfirmed', 'subject': 'Your ticket 5521', 'answer': None,
+                  'meaning': 'Mail came from privacy@broker1.example.com, the broker\'s own domain, but it does not name your request, so I changed nothing.'},
+                 {'ref': request['ref'], 'broker': 'Example Broker 1', 'kind': 'delayed', 'answer': None, 'meaning': 'Your mail server is still trying.'}]
+        with mock.patch.object(inbound, 'inbox', return_value=found), mock.patch.object(tracker.roster, 'load_brokers', return_value={'new': 0}), \
+                contextlib.redirect_stdout(io.StringIO()) as printed:
+            commands.do_auto(self.state, 1, False, True)
+        self.assertIn('does not name your request', printed.getvalue(), 'auto prints what it read, as inbox does')
+        self.assertIn('still trying', printed.getvalue())
+        self.assertEqual(len(self.state['to_read']), 1, 'only the reply it could not act on waits for the person')
+        self.assertIn('Subject: "Your ticket 5521"', self.state['to_read'][0], 'with what to look for in the mailbox')
+        self.assertEqual(tracker.status(self.state)['read_yourself'], self.state['to_read'])
+        os.environ.update(FDB_SMTP_PASS='app-password-for-test', FDB_IMAP_HOST='imap.example.org')
+        with mock.patch.object(inbound, 'inbox', return_value=[]), contextlib.redirect_stdout(io.StringIO()) as printed:
+            commands.do_inbox(self.state)
+        self.assertIn('No new replies.', printed.getvalue())
+        self.assertIn('Set aside by an automatic run', printed.getvalue())
+        self.assertIn('Your ticket 5521', printed.getvalue())
+        self.assertNotIn('to_read', self.state, 'shown once, then cleared')
+        self.assertNotIn('read_yourself', tracker.status(self.state))
+
     def test_the_reading_server_stays_with_the_sending_servers_company(self):
         """The app password goes to the reading server, so a name that only contains "smtp" is never rewritten into
         another company's domain: mail.smtp2go.com is not mail.imap2go.com."""

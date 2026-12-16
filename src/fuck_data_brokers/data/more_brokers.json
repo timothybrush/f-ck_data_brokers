@@ -2151,16 +2151,6 @@
    "checked": "2026-12-08"
   },
   {
-   "name": "Reworld Media (Unify Group)",
-   "email": "dpd@reworldmedia.com",
-   "website": "https://www.reworldmedia.com",
-   "evidence": "https://www.reworldmedia.com/mentions-legales/politique-des-donnees-a-caractere-personnel-et-cookies",
-   "only": [
-    "eu"
-   ],
-   "checked": "2026-12-08"
-  },
-  {
    "name": "Trésor du Patrimoine",
    "email": "rgpd@tresordupatrimoine.fr",
    "website": "https://www.tresordupatrimoine.fr",
@@ -2735,6 +2725,61 @@
     "brazil"
    ],
    "checked": "2026-12-15"
+  },
+  {
+   "name": "Conexum Pty Ltd",
+   "email": "consumeroptout@conexum.com.au",
+   "website": "https://conexum.com.au",
+   "rights_url": "https://conexum.com.au/privacy/",
+   "evidence": "https://conexum.com.au/data-rental-products/",
+   "only": [
+    "australia",
+    "new_zealand"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "Data Solutions Australia Pty Limited",
+   "email": "privacy@dsadata.com.au",
+   "website": "https://dsadata.com.au",
+   "rights_url": "https://dsadata.com.au/privacy/",
+   "evidence": "https://dsadata.com.au/privacy/",
+   "only": [
+    "australia"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "iD4me Pty Ltd",
+   "website": "https://id4me.me/",
+   "rights_url": "https://admin.id4me.me/remove",
+   "evidence": "https://id4me.me/",
+   "only": [
+    "australia",
+    "new_zealand"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "Person Lookup",
+   "website": "https://personlookup.com.au",
+   "rights_url": "https://personlookup.com.au/removals",
+   "evidence": "https://personlookup.com.au/about",
+   "only": [
+    "australia"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "Thryv Australia Pty Ltd (Thryv Data, formerly Sensis Data Solutions)",
+   "email": "ThryvPrivacy_au@thryv.com",
+   "website": "https://www.sensisdata.com.au/",
+   "rights_url": "https://www.thryv.com/privacy/",
+   "evidence": "https://corporate.thryv.com.au/pdfs/Privacy-Policy-Feb-2022.pdf",
+   "only": [
+    "australia"
+   ],
+   "checked": "2026-12-16"
   }
  ],
  "looked_at": {
@@ -2755,7 +2800,6 @@
   "PropTrack (REA Group)": "Read 2026-11-29. Its pages describe property data and valuations; nothing showed named consumer data being sold.",
   "illion": "Read 2026-11-29. Now part of Experian; its privacy pages redirect to Experian Australia, which is listed.",
   "Australia Post data services": "Read 2026-11-29. Its movers data is de-identified and aggregated.",
-  "Thryv Australia Pty Ltd (Thryv Data, formerly Sensis Data Solutions)": "Read 2026-11-29. Its pages describe a database of over 19 million consumer records, but the evidence page given returned not found and the privacy address could not be read on its own pages. Add it once both are confirmed.",
   "ABIS GmbH": "The directory lists no website for it, so there are no pages of its own to read.",
   "E2Ma GmbH": "The directory lists no website for it, so there are no pages of its own to read.",
   "Active Leads AB": "Read 2026-11-29. Its site sells consumer leads and telemarketing lists, but shows no privacy policy and no address for privacy requests.",
@@ -3490,6 +3534,7 @@
   "consumerrequest@melissa.ccm": "Found by the daily check on 2026-11-29: melissa.ccm has no mail server, so nothing sent there can arrive.",
   "contact@join5x5.com": "Checked 2026-11-29. join5x5.com has no mail records, so nothing sent there can arrive. Reported with the bounce in issue 23.",
   "hello@adttrbution.com": "Checked 2026-12-01. California lists this address for Adttribution Inc with a letter missing from the domain: adttrbution.com does not exist, so nothing sent there can arrive. Reported with the bounce in issue 48; see \"found\".",
+  "info@amerilist.com": "Checked 2026-12-16. Texas lists this general mailbox for Amerilist Inc. It answers a removal request that it is the incorrect address for privacy-related removal requests and that they go to its Privacy Compliance Department. Reported in issue 173; see \"found\".",
   "jknapp@inmarket.com": "Checked 2026-12-04. California lists one named person's work mailbox. InMarket's privacy policy gives no email address for requests: it says a deletion request is made by completing its \"Delete My Personal Information\" form or by calling its toll-free number. See \"found\" for the form.",
   "matt@hunter.io": "Checked 2026-12-04. California lists one named person's mailbox. Hunter's privacy policy sends privacy requests to privacy@hunter.io; see \"found\".",
   "privacy@6sense.com": "Checked 2026-11-29. It answers that this mailbox is not monitored for data subject requests and names datasubjectrequests@6sense.com, the address Oregon lists for 6sense.",
@@ -3622,6 +3667,13 @@
    "rights_url": "https://meadleybrothers.com/privacy",
    "checked": "2026-12-15",
    "why": "Texas lists the general support mailbox (see \"dead\"). The privacy policy at meadleybrothers.com says the site is run by My Lead Hawk, LLC, doing business as Meadley Bros., and its Texas data broker notice gives this address for deletion and opt-out requests."
+  },
+  "tx-20240025": {
+   "name": "Amerilist Inc",
+   "email": "privacy.compliance@amerilist.com",
+   "rights_url": "https://www.amerilist.com/data-privacy-rights-request/",
+   "checked": "2026-12-16",
+   "why": "Texas lists the general mailbox (see \"dead\"). AmeriList's privacy policy (last updated December 2026) names this address as its privacy contact and for requests by email, beside its Data Privacy Request Form."
   }
  },
  "same": {
@@ -3979,6 +4031,11 @@
    "name": "Insight Data Solutions LLC",
    "checked": "2026-12-15",
    "why": "The website and mailbox identify Innovative Database Solutions, listed separately. No independent route for Insight was verified at https://idatabasesolutions.com/privacy/."
+  },
+  "more-reworld-media-unify-group": {
+   "name": "Reworld Media (Unify Group)",
+   "checked": "2026-12-16",
+   "why": "Reworld Media's data protection desk wrote on 2026-12-16 that it is not a data broker, that the people named are not necessarily its contacts and that it cannot provide or verify their contact information. It asked to be taken off the list and sent no more of these requests."
   }
  }
 }

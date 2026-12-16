@@ -40,6 +40,11 @@ COMMANDS = [
 ]
 
 
+# What `COMMAND --help` adds below the options. Issue 174: a mail rule can file replies away from INBOX.
+EPILOGS = {'inbox': 'Over IMAP it reads INBOX. To read other folders too, set FDB_IMAP_FOLDERS to their names, comma separated, '
+                    'for example INBOX,Brokers. A name your mailbox does not have is reported. Microsoft Graph and Gmail sign-in read the Inbox only.'}
+
+
 def main(argv=None):
     try:
         return run_cli(argv)
@@ -53,7 +58,7 @@ def run_cli(argv=None):
     parser.add_argument('--version', action='version', version=commands.version_line())
     sub = parser.add_subparsers(dest='command')
     for name, text, takes in COMMANDS:
-        command = sub.add_parser(name, help=text)
+        command = sub.add_parser(name, help=text, description=text, epilog=EPILOGS.get(name))
         for flag, options in takes:
             command.add_argument(flag, **options)
     args = parser.parse_args(argv)

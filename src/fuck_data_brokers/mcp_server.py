@@ -133,7 +133,8 @@ def run_tool(name, args):
             raise errors.Oops('Reading the mailbox from here needs FDB_SMTP_PASS set to an app password, which only the person can create. Without it, ask them to paste each reply and use fdb_read_reply.')
         missing = []
         found = inbound.inbox(state, missing=missing)
-        out = {'new_replies': len(found), 'replies': found, **({'folders_not_found': missing} if missing else {})}
+        out = {'new_replies': len(found), 'replies': found, **({'folders_not_found': missing} if missing else {}),
+               **({'set_aside_earlier': state.pop('to_read'), 'about_those': 'An automatic run read these and changed nothing. Tell the person to find them in their mailbox.'} if state.get('to_read') else {})}
         if any(item['answer'] and item['answer'].get('to', True) for item in found):
             out.update(send_page=pages.write_send_page(state), next='Answers are written, not sent. Show them to the person and ask before fdb_send.')
     elif name == 'fdb_send':
