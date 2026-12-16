@@ -34,7 +34,7 @@ This tool is free and always will be. It is also work: nearly 900 companies, the
 
 [Agent Garrett](https://agent.garrettstimpson.ca/remove) is the service I built to do all of it for you. Set it and forget it (you can do it for free with this tool if you cannot afford the subscription!).
 
-**Persistence is guaranteed.** Agent Garrett does not get bored, does not get tired and does not take "use our form" for an answer. A broker can stall a person. It cannot outlast a machine that never stops asking, and that is how removal happens: not with one letter, but with the one that never stops coming.
+**Persistence is the point.** Agent Garrett does not get bored and does not get tired. It sends every request, reads and answers what brokers write back, follows up when one goes quiet, and checks again every month.
 
 ## Who these people are
 
