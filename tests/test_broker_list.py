@@ -164,6 +164,29 @@ class BrokerListTests(FdbCase):
         looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
         self.assertFalse([name for name in looked_at if name.startswith('Thryv Australia')], 'checked, then added: not both')
 
+    def test_spanish_sellers_from_issue_169(self):
+        registry.MORE_LIST = self.more
+        bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        found = registry.read_more()
+        people = (('more-publiactivos-comunicaci-n-y-marketing-s-l', 'publiactivos.com'), ('more-coregistros-s-l-u', 'coregistros.com'),
+                  ('more-miqado-baysync-solutions-s-l', 'miqado.com'), ('more-meydis-s-l', 'meydis.com'),
+                  ('more-smspubli-commify-iberia-s-l', 'smspubli.com'), ('more-z99m-digital-consulting-s-l', 'z99m.com'),
+                  ('more-globo-digital-s-l', 'globodigitalagency.com'), ('more-sfera-media-group-sfera-editores-espa-a-s-l-u', 'sfera.es'),
+                  ('more-axesor-axesor-conocer-para-decidir-s-a-u', 'experian.com'))  # Axesor's privacy policy names the Experian Spain DPO
+        at_work = (('more-camerdata-s-a', 'camerdata.es'), ('more-iberinform-internacional-s-a-u', 'iberinform.es'),
+                   ('more-brekiadata-s-l', 'brekiadata.com'), ('more-infoempresa-europa-s-l', 'infoempresa.com'))  # sole traders and executives
+        for (key, domain), business in [(pair, False) for pair in people] + [(pair, True) for pair in at_work]:
+            self.assertEqual(found[key], bundled[key], key)
+            self.assertEqual((found[key]['email'].partition('@')[2], found[key]['only'], found[key].get('business', False)), (domain, ['eu'], business), key)
+        self.assertEqual(found['more-zinkdirect-s-l'], bundled['more-zinkdirect-s-l'])
+        self.assertEqual(found['more-zinkdirect-s-l']['only'], ['argentina', 'chile', 'eu', 'mexico'], 'its lists cover Spain and the Latin American countries it names')
+        self.assertEqual(found['more-infoempresa-europa-s-l']['request_subject'], 'Protección de Datos')
+        looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
+        self.assertNotIn('Iberinform Internacional', looked_at, 'checked, then added: not both')
+        for name in ('Kapta ListBroking S.L.', 'DMS Europe Ltd', 'Internetfiles / Telefiles', 'Acierto.com (Asesor Consumer Services, S.L.)',
+                     'Todotest (Autoinet Interactivo, S.L.)', 'LeadGo (Vidika Martech Agency, S.L.U.)', 'TapTap Digital, S.L.', 'inAtlas (Intelligent Atlas, S.L.)'):
+            self.assertIn(name, looked_at)
+
     def test_publicrecords_takes_email_and_keeps_its_listing_removal_form(self):
         registry.MORE_LIST = self.more
         key = 'more-publicrecords-us'
