@@ -187,6 +187,26 @@ class BrokerListTests(FdbCase):
                      'Todotest (Autoinet Interactivo, S.L.)', 'LeadGo (Vidika Martech Agency, S.L.U.)', 'TapTap Digital, S.L.', 'inAtlas (Intelligent Atlas, S.L.)'):
             self.assertIn(name, looked_at)
 
+    def test_thirteen_uk_sellers_from_issue_195(self):
+        registry.MORE_LIST = self.more
+        bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        found = registry.read_more()
+        sellers = (('more-192-com', '192.com'), ('more-click-laboratories-click-labs-group', 'clicklabsgroup.com'),
+                   ('more-creative-flow', 'creative-flow.co.uk'), ('more-d2-media-grp-uk-getyaoffers', 'd2mediagroup.co.uk'),
+                   ('more-datatrac', 'datatrac.co.uk'), ('more-dds-marketing-direct-data-squad', 'directdatasquad.com'),
+                   ('more-dm-data', 'dmdata.co.uk'), ('more-emailmovers', 'emailmovers.com'),
+                   ('more-getya-marketing-management-fzco-datamembership', 'datamembership.com'), ('more-latch-media', 'latchmedia.co.uk'),
+                   ('more-data-partnership-tdp-agency', 'tdp.agency'),  # its compliance page; the privacy page's link points elsewhere
+                   ('more-veriform', 'veriform.co.uk'), ('more-we-breathe-media', 'webreathemedia.com'))
+        for key, domain in sellers:
+            self.assertEqual(found[key], bundled[key], key)
+            business = key == 'more-emailmovers'  # it sells work email addresses
+            self.assertEqual((found[key]['email'].partition('@')[2], found[key]['only'], found[key].get('business', False)), (domain, ['uk'], business), key)
+        self.assertEqual(found['more-192-com']['rights_url'], 'https://www.192.com/c01/new-request/')
+        self.assertEqual(found['more-latch-media']['request_subject'], 'Information Request')
+        looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
+        self.assertNotIn('192.com Ltd', looked_at, 'checked, then added: not both')
+
     def test_publicrecords_takes_email_and_keeps_its_listing_removal_form(self):
         registry.MORE_LIST = self.more
         key = 'more-publicrecords-us'

@@ -4860,6 +4860,16 @@
    "source": "reported, with evidence",
    "website": "https://1819.is"
   },
+  "more-192-com": {
+   "email": "feedback@192.com",
+   "name": "192.com Ltd",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://www.192.com/c01/new-request/",
+   "source": "reported, with evidence",
+   "website": "https://www.192.com"
+  },
   "more-acxiom": {
    "email": "ukconsumerservices@acxiom.com",
    "name": "Acxiom Limited",
@@ -5511,6 +5521,16 @@
    "source": "reported, with evidence",
    "website": "https://www.cleverbigdata.com"
   },
+  "more-click-laboratories-click-labs-group": {
+   "email": "compliance@clicklabsgroup.com",
+   "name": "Click Laboratories Limited (Click Labs Group)",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://clicklabsgroup.com/privacy-policy",
+   "source": "reported, with evidence",
+   "website": "https://clicklabsgroup.com"
+  },
   "more-clodura-ai": {
    "business": true,
    "email": "info@clodura.com",
@@ -5639,6 +5659,16 @@
    "source": "reported, with evidence",
    "website": "https://www.courtrec.com"
   },
+  "more-creative-flow": {
+   "email": "compliance@creative-flow.co.uk",
+   "name": "Creative Flow Ltd",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://www.creative-flow.co.uk/privacy-policy/",
+   "source": "reported, with evidence",
+   "website": "https://www.creative-flow.co.uk"
+  },
   "more-creditsafe-uk-trace": {
    "email": "help@creditsafeuk.com",
    "name": "Creditsafe (UK Trace)",
@@ -5677,6 +5707,16 @@
    "rights_url": "https://criminalregistry.org/remove.php",
    "source": "reported, with evidence",
    "website": "https://criminalregistry.org"
+  },
+  "more-d2-media-grp-uk-getyaoffers": {
+   "email": "compliance@d2mediagroup.co.uk",
+   "name": "D2 Media Grp Uk Ltd (GetYaOffers)",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://getyaoffers.co.uk/privacy-policy.html",
+   "source": "reported, with evidence",
+   "website": "https://getyaoffers.co.uk"
   },
   "more-data-bubble-consultancy": {
    "email": "info@databubble.co.uk",
@@ -5749,6 +5789,16 @@
    "source": "reported, with evidence",
    "website": "https://dataondemand.co.uk"
   },
+  "more-data-partnership-tdp-agency": {
+   "email": "compliance@tdp.agency",
+   "name": "The Data Partnership Ltd (TDP Agency)",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://tdp.agency/compliance/",
+   "source": "reported, with evidence",
+   "website": "https://tdp.agency"
+  },
   "more-data-solutions-australia-pty": {
    "email": "privacy@dsadata.com.au",
    "name": "Data Solutions Australia Pty Limited",
@@ -5787,6 +5837,16 @@
    "source": "reported, with evidence",
    "website": "https://datagma.com"
   },
+  "more-datatrac": {
+   "email": "compliance@datatrac.co.uk",
+   "name": "Datatrac Limited",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://www.datatrac.co.uk/privacy-policy",
+   "source": "reported, with evidence",
+   "website": "https://www.datatrac.co.uk"
+  },
   "more-dateas": {
    "email": "",
    "name": "Dateas",
@@ -5807,6 +5867,16 @@
    "rights_url": "https://dbsdata.co.uk/remove-my-details/",
    "source": "reported, with evidence",
    "website": "https://dbsdata.co.uk"
+  },
+  "more-dds-marketing-direct-data-squad": {
+   "email": "compliance@directdatasquad.com",
+   "name": "DDS Marketing Ltd (Direct Data Squad)",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://directdatasquad.com/opt-out-page/",
+   "source": "reported, with evidence",
+   "website": "https://directdatasquad.com"
   },
   "more-deutsche-post-direkt": {
    "email": "datenschutz@postdirekt.de",
@@ -5837,6 +5907,16 @@
    "rights_url": "https://www.dlhsa.co.za/opt-out.html",
    "source": "reported, with evidence",
    "website": "https://www.dlhsa.co.za"
+  },
+  "more-dm-data": {
+   "email": "compliance@dmdata.co.uk",
+   "name": "DM Data Ltd",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://www.dmdata.co.uk/consumer/",
+   "source": "reported, with evidence",
+   "website": "https://www.dmdata.co.uk"
   },
   "more-dmsales": {
    "email": "iod@dmsales.com",
@@ -5974,6 +6054,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.indirizzi.it"
+  },
+  "more-emailmovers": {
+   "business": true,
+   "email": "compliance@emailmovers.com",
+   "name": "Emailmovers Limited",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://emailmovers.com/privacy/",
+   "source": "reported, with evidence",
+   "website": "https://emailmovers.com"
   },
   "more-epsilon-international-uk-abacus": {
    "email": "nomail@epsilon.com",
@@ -6172,6 +6263,16 @@
    "rights_url": "https://www.geomatic.dk/cookie-og-persondatapolitik",
    "source": "reported, with evidence",
    "website": "https://www.geomatic.dk"
+  },
+  "more-getya-marketing-management-fzco-datamembership": {
+   "email": "support@datamembership.com",
+   "name": "GetYa Marketing Management FZCO (DataMembership)",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://datamembership.com/privacy.php",
+   "source": "reported, with evidence",
+   "website": "https://datamembership.com"
   },
   "more-gladiknow": {
    "email": "",
@@ -6431,6 +6532,17 @@
    "rights_url": "https://aide.laposte.fr/mesdonneespersonnelles",
    "source": "reported, with evidence",
    "website": "https://www.laposte.fr"
+  },
+  "more-latch-media": {
+   "email": "customer.services@latchmedia.co.uk",
+   "name": "Latch Media Ltd",
+   "only": [
+    "uk"
+   ],
+   "request_subject": "Information Request",
+   "rights_url": "https://latchmedia.co.uk/privacy",
+   "source": "reported, with evidence",
+   "website": "https://latchmedia.co.uk"
   },
   "more-lead-lists-jbcc-enterprises-pty": {
    "email": "suppressions@leadlists.com.au",
@@ -7606,6 +7718,16 @@
    "source": "reported, with evidence",
    "website": "https://www.vainu.com"
   },
+  "more-veriform": {
+   "email": "info@veriform.co.uk",
+   "name": "Veriform Ltd",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://veriform.co.uk/privacy-policy.php",
+   "source": "reported, with evidence",
+   "website": "https://veriform.co.uk"
+  },
   "more-wave": {
    "email": "privacy@thewave.digital",
    "name": "The Wave",
@@ -7615,6 +7737,16 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.thewave.digital"
+  },
+  "more-we-breathe-media": {
+   "email": "compliance@webreathemedia.com",
+   "name": "We Breathe Media Limited",
+   "only": [
+    "uk"
+   ],
+   "rights_url": "https://webreathemedia.com/privacy-policy",
+   "source": "reported, with evidence",
+   "website": "https://webreathemedia.com"
   },
   "more-webrivage-bonjour-data": {
    "email": "dpo@webrivage.com",

@@ -2942,6 +2942,151 @@
    ],
    "checked": "2026-12-16",
    "business": true
+  },
+  {
+   "name": "192.com Ltd",
+   "email": "feedback@192.com",
+   "website": "https://www.192.com",
+   "rights_url": "https://www.192.com/c01/new-request/",
+   "evidence": "https://www.192.com/info/privacy-policy/",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "Click Laboratories Limited (Click Labs Group)",
+   "email": "compliance@clicklabsgroup.com",
+   "website": "https://clicklabsgroup.com",
+   "rights_url": "https://clicklabsgroup.com/privacy-policy",
+   "evidence": "https://clicklabsgroup.com/privacy-policy",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "Creative Flow Ltd",
+   "email": "compliance@creative-flow.co.uk",
+   "website": "https://www.creative-flow.co.uk",
+   "rights_url": "https://www.creative-flow.co.uk/privacy-policy/",
+   "evidence": "https://www.creative-flow.co.uk/privacy-policy/",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "D2 Media Grp Uk Ltd (GetYaOffers)",
+   "email": "compliance@d2mediagroup.co.uk",
+   "website": "https://getyaoffers.co.uk",
+   "rights_url": "https://getyaoffers.co.uk/privacy-policy.html",
+   "evidence": "https://getyaoffers.co.uk/privacy-policy.html",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "Datatrac Limited",
+   "email": "compliance@datatrac.co.uk",
+   "website": "https://www.datatrac.co.uk",
+   "rights_url": "https://www.datatrac.co.uk/privacy-policy",
+   "evidence": "https://www.datatrac.co.uk/privacy-policy",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "DDS Marketing Ltd (Direct Data Squad)",
+   "email": "compliance@directdatasquad.com",
+   "website": "https://directdatasquad.com",
+   "rights_url": "https://directdatasquad.com/opt-out-page/",
+   "evidence": "https://directdatasquad.com/wp-content/uploads/2026/07/DDSMDDS-DATA-PROTECTION-PRIVACY-POLICY-JAN-2021.pdf",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "DM Data Ltd",
+   "email": "compliance@dmdata.co.uk",
+   "website": "https://www.dmdata.co.uk",
+   "rights_url": "https://www.dmdata.co.uk/consumer/",
+   "evidence": "https://www.dmdata.co.uk/policies/dm-data-privacy-policy.pdf",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "Emailmovers Limited",
+   "email": "compliance@emailmovers.com",
+   "website": "https://emailmovers.com",
+   "rights_url": "https://emailmovers.com/privacy/",
+   "evidence": "https://emailmovers.com/",
+   "only": [
+    "uk"
+   ],
+   "business": true,
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "GetYa Marketing Management FZCO (DataMembership)",
+   "email": "support@datamembership.com",
+   "website": "https://datamembership.com",
+   "rights_url": "https://datamembership.com/privacy.php",
+   "evidence": "https://datamembership.com/privacy.php",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "Latch Media Ltd",
+   "email": "customer.services@latchmedia.co.uk",
+   "website": "https://latchmedia.co.uk",
+   "rights_url": "https://latchmedia.co.uk/privacy",
+   "evidence": "https://latchmedia.co.uk/privacy",
+   "request_subject": "Information Request",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "The Data Partnership Ltd (TDP Agency)",
+   "email": "compliance@tdp.agency",
+   "website": "https://tdp.agency",
+   "rights_url": "https://tdp.agency/compliance/",
+   "evidence": "https://tdp.agency/privacy-policy/",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "Veriform Ltd",
+   "email": "info@veriform.co.uk",
+   "website": "https://veriform.co.uk",
+   "rights_url": "https://veriform.co.uk/privacy-policy.php",
+   "evidence": "https://veriform.co.uk/privacy-policy.php",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
+  },
+  {
+   "name": "We Breathe Media Limited",
+   "email": "compliance@webreathemedia.com",
+   "website": "https://webreathemedia.com",
+   "rights_url": "https://webreathemedia.com/privacy-policy",
+   "evidence": "https://webreathemedia.com/privacy-policy",
+   "only": [
+    "uk"
+   ],
+   "checked": "2026-12-16"
   }
  ],
  "looked_at": {
@@ -3229,7 +3374,6 @@
   "Eniro Group (Eniro.se, Krak.dk, Gule Sider)": "Read 2026-12-02. Its Swedish site publishes under a publishing certificate (utgivningsbevis), which it says frees it from deleting under the GDPR.",
   "Artemis Credit Bureau Ltd": "Credit reporting, which this tool does not cover.",
   "CypInfo (Cyprus Business Directory)": "Read 2026-12-02. A business directory; its privacy policy says it does not sell personal data.",
-  "192.com Ltd": "Checked 2026-12-02. Its pages turned the reader away, so nothing could be confirmed.",
   "Solocal (PagesJaunes)": "Read 2026-12-02. A phone directory; its page says the subscriber's telephone operator alone records and manages the listing choices.",
   "Ratsit AB": "Checked 2026-12-02. Its pages turned the reader away, so nothing could be confirmed.",
   "Hitta.se": "Read 2026-12-02. It publishes under a publishing certificate (utgivningsbevis), like the other Swedish people-search sites left out.",
