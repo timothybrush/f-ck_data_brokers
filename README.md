@@ -286,7 +286,7 @@ Pick where you live in setup. The tool uses that choice to select local brokers 
 | Israel | Protection of Privacy Law, sections 13 and 17F | Privacy Protection Authority |
 | India | Your broker's privacy policy until 13 May 2027, then the DPDP Act where it applies | The company's grievance officer first, then the Data Protection Board of India for covered grievances from that date |
 | Türkiye | [Law No. 6698](https://www.kvkk.gov.tr/Icerik/6649/Personal-Data-Protection-Law), Articles 7, 11 and 13 | Personal Data Protection Board |
-| South Korea | [Personal Information Protection Act](https://elaw.klri.re.kr/eng_mobile/viewer.do?hseq=62389&key=15&type=sogan), Article 37 | KISA Privacy Call Center |
+| South Korea | [Personal Information Protection Act](https://elaw.klri.re.kr/eng_mobile/viewer.do?hseq=62389&key=15&type=sogan), Articles 35, 36 and 37 | KISA Privacy Call Center |
 | Singapore | [Personal Data Protection Act 2012](https://sso.agc.gov.sg/Act/PDPA2012?WholeDoc=1), sections 16 and 25 | Personal Data Protection Commission |
 | Hong Kong | [Personal Data (Privacy) Ordinance](https://www.pcpd.org.hk/english/resources_centre/publications/files/GN_DM_e.pdf), sections 35G and 35L | Privacy Commissioner for Personal Data |
 | Taiwan | [Personal Data Protection Act](https://law.pdpc.gov.tw/EngLawContent.aspx?id=5&lan=E), Articles 3, 11, 13 and 20 | The authority responsible for the broker's industry |

@@ -78,7 +78,7 @@ class CliTests(FdbCase):
         self.assertIn('matching "nobody"', shown.getvalue())
         with contextlib.redirect_stdout(io.StringIO()) as shown:
             self.assertEqual(cli.main(['forms', '--match', 'beta']), 0)
-        self.assertIn('1 brokers insist on their own form', shown.getvalue())
+        self.assertIn('1 broker insists on their own form', shown.getvalue())
         loaded = storage.load()
         self.assertEqual([loaded['brokers'][r['broker']]['name'] for r in loaded['requests'].values()], ['Beta Lookup LLC'])
         page = Path(storage.home(), 'outbox', 'forms.html').read_text(encoding='utf-8')

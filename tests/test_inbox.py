@@ -182,6 +182,33 @@ class InboxTests(FdbCase):
         self.assertIn('No new replies.', out.getvalue())
         self.assertIn(inbound.MISSING_FOLDERS + 'Brokres', out.getvalue())
 
+    def test_a_privacy_platform_counts_only_when_it_quotes_the_reference(self):
+        request = self.sent_request('california')
+        ref = request['ref']
+        box = {b'1': self.raw_mail('Privacy Team at broker.example <noreply@platform.example>', 'Confirmation: Your request has been completed',
+                                   'Request ' + ref + ': your request has been completed and your data deleted.', '<p-1@example.com>'),
+               b'2': self.raw_mail('noreply@platform.example', 'Confirmation: Your request has been completed', 'Your data has been deleted.', '<p-2@example.com>')}
+        Mailbox, calls = self.imap_server({ref: box})
+        os.environ['FDB_IMAP_HOST'] = 'imap.example.com'
+        with mock.patch.object(inbound, 'PLATFORMS', ('platform.example',)):
+            found = inbound.inbox(self.state, 'app-password-for-test', Mailbox)
+        self.assertEqual([item['kind'] for item in found], ['done'], 'the notice without the reference is not about this request')
+        self.assertEqual(request['state'], 'done')
+
+    def test_a_broker_whose_own_address_is_on_a_platform_still_shows_mail_without_the_reference(self):
+        # FamilyTreeNow's address is on its own Zendesk subdomain: its domain is matched first, as before platforms were read.
+        person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', 'CA', 'USA', 'california')
+        self.state['brokers']['b-1'] = {'name': 'Desk Broker', 'email': 'privacy@desk.platform.example', 'website': ''}
+        req = tracker.prepare(self.state, 1)[0]
+        tracker.mark_sent(self.state, [req['ref']])
+        reply = self.raw_mail('privacy@desk.platform.example', 'Your privacy request', 'We have deleted your data.', '<desk-1@example.com>')
+        Mailbox, _ = self.imap_server({req['ref']: {b'1': reply}})
+        os.environ['FDB_IMAP_HOST'] = 'imap.example.com'
+        with mock.patch.object(inbound, 'PLATFORMS', ('platform.example',)):
+            found = inbound.inbox(self.state, 'app-password-for-test', Mailbox)
+        self.assertEqual([(item['ref'], item['kind']) for item in found], [(req['ref'], 'unconfirmed')])
+        self.assertEqual(req['state'], 'sent')
+
     def test_replies_are_read_from_the_persons_own_mailbox_without_changing_it(self):
         request = self.sent_request('california')
         ref, broker = request['ref'], self.state['brokers'][request['broker']]

@@ -54,9 +54,10 @@ def write_send_page(state):
                      + ('<p><strong>This letter is too long for some mail apps to open in one go.</strong> If it opens empty, press Copy letter and paste it in.</p>' if paste else '') +
                      '<p>Or copy and paste: <button data-copy="' + e(to) + '">Copy address</button> <button data-copy="' + e(subject) + '">Copy subject</button> '
                      '<button data-copy="' + e(body) + '">Copy letter</button></p><pre>' + e(body) + '</pre></section>')
+    heading = 'letter' + 's' * (len(cards) != 1) + ' to send'
     if state.get('simplelogin'):
-        return write_page('send.html', 'Letters to send', 'letters to send', 'SimpleLogin is on. Review these letters, then run <code>send</code>.', cards)
-    return write_page('send.html', 'Letters to send', 'letters to send', 'Each button opens a ready letter in your own email. Press send, then come back for the next one. '
+        return write_page('send.html', 'Letters to send', heading, 'SimpleLogin is on. Review these letters, then run <code>send</code>.', cards)
+    return write_page('send.html', 'Letters to send', heading, 'Each button opens a ready letter in your own email. Press send, then come back for the next one. '
                       'If "Open in my mail app" does nothing, use the copy buttons and paste the letter into the mail you use in your browser. '
                       'When you are done, run <code>sent all</code> so the clock starts (in the menu: &quot;' + MENU_SEND + '&quot;, then yes). To leave one out, run <code>skip</code> with its reference first.', cards)
 
@@ -108,7 +109,7 @@ def write_forms_page(state):
                      + ''.join('<button data-copy="' + e(address) + '">Copy ' + 'other ' * bool(n) + 'email</button> ' for n, address in enumerate(person.lookup_emails(profile)))
                      + location_buttons + '<button data-copy="' + e(request['body']) + '">Copy request text</button></p>'
                      '<pre>' + e(request['body']) + '</pre></section>')
-    return write_page('forms.html', 'Forms to fill in', 'brokers that hide behind a form', 'These ones will not act on an email, so you fill in their form. Open it, pick "delete" and "do not sell or share", '
+    return write_page('forms.html', 'Forms to fill in', ('broker that hides' if len(cards) == 1 else 'brokers that hide') + ' behind a form', 'These ones will not act on an email, so you fill in their form. Open it, pick "delete" and "do not sell or share", '
                       'paste your details, do their CAPTCHA, submit. Give them only what is on this page. If a form demands a photo of your ID, close the tab '
                       'and run <code>noid</code> with that reference: the request carries on without the form. '
                       'For a broken form or verification link, run <code>formproblem REF broken</code>. To decline other required personal details, run '

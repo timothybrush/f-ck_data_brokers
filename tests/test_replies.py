@@ -846,6 +846,55 @@ class ReplyTests(FdbCase):
         self.assertEqual((result['ref'], result['kind'], result['answer']), (request['ref'], 'received', None))
         self.assertEqual(request['state'], 'acknowledged')
 
+    def test_a_denied_demand_and_an_empty_search_close_the_request(self):
+        # Wordings from brokers' replies. Each held nothing, or pointed to a form, and several got a letter arguing
+        # about a demand or a refusal they had not made.
+        for text, kind in [
+            ('We were unable to locate any matching professional profiles. Our previous request for additional information was intended '
+             'to assist in identifying any associated profiles. Your privacy request has not been refused, and you are not required to '
+             'provide additional information.', 'no_record'),
+            ('We were unable to locate any profile matching the identifying information you provided. Your request has not been refused, '
+             'and no additional information or verification is required from you.', 'no_record'),
+            ('The company is not asking you to provide any further information. As explained, the company does not hold any data relating '
+             'to you in its database.', 'no_record'),
+            ('We have received your request. Following our checks, we do not hold any personal data matching the identifiers you provided '
+             '(email address).', 'no_record'),
+            ('We therefore do not hold any data records in this regard that need to be erased. Further information on the information '
+             'obligations under Article 13 of the GDPR is available at broker.example/info', 'no_record'),
+            ('We conducted a reasonable search of our systems and the company was unable to locate personal information associated with the '
+             'individual identified in your request. You may submit requests through the consumer privacy portals of our suppliers.', 'no_record'),
+            ('Our team has received the information you submitted, and is unable to find that information in our databases.', 'no_record'),
+            ('We did not identify any matching records in our current dataset. Providing additional information is not required for your '
+             'recorded opt-out to remain in effect.', 'no_record'),
+            ('Thank you for contacting us. We need to gather a few extra details to locate the record you are requesting to remove. Please '
+             'respond with the information below: first and last name, city and state, link to the profile.', 'wants_details'),
+            ('This address is not an approved method for submitting data privacy requests. Requests sent to this address cannot be '
+             'processed. To submit a request, please follow the instructions in our privacy notice.', 'use_form'),
+        ]:
+            self.assertEqual(replies.classify(text), kind, text)
+
+    def test_the_same_words_beside_a_demand_or_an_open_search_still_count(self):
+        for text, kind in [
+            ('No further information is required other than a copy of your passport.', 'wants_id'),
+            ('You are not required to provide additional information, but please send a copy of your passport.', 'wants_id'),
+            ('We were unable to locate a profile matching the provided information. Please respond with additional information such as '
+             'your profile URL.', 'wants_details'),
+            ('Our previous request for additional information was not answered.', 'wants_details'),
+            ('We need further information about you, which can be found on your account page.', 'wants_details'),
+            ('We have received your request. We do not hold any personal data for longer than needed.', 'received'),
+            ('We have received your request. We do not hold any personal data relating to you other than your marketing profile.', 'received'),
+            ('We have received your message but our team was unable to find your request in our records.', 'received'),
+        ]:
+            self.assertEqual(replies.classify(text), kind, text)
+
+    def test_nothing_held_in_one_part_of_the_business_leaves_the_request_open(self):
+        # A search of one database, product or country cannot settle the whole request.
+        for text in ['We do not hold any personal data about you in our marketing database.',
+                     'We do not hold any personal data relating to you in our UK systems, but our US affiliate may.',
+                     'We do not hold any personal information concerning you in this particular product.',
+                     'We do not hold any personal data matching you in our consumer files at this time.']:
+            self.assertNotEqual(replies.classify(text), 'no_record', text)
+
     def test_a_link_to_click_is_explained_and_never_followed_or_answered(self):
         request = self.sent_request()
         result = replies.read_reply(self.state, request['ref'], 'Please click the link below to verify your email address.')

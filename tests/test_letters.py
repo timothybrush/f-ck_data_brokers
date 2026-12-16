@@ -271,7 +271,7 @@ class LetterTests(FdbCase):
 
     def test_asia_pacific_requests_use_the_local_rights_and_complaint_routes(self):
         cases = [
-            ('south_korea', ('Article 37(1)', 'withdraw', 'without delay', 'exception'), 'KISA', 'pipc.go.kr'),
+            ('south_korea', ('Article 35', 'Article 36(1)', 'erase it', 'recover or revive', 'specified as an item to be collected', 'Article 37(1)', 'withdraw', 'without delay', 'exception'), 'KISA', 'pipc.go.kr'),
             ('singapore', ('section 16', 'deemed consent', 'section 25', 'section 4(5)', 'voluntarily'), 'PDPC', 'pdpc.gov.sg'),
             ('hong_kong', ('section 35G', 'section 35L', 'notify', 'without charge', 'privacy policy'), 'PCPD', 'pcpd.org.hk'),
             ('taiwan', ('Article 20', 'Articles 3 and 11', 'Article 13', 'up to 30 days', 'written reasons'), 'Taiwan', 'pdpc.gov.tw'),

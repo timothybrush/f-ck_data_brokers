@@ -155,6 +155,7 @@ def browse_brokers(state):
         print('Choose a region number, or 0 to go back.')
 
     label = options[number - 1]
+    print('\nLoading the broker list...')
     roster.load_brokers(state)
     known_places = set().union(*BROKER_REGIONS.values())
     matches = []
@@ -204,7 +205,7 @@ def do_letters(state, limit=20, match=None, everything=False):
         print('\nEach letter lists your name, lookup addresses and any location details you supplied.')
     else:
         print('\nEach letter includes your name and email address, plus any second email, locality, region and country or territory you supplied.')
-    print('\nWrote ' + str(len(made)) + ' letters. Drafts are in ' + str(storage.home() / 'outbox') + '\n')
+    print('\nWrote ' + str(len(made)) + ' letter' + 's' * (len(made) != 1) + '. Drafts are in ' + str(storage.home() / 'outbox') + '\n')
     for request in made[:5]:
         broker = state['brokers'][request['broker']]
         print('  ' + request['ref'] + '  ' + broker['name'] + '  <' + broker['email'] + '>')
@@ -237,7 +238,7 @@ def do_forms(state, limit=10, match=''):
                 print('Skipped app-* platform' + 's' * (len(skipped_apps) != 1) + ' (app-* platforms are turned off; run "apps on" to allow named ones): '
                       + ', '.join(skipped_apps[:5]) + (' ... and ' + str(len(skipped_apps) - 5) + ' more' if len(skipped_apps) > 5 else '') + '.')
         return
-    print('\n' + str(len(waiting)) + ' brokers insist on their own form. Of course they do.')
+    print('\n' + str(len(waiting)) + (' broker insists' if len(waiting) == 1 else ' brokers insist') + ' on their own form. Of course they do.')
     print('Open this page. It has each form and your details ready to paste:\n  ' + pages.write_forms_page(state))
     print('You press submit and you do the CAPTCHA. Then run "sent" with the references you finished (in the menu: "' + pages.MENU_SEND + '", then yes).')
     print('If a form demands a photo of your ID, close the tab and run "noid" with its reference. The request carries on without it.')
