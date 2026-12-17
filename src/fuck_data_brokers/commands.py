@@ -131,7 +131,7 @@ def do_import(state):
 BROKER_REGIONS = {
     'Africa': {'south_africa'},
     'Asia': {'india', 'israel', 'japan', 'turkey', 'south_korea', 'singapore', 'hong_kong', 'taiwan', 'philippines'},  # Türkiye with Israel under Western Asia, as the UN M49 regions place them
-    'Europe': {'eu', 'uk', 'switzerland', 'albania', 'bosnia_herzegovina', 'kosovo', 'montenegro', 'north_macedonia', 'serbia', 'ukraine', 'moldova'},
+    'Europe': {'eu', 'spain', 'uk', 'switzerland', 'albania', 'bosnia_herzegovina', 'kosovo', 'montenegro', 'north_macedonia', 'serbia', 'ukraine', 'moldova'},
     'North America': {*laws.US_PLACES, 'quebec', 'canada_other', 'mexico', 'costa_rica', 'el_salvador', 'nicaragua', 'panama', 'dominican_republic', 'jamaica', 'barbados', 'bahamas',
                       'belize', 'guatemala', 'honduras', 'trinidad_tobago'},
     'Oceania': {'australia', 'new_zealand'},
@@ -539,10 +539,10 @@ def do_list(state, text='', page=1, hide=False, theirs=None, html=False):
     shown = tracker.listing(state, text, page, hide)
     if not shown['rows']:
         return print('No requests' + (' to a company whose name contains "' + text + '"' if text else ' yet. Run "letters" to write the first ones') + '.')
-    head = {'ref': 'reference', 'sent': 'sent', 'state': 'where it stands', 'theirs': 'their number', 'company': 'company'}
+    head = {'ref': 'reference', 'sent': 'sent', 'state': 'where it stands', 'theirs': 'their number', 'company': 'company', 'shared': ''}
     rows = [head] + [dict(row, sent=row['sent'] or 'not sent') for row in shown['rows']]
     width = {key: max(len(row[key]) for row in rows) for key in ('ref', 'sent', 'state', 'theirs')}
-    print(''.join('  ' + '  '.join(row[key].ljust(width[key]) for key in width) + '  ' + row['company'] + '\n' for row in rows)
+    print(''.join('  ' + '  '.join(row[key].ljust(width[key]) for key in width) + '  ' + row['company'] + ('  ' + row['shared'] if row['shared'] else '') + '\n' for row in rows)
           + str(shown['requests']) + (' request.' if shown['requests'] == 1 else ' requests.') + (' Page ' + str(shown['page']) + ' of ' + str(shown['pages']) + '.' if shown['pages'] > 1 else '')
           + (' Next: list --page ' + str(shown['page'] + 1) + '.' if shown['page'] < shown['pages'] else '')
           + ('' if hide else ' Their number shows once a reply gives one; "list --theirs REF NUMBER" notes one by hand.'))

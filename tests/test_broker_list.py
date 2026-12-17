@@ -114,12 +114,14 @@ class BrokerListTests(FdbCase):
             self.assertEqual(sorted(set(entry) - {'name', 'email', 'website', 'rights_url', 'evidence', 'checked', 'only', 'business', 'request_subject'}), [], entry['name'])
             self.assertRegex(entry['evidence'], r'^https://', entry['name'] + ' says where it was read')
             self.assertTrue(set(entry.get('only', [])) <= set(laws.PLACES), entry['name'])
+            if 'eu' in entry.get('only', []):
+                self.assertIn('spain', entry['only'], entry['name'] + ': a broker that holds people of the EU is written to from Spain too')
             if 'us_other' in entry.get('only', []):
                 self.assertLessEqual(set(laws.US_PLACES), set(entry['only']), entry['name'] + ': a broker for "another US state" is written to from every US place')
             self.assertIn(entry.get('business', True), (True,), entry['name'] + ': "business" is true or absent')
         found = registry.read_more()
         self.assertEqual(len(found), len(shipped))
-        local = {key for key, broker in found.items() if broker.get('only') == ['eu'] and broker['email'] and not broker.get('business')}  # work-contact sellers wait for "business on"
+        local = {key for key, broker in found.items() if broker.get('only') == ['eu', 'spain'] and broker['email'] and not broker.get('business')}  # work-contact sellers wait for "business on"
         self.assertTrue(local)
         self.person('california')
         roster.take(self.state, found)
@@ -165,6 +167,17 @@ class BrokerListTests(FdbCase):
         looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
         self.assertFalse([name for name in looked_at if name.startswith('Thryv Australia')], 'checked, then added: not both')
 
+    def test_spain_includes_eu_brokers_without_expanding_other_eu_requests(self):
+        for place, expected in (('spain', {'both', 'local'}), ('eu', {'both'})):
+            with self.subTest(place=place):
+                state = storage.load()
+                person.set_profile(state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', '', '', place)
+                state['brokers'] = {
+                    'both': {'name': 'Shared', 'email': 'shared@example.com', 'only': ['eu', 'spain']},
+                    'local': {'name': 'Local', 'email': 'local@example.com', 'only': ['spain']},
+                }
+                self.assertEqual({r['broker'] for r in tracker.prepare(state)}, expected)
+
     def test_spanish_sellers_from_issue_169(self):
         registry.MORE_LIST = self.more
         bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
@@ -178,9 +191,9 @@ class BrokerListTests(FdbCase):
                    ('more-brekiadata-s-l', 'brekiadata.com'), ('more-infoempresa-europa-s-l', 'infoempresa.com'))  # sole traders and executives
         for (key, domain), business in [(pair, False) for pair in people] + [(pair, True) for pair in at_work]:
             self.assertEqual(found[key], bundled[key], key)
-            self.assertEqual((found[key]['email'].partition('@')[2], found[key]['only'], found[key].get('business', False)), (domain, ['eu'], business), key)
+            self.assertEqual((found[key]['email'].partition('@')[2], found[key]['only'], found[key].get('business', False)), (domain, ['eu', 'spain'], business), key)
         self.assertEqual(found['more-zinkdirect-s-l'], bundled['more-zinkdirect-s-l'])
-        self.assertEqual(found['more-zinkdirect-s-l']['only'], ['argentina', 'chile', 'eu', 'mexico'], 'its lists cover Spain and the Latin American countries it names')
+        self.assertEqual(found['more-zinkdirect-s-l']['only'], ['argentina', 'chile', 'eu', 'mexico', 'spain'], 'its lists cover Spain and the Latin American countries it names')
         self.assertEqual(found['more-infoempresa-europa-s-l']['request_subject'], 'Protección de Datos')
         looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
         self.assertNotIn('Iberinform Internacional', looked_at, 'checked, then added: not both')
@@ -237,7 +250,7 @@ class BrokerListTests(FdbCase):
                 ('AddressPoint AB', 'Dun & Bradstreet Czech', 'Dun & Bradstreet Slovakia', 'Infoservice i Kalmar', 'SUPEReROI', 'TSmedia'))}
         self.assertEqual(len(keys), 5)
         for key in keys:
-            self.assertEqual(listed[key]['only'], ['eu'])
+            self.assertEqual(listed[key]['only'], ['eu', 'spain'])  # and from Spain, which shares the GDPR
             self.assertEqual(bundled[key], listed[key])
         self.person('california')
         roster.take(self.state, {key: listed[key] for key in keys})

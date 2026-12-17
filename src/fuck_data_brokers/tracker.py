@@ -415,12 +415,15 @@ def status(state):
     for words in request_states(state).values():
         counts[words] = counts.get(words, 0) + 1
     brokers = state['brokers']
+    shared = shared_emails(state)
+    shared_lines = [email + ' -> ' + ', '.join(names) for email, names in shared.items()]
     return {'you': (state['profile'] or {}).get('name', ''), 'brokers_known': len(brokers), 'brokers_with_email': sum(1 for b in brokers.values() if b.get('email')),
             'requests': len(state['requests']), 'by_state': dict(sorted(counts.items())),
             'overdue': sum(1 for r in state['requests'].values() if waiting_for_reply(r) and r['due_at'] and r['due_at'] < clock.now()),
             'work_contact_sellers': 'written to' if state.get('business') else 'not written to (run "business on" to change it)',
             'app_platforms': 'excluded; no app-* emails or forms (run "apps on" to change it)' if roster.apps_avoided(state) else 'only when named with --match (run "apps off" to exclude all app-*)',
             **({'read_yourself': state['to_read']} if state.get('to_read') else {}),
+            **({'shared_addresses': shared_lines} if shared_lines else {}),
             'note':'A sent letter is not a deletion. "Done" means the broker said so.'}
 
 
@@ -436,10 +439,33 @@ def listing(state, text='', page=1, hide=False, size=50):
     pages = max(1, -(-len(chosen) // size))
     page = min(max(1, int(page or 1)), pages)
     shown = request_states(state)
-    rows = [{'ref': r['ref'], 'sent': clock.day(r['sent_at']) if r.get('sent_at') else '', 'state': shown[r['ref']],
-             'theirs': ('on record' if r.get('their_ref') else '') if hide else r.get('their_ref', ''),
-             'company': 'company ' + str(numbered[r['broker']]) if hide else company(r)} for r in chosen[(page - 1) * size:page * size]]
+    shared = {} if hide else shared_emails(state)
+    rows = []
+    for r in chosen[(page - 1) * size:page * size]:
+        siblings = shared.get(request_address(state, r), [])
+        others = [name for name in siblings if name != company(r)]
+        rows.append({'ref': r['ref'], 'sent': clock.day(r['sent_at']) if r.get('sent_at') else '', 'state': shown[r['ref']],
+                     'theirs': ('on record' if r.get('their_ref') else '') if hide else r.get('their_ref', ''),
+                     'company': 'company ' + str(numbered[r['broker']]) if hide else company(r),
+                     'shared': 'Shares an email address with ' + ', '.join(others) if others else ''})
     return {'requests': len(chosen), 'page': page, 'pages': pages, 'rows': rows}
+
+
+def request_address(state, request):
+    """The current broker address for a letter that went out, excluding drafts and forms."""
+    if not request.get('sent_at') or request.get('via') == 'form' or request['state'] in ('draft', 'form'):
+        return ''
+    return (state['brokers'].get(request['broker'], {}).get('email') or '').lower()
+
+
+def shared_emails(state):
+    """Group brokers with sent letters by the address they currently list."""
+    by_email = {}
+    for request in state['requests'].values():
+        email = request_address(state, request)
+        if email:
+            by_email.setdefault(email, set()).add(state['brokers'][request['broker']]['name'])
+    return {email: sorted(names) for email, names in by_email.items() if len(names) > 1}
 
 
 def set_their_ref(state, ref, number):
