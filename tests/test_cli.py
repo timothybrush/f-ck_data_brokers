@@ -51,6 +51,7 @@ class CliTests(FdbCase):
     def test_a_console_that_cannot_print_a_broker_name_does_not_crash(self):
         person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', '', '', '', 'other')
         roster.add_broker(self.state, 'Caf\u00e9 Data \u2019Broker\u2019', 'privacy@broker.example.com')
+        tracker.accept_letters_warning(self.state)
         storage.save(self.state)
         plain = io.TextIOWrapper(io.BytesIO(), encoding='ascii')
         with mock.patch.object(sys, 'stdout', plain):
@@ -58,6 +59,7 @@ class CliTests(FdbCase):
 
     def test_the_new_choices_work_from_the_command_line_and_for_an_ai(self):
         self.person()
+        tracker.accept_letters_warning(self.state)
         storage.save(self.state)
         with contextlib.redirect_stdout(io.StringIO()) as shown:
             self.assertEqual(cli.main(['find', 'broker 7']), 0)

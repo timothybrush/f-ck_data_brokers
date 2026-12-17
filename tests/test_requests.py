@@ -158,6 +158,7 @@ class RequestTests(FdbCase):
 
     def test_skip_with_the_reference_of_an_unsent_first_letter_leaves_that_broker_out(self):  # issue 64
         self.person()
+        tracker.accept_letters_warning(self.state)
         storage.save(self.state)
         with contextlib.redirect_stdout(io.StringIO()) as shown:
             self.assertEqual(cli.main(['letters', '--limit', '2']), 0)
@@ -369,6 +370,7 @@ class RequestTests(FdbCase):
             self.assertIn('Nothing was sent', quiet['notes'][-1])
             # With the password set, it sends and records.
             person.set_profile(self.state, 'Avery Exampleton', 'avery@gmail.com', 'Sampleville', 'CA', 'USA', 'california')
+            tracker.accept_letters_warning(self.state)
             seen, server, no_wait = self.mail_server()
             with server, no_wait, mock.patch.dict(os.environ, {'FDB_SMTP_PASS': 'app-password-for-test'}):
                 sent = tracker.routine(self.state, 0, send=True)

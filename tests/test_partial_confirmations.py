@@ -85,6 +85,20 @@ class PartialConfirmationTests(FdbCase):
             self.assertEqual(result['answer']['kind'], 'partial', quote)
             records.clear_mail(self.state, lambda item: True, sent=False)
 
+    def test_a_footer_saying_where_the_mail_was_sent_names_no_address(self):
+        # Issue 199: a mailing program's footer repeats the address the reply was delivered to. Read as the broker's
+        # words, a plain confirmation got a follow-up about the other addresses.
+        for footer in ('This email was sent to {0}.', 'This message was sent to <{0}> by Example Broker, 1 Sample Street.',
+                       'This email was intended for {0}. Unsubscribe or manage your preferences.'):
+            self.request.update(state='sent', answers=[])
+            result = replies.read_reply(self.state, self.request['ref'], 'Your information has been deleted from our systems.\n\n' + footer.format(FIRST))
+            self.assertEqual((result['kind'], result['answer'], self.request['state']), ('done', None, 'done'), footer)
+            # An address the broker names itself still counts, whatever the footer says.
+            self.request.update(state='sent', answers=[])
+            result = replies.read_reply(self.state, self.request['ref'], FIRST_ONLY + '\n\n' + footer.format(FIRST))
+            self.assertEqual(result['answer']['kind'], 'partial', footer)
+            records.clear_mail(self.state, lambda item: True, sent=False)
+
     def test_one_address_given_is_never_partial(self):
         profile = dict(self.state['profile'], email2=FIRST)
         self.assertEqual(replies.left_out(profile, FIRST_ONLY, self.request["body"]), [])

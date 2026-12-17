@@ -414,6 +414,9 @@ QUOTED_SENDER = (r'\b(?:from|von|de|da|van|fra|från) ?: *(?:mailto:|[^:]){0,160
                  r'|' + AN_ADDRESS + r'[>\])]* *(?:wrote|a écrit|ha scritto|escribió|schreef|skrev) ?:'
                  r'|\b(?:schrieb|skrev|schreef) (?:mailto:|[^:]){0,120}?' + AN_ADDRESS + r'[>\])]* ?:'
                  r'|\bdon[\'’]?t often get e-?mail from ' + AN_ADDRESS)
+# A mailing program's footer says where the mail went: "This email was sent to you@example.com". That is the address the
+# reply was delivered to, not one the broker says it covered (issue 199).
+SENT_TO = r'\bthis (?:e-?mail|message) (?:was|is|has been) (?:sent|intended|delivered) (?:only )?(?:to|for) ?[<\[(]?' + AN_ADDRESS
 
 
 def names_address(text, address):
@@ -431,7 +434,7 @@ def names_address(text, address):
 def left_out(profile, theirs, original):
     """The addresses a confirmation leaves out: those it does not name, when it names some of them and not all.
     A reply naming none of them, or saying it covers every address given, leaves none out."""
-    given, theirs = person.lookup_emails(profile), re.sub(QUOTED_SENDER, ' ', ' '.join(str(theirs).split()), flags=re.I)
+    given, theirs = person.lookup_emails(profile), re.sub(QUOTED_SENDER + '|' + SENT_TO, ' ', ' '.join(str(theirs).split()), flags=re.I)
     # Only names still on the profile and already in the sent letter may go back out.
     listed = {line.split(': ', 1)[1].lower() for line in original.splitlines()
               if line.strip().startswith(('Email address: ', 'Other email address: '))}

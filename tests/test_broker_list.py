@@ -45,6 +45,7 @@ class BrokerListTests(FdbCase):
 
     def test_letters_get_the_broker_list_first_when_there_is_none(self):
         person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', 'CA', 'USA', 'california')
+        tracker.accept_letters_warning(self.state)
         with mock.patch.object(roster, 'load_brokers', side_effect=lambda state: roster.import_registry(state, REGISTRY)) as load, contextlib.redirect_stdout(io.StringIO()) as out:
             commands.do_letters(self.state, 3, '')
         load.assert_called_once_with(self.state)
