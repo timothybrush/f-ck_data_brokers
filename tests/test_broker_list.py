@@ -371,15 +371,23 @@ class BrokerListTests(FdbCase):
             self.assertIn(raw[key]['same_as'], brokers)
         for key in ('ca-1350', 'tx-20250120', 'ca-1234', 'or-data-00313', 'tx-20250174'):
             self.assertNotIn(key, brokers)
-        for key in ('ca-1173', 'ca-1421', 'ca-1746', 'tx-20240025'):  # tx-20240025: AmeriList, issue 173
+        for key in ('ca-1123', 'ca-1173', 'ca-1319', 'ca-1421', 'ca-1746', 'tx-20240025'):  # tx-20240025: AmeriList, issue 173
             self.assertEqual(brokers[key]['email'], registry.corrections()['found'][key]['email'])
             self.assertNotEqual(brokers[key]['email'], raw[key]['email'])
+        self.assertEqual(brokers['ca-1123']['request_subject'], 'Forget me')
+        self.assertEqual(brokers['ca-1319']['rights_url'], 'https://www.outbrain.com/privacy/')
+        self.assertNotEqual(brokers['ca-1319']['email'], brokers['ca-1318']['email'], 'legacy Outbrain uses a different privacy route from Teads ads')
         self.person('california')
         roster.take(self.state, {'ca-1746': raw['ca-1746']})
         draft, = tracker.prepare(self.state, match='DealMachine')
         roster.take(self.state, {'ca-1746': brokers['ca-1746']})
         self.assertEqual(draft['subject'], 'Privacy Rights Request [' + draft['ref'] + ']')
         self.assertEqual(self.state['brokers']['ca-1746']['email'], brokers['ca-1746']['email'])
+        roster.take(self.state, {'ca-1123': raw['ca-1123']})
+        endgame, = tracker.prepare(self.state, match='Endgame')
+        roster.take(self.state, {'ca-1123': brokers['ca-1123']})
+        self.assertEqual(endgame['subject'], 'Forget me [' + endgame['ref'] + ']')
+        self.assertIn('To: ' + brokers['ca-1123']['email'], Path(endgame['draft']).read_text(encoding='utf-8'))
 
     def test_a_refresh_can_drop_a_brokers_special_subject(self):
         registry.MORE_LIST = self.more

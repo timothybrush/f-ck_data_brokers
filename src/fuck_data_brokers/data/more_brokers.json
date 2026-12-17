@@ -3860,6 +3860,23 @@
   "tgonzalez@maxmind.com": "Checked 2026-12-01. It is one employee's own work mailbox, not read for privacy requests. MaxMind wrote that day asking that requests stop going there and go to privacy@maxmind.com, which opens a ticket for its privacy team. Its privacy policy gives privacy@maxmind.com for privacy questions, rights requests and appeals."
  },
  "found": {
+  "ca-1123": {
+   "name": "Endgame Labs, Inc.",
+   "email": "privacy@endgame.io",
+   "rights_url": "https://www.endgame.io/privacy",
+   "request_subject": "Forget me",
+   "preferred": true,
+   "checked": "2026-12-17",
+   "why": "Endgame's current privacy policy gives this email and subject for deletion requests. The California registry lists an older address and policy page."
+  },
+  "ca-1319": {
+   "name": "Teads Holding Co",
+   "email": "ob-privacy@teads.com",
+   "rights_url": "https://www.outbrain.com/privacy/",
+   "preferred": true,
+   "checked": "2026-12-17",
+   "why": "Outbrain's current User Privacy Policy names Teads Holding Co. and gives this address for privacy rights requests concerning legacy Outbrain technology, distinct from Teads Inc.'s privacy route."
+  },
   "ca-1461": {
    "name": "33 Mile Radius LLC",
    "email": "legalcounsel@ignitevisibility.com",
