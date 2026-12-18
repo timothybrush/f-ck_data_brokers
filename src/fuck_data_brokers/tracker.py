@@ -3,7 +3,7 @@
 import os
 import smtplib
 
-from . import addresses, clock, cloudmail, errors, formcheck, inbound, laws, mailsettings, outbound, pages, person, records, replies, roster, simplelogin, storage, templates
+from . import addresses, clock, cloudmail, company_groups, errors, formcheck, inbound, laws, mailsettings, outbound, pages, person, records, replies, roster, simplelogin, storage, templates
 
 
 LETTERS_WARNING = 'Some of these companies may not have you yet. This letter gives them your name and email.'
@@ -417,6 +417,7 @@ def status(state):
     brokers = state['brokers']
     shared = shared_emails(state)
     shared_lines = [email + ' -> ' + ', '.join(names) for email, names in shared.items()]
+    groups = company_groups.for_requests(state)
     return {'you': (state['profile'] or {}).get('name', ''), 'brokers_known': len(brokers), 'brokers_with_email': sum(1 for b in brokers.values() if b.get('email')),
             'requests': len(state['requests']), 'by_state': dict(sorted(counts.items())),
             'overdue': sum(1 for r in state['requests'].values() if waiting_for_reply(r) and r['due_at'] and r['due_at'] < clock.now()),
@@ -424,6 +425,7 @@ def status(state):
             'app_platforms': 'excluded; no app-* emails or forms (run "apps on" to change it)' if roster.apps_avoided(state) else 'only when named with --match (run "apps off" to exclude all app-*)',
             **({'read_yourself': state['to_read']} if state.get('to_read') else {}),
             **({'shared_addresses': shared_lines} if shared_lines else {}),
+            **({'reported_company_groups': groups} if groups else {}),
             'note':'A sent letter is not a deletion. "Done" means the broker said so.'}
 
 
@@ -440,14 +442,22 @@ def listing(state, text='', page=1, hide=False, size=50):
     page = min(max(1, int(page or 1)), pages)
     shown = request_states(state)
     shared = {} if hide else shared_emails(state)
+    groups = {} if hide else {key: group for group in company_groups.for_requests(state) for key in group['members']}
     rows = []
     for r in chosen[(page - 1) * size:page * size]:
         siblings = shared.get(request_address(state, r), [])
         others = [name for name in siblings if name != company(r)]
+        notes = ['Shares an email address with ' + ', '.join(others)] if others else []
+        group = groups.get(r['broker'])
+        if group:
+            related = [name for key, name in group['members'].items() if key != r['broker']]
+            names = ', '.join(related[:2]) + (' and %d more' % (len(related) - 2) if len(related) > 2 else '')
+            notes.append('Same parent as %s (%s, as of %s). Each request stays separate.' %
+                         (names, group['parent'], group['as_of']))
         rows.append({'ref': r['ref'], 'sent': clock.day(r['sent_at']) if r.get('sent_at') else '', 'state': shown[r['ref']],
                      'theirs': ('on record' if r.get('their_ref') else '') if hide else r.get('their_ref', ''),
                      'company': 'company ' + str(numbered[r['broker']]) if hide else company(r),
-                     'shared': 'Shares an email address with ' + ', '.join(others) if others else ''})
+                     'shared': ' | '.join(notes)})
     return {'requests': len(chosen), 'page': page, 'pages': pages, 'rows': rows}
 
 

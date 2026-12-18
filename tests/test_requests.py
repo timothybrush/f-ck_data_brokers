@@ -442,6 +442,36 @@ class RequestTests(FdbCase):
         self.assertEqual(self.state['mail'], [])
         self.assertEqual(records.unsent(self.state), [])
 
+    def test_disclosed_parent_is_private_and_does_not_join_requests(self):
+        self.person()
+        brokers = self.state['brokers']
+        brokers['ca-1410'] = {'name': 'Commerce Signals, Inc.', 'email': 'first@example.com', 'website': ''}
+        brokers['ca-1496'] = {'name': 'MarketShare Partners, LLC', 'email': 'second@example.com', 'website': ''}
+        first = tracker.prepare(self.state, 1, match='Commerce Signals')[0]
+        self.assertNotIn('reported_company_groups', tracker.status(self.state))
+        second = tracker.prepare(self.state, 1, match='MarketShare Partners')[0]
+        self.assertNotEqual(first['ref'], second['ref'])
+        tracker.mark_sent(self.state, [first['ref']])
+        before = json.dumps(self.state, sort_keys=True)
+        group, = tracker.status(self.state)['reported_company_groups']
+        self.assertEqual(group['parent'], 'TransUnion')
+        self.assertEqual(set(group['members']), {'ca-1410', 'ca-1496'})
+        self.assertTrue(group['source'].startswith('https://www.sec.gov/Archives/'))
+        self.assertNotIn('shared_addresses', tracker.status(self.state))
+        note = tracker.listing(self.state, text='Commerce')['rows'][0]['shared']
+        self.assertIn('MarketShare Partners', note)
+        self.assertIn('2025-12-31', note)
+        self.assertNotIn('email address', note)
+        self.assertIn('TransUnion', Path(pages.write_status_page(self.state)).read_text(encoding='utf-8'))
+        hidden = Path(pages.write_status_page(self.state, hide=True)).read_text(encoding='utf-8')
+        for detail in ('TransUnion', 'MarketShare', 'Commerce Signals', 'sec.gov'):
+            self.assertNotIn(detail, hidden)
+            self.assertNotIn(detail, json.dumps(tracker.listing(self.state, text='Commerce', hide=True)))
+        self.assertEqual(json.dumps(self.state, sort_keys=True), before)
+        brokers['ca-1496']['name'] = 'Different Company'
+        self.assertNotIn('reported_company_groups', tracker.status(self.state))
+        self.assertFalse(tracker.listing(self.state, text='Commerce')['rows'][0]['shared'])
+
     def test_shared_emails_shows_addresses_used_by_multiple_brokers(self):
         self.person('california')
         self.state['brokers']['shared-1'] = {'name': 'Shared Group Broker A', 'email': 'privacy@shared.example.com', 'website': ''}
