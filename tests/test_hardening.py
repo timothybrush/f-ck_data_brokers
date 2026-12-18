@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import socket
 import ssl
 import time
@@ -24,6 +25,24 @@ def dns_answer(ip, scope=0):
 
 def mail(sender, subject, body, extra=''):
     return ('From: ' + sender + '\r\nSubject: ' + subject + '\r\nMessage-ID: <' + str(time.perf_counter_ns()) + '@elsewhere.example.net>\r\n' + extra + '\r\n' + body + '\r\n').encode('utf-8')
+
+
+def reference_seconds():
+    """How long this machine takes for plain linear work the size of the stall test's replies: nine passes of a simple
+    pattern over 600 KB. It grows with a slower computer exactly as the replies' reading does."""
+    text = 'for more information ' * 30000
+    started = time.perf_counter()
+    for _ in range(9):
+        re.findall(r'\b\w+\b', text.lower())
+    return time.perf_counter() - started
+
+
+def stall_budget():
+    """Seconds the stall test may take on this machine. Reading those replies is linear: a desktop takes about 3 s, a
+    Raspberry Pi 3B took 38 s (issue #237). The faults it guards against took minutes for one reply."""
+    # The test is 15 to 20 reference runs on any machine, so 80 leaves room for a busy one. A minute is the least it gets,
+    # so a fast machine having a noisy moment never fails, and one reply that takes minutes still does.
+    return max(60, 80 * reference_seconds())
 
 
 class HardeningTests(FdbCase):
@@ -156,7 +175,7 @@ class HardeningTests(FdbCase):
         self.assertEqual(replies.their_ref('Your ticket' + ' ' * 99000 + '!'), '')
         replies.read_reply(self.state, request['ref'], 'Your ticket' + ' ' * 99000 + '!')
         self.assertEqual(replies.their_ref('Ticket :  (# 48213'), '48213', 'the spaces it takes between the label and the number are the same')
-        self.assertLess(time.perf_counter() - started, 30, 'each of these used to take minutes')
+        self.assertLess(time.perf_counter() - started, stall_budget(), 'each of these used to take minutes')
         # A form page nested deeper than any real one is an unknown form, not a crash.
         deep = '<script id="dsar-components-state" type="application/json">' + '[' * 100000 + ']' * 100000 + '</script>'
         self.assertEqual(formcheck.check_form('https://broker1.example.com/form', {}, read=lambda url, broker: deep)['made_with'], 'unknown')
