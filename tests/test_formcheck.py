@@ -1,6 +1,8 @@
 """Reading a broker's web form before you fill it in, from local pages only."""
 
+import contextlib
 import http.client
+import io
 import json
 import urllib.error
 import urllib.parse
@@ -8,7 +10,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import addresses, errors, formcheck, pages, person, replies
+from fuck_data_brokers import addresses, commands, errors, formcheck, mcp_server, pages, person, replies, storage
 
 from .support import FdbCase
 
@@ -89,7 +91,8 @@ class FormCheckTests(FdbCase):
         self.assertEqual(found['needs'], ['identity document', 'phone number'])
         self.assertEqual(found['optional'], ['file upload', 'street address'])
         self.assertTrue(found['email_check'] and found['phone_check'])
-        self.assertIn('It insists on: identity document, phone number.', found['meaning'])
+        self.assertIn('marks these extra details as required', found['meaning'])
+        self.assertIn('identity document, phone number', found['meaning'])
         self.assertIn('run "noid"', found['meaning'])
         self.assertEqual(next(f['required'] for f in found['fields'] if f['label'].startswith('Is there a minor')), 'sometimes')
 
@@ -97,7 +100,9 @@ class FormCheckTests(FdbCase):
         found = formcheck.check_form('https://docs.google.com/forms/d/e/x/viewform', self.form_broker(), read=lambda url, broker: GOOGLE_FORM)
         self.assertEqual(found['made_with'], 'Google Forms')
         self.assertEqual((found['needs'], found['may_need'], found['optional']), ([], ['street address'], ['phone number']))
-        self.assertIn('It needs nothing your letter did not already give them.', found['meaning'])
+        self.assertFalse(found['requirements_verified'])
+        self.assertIn('later steps', found['meaning'])
+        self.assertNotIn('needs nothing', found['meaning'])
         for label, asks in [('State', 'region'), ('In which state do you reside?', 'region'), ('Please state what information you would like deleted', ''), ('Please state the Personal Information you would like corrected', '')]:
             self.assertEqual(formcheck.asks_for(label), asks, label)
 
@@ -137,6 +142,70 @@ class FormCheckTests(FdbCase):
         self.assertIn('Open it and look', found['meaning'])
         for search in ('<form action="/search"><input name="q" aria-label="Search"></form>', '<form><label for="s">What can we help you find?</label><input id="s" name="s"><select name="where"></select></form>'):
             self.assertEqual(formcheck.check_form('https://broker1.example.com/privacy', self.form_broker(), read=lambda url, broker: search)['made_with'], 'unknown', search)
+
+    def test_unmarked_fields_can_still_be_required_by_a_script_or_later_step(self):
+        request = self.sent_request()
+        replies.read_reply(self.state, request['ref'], 'Please submit your request through our privacy portal.')
+        body = ('<form action="/ccpa/remove" onsubmit="return validate()">'
+                '<label>Email<input required name="email"></label><label>Phone number<input name="tel"></label>'
+                '<label>Postcode<input name="postcode"></label><label>Street address<input name="street"></label>'
+                '<button>Continue</button></form><script>throw new Error("do not run")</script>')
+        with mock.patch.object(formcheck, 'read_page', return_value=body) as read, contextlib.redirect_stdout(io.StringIO()) as output:
+            commands.do_checkform(self.state, request['ref'])
+        read.assert_called_once()
+        found = request['form_check']
+        self.assertFalse(found['requirements_verified'])
+        self.assertEqual(found['optional'], ['phone number', 'postal code', 'street address'])
+        rendered = Path(pages.write_forms_page(self.state)).read_text(encoding='utf-8')
+        for text in (output.getvalue(), found['meaning'], rendered):
+            self.assertIn('JavaScript', text)
+            self.assertIn('later steps', text)
+            self.assertNotIn('needs nothing', text)
+            self.assertNotIn('they are optional', text)
+        self.assertIn('not marked required', output.getvalue())
+        self.assertNotIn('nothing beyond', request['log'][-1])
+        self.assertNotIn('do not run', rendered)
+
+    def test_only_an_identifiable_privacy_form_on_a_home_page_counts(self):
+        broker = self.form_broker()
+        home = 'https://broker1.example.com/'
+        email = '<input type="email" placeholder="Enter your email address" required>'
+        trial = '<form id="emailForm">' + email + '<input id="startTrialBtn" type="submit"></form>'
+        for page in (email, trial, '<form>' + email + '</form>', '<form><input name="name">' + email + '</form>',
+                     '<form><button>Free trial</button></form>' + email, '<form action="/search">' + email + '</form>'):
+            result = formcheck.check_form(home, broker, read=lambda *args: page)
+            self.assertEqual((result['made_with'], result['fields']), ('unknown', []), page)
+            self.assertIn('could not identify', result['meaning'])
+            self.assertNotIn('needs nothing', result['meaning'])
+        self.assertEqual(formcheck.check_form(home + 'privacy', broker, read=lambda *a: trial)['made_with'], 'unknown')
+        real = '<form action="/opt-out"><label>Email<input name="email" required></label></form>'
+        signup = '<form><label>Email<input name="email"></label><label>Street address<input name="street"></label><button>Sign up</button></form>'
+        for page in (trial + real, real + signup, signup + real + '<input name="dob" required>'):
+            result = formcheck.check_form(home, broker, read=lambda *a: page)
+            self.assertEqual([f['label'] for f in result['fields']], ['Email'])
+
+    def test_older_or_unrelated_checks_do_not_clear_a_form(self):
+        request = self.sent_request()
+        replies.read_reply(self.state, request['ref'], 'Please submit your request through our privacy portal.')
+        request['form_check'] = {'url': formcheck.request_form(self.state, request), 'meaning': 'It needs nothing.'}
+        for check in ({}, {'url': 'https://different.example/privacy', 'requirements_verified': False}):
+            request['form_check'].update(check)
+            page = Path(pages.write_forms_page(self.state)).read_text(encoding='utf-8')
+            self.assertIn('out of date', page)
+            self.assertNotIn('It needs nothing', page)
+        with mock.patch.object(formcheck, 'read_page', return_value='<form action="/signup"><input name="email"></form>'):
+            result = formcheck.form_check(self.state, request['ref'])
+        self.assertEqual(result['made_with'], 'unknown')
+        self.assertIn('No privacy form identified', request['log'][-1])
+        self.assertNotIn('nothing beyond', request['log'][-1])
+        storage.save(self.state)
+        out = mcp_server.run_tool('fdb_forms', {'match': 'no new letters'})
+        self.assertNotIn('enter', out['forms'][0])
+        self.assertIn('could not identify', out['forms'][0]['what_it_asks'])
+        rendered = Path(out['page_for_the_person']).read_text(encoding='utf-8')
+        self.assertIn('Inspect the page', rendered)
+        self.assertNotIn('avery@example.com', rendered)
+        self.assertNotIn('Copy name', rendered)
 
     def test_only_their_own_site_or_a_form_service_is_ever_read(self):
         broker = self.form_broker()

@@ -162,7 +162,9 @@ Run `python fuck_data_brokers.py forms`. You get a page with a link to each brok
 
 When `list` says **form sheet written, not submitted**, run `forms --limit 0` to see the forms already waiting. `send` only sends email. `sent all` leaves forms alone, so record each submitted form by its reference.
 
-Before you open one, `python fuck_data_brokers.py checkform req-1a2b3c4d` reads the form and tells you what it would take from you: what is required, what you can leave empty, and whether it insists on anything your letter never gave them, like a phone number, street address, birthday or ID. It reads the page only from the broker's own website or a known privacy form service (OneTrust, Google Forms and the like), with no cookies and nothing about you, and fills in nothing. When a reply says "use our form" and links to it, that link is the one kept.
+Before you open one, run `python fuck_data_brokers.py checkform req-1a2b3c4d` to see which fields the page marks as required. It reads the broker's site or a known privacy form service without cookies or personal details. It never fills in or submits the form.
+
+**An unmarked field may still be required.** JavaScript, later steps and server checks can ask for more. Confirm that the page takes privacy requests before entering anything. A free trial or newsletter signup will not file your request. If the tool cannot identify a form, look for the broker's published privacy request link.
 
 If your network requires an HTTPS proxy for a site, the tool skips that form check. It cannot verify which address the proxy would contact. You can still open the form yourself.
 

@@ -14,6 +14,23 @@ from .support import FdbCase
 
 
 class CliTests(FdbCase):
+    def test_redirected_streams_keep_mcp_output_clean(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
+                mock.patch.object(err, 'reconfigure', create=True, side_effect=io.UnsupportedOperation('fixed encoding')), \
+                mock.patch.object(mcp_server, 'mcp_serve', return_value=0) as serve:
+            self.assertEqual(cli.main(['mcp']), 0)
+        serve.assert_called_once_with()
+        self.assertEqual((out.getvalue(), err.getvalue()), ('', ''))
+
+    def test_a_stream_error_inside_reconfigure_is_not_mistaken_for_a_missing_method(self):
+        with contextlib.redirect_stdout(io.StringIO()) as out, \
+                mock.patch.object(out, 'reconfigure', create=True, side_effect=AttributeError('stream failure')), \
+                mock.patch.object(mcp_server, 'mcp_serve') as serve:
+            with self.assertRaisesRegex(AttributeError, 'stream failure'):
+                cli.main(['mcp'])
+        serve.assert_not_called()
+
     def test_help_explains_how_to_choose_the_output_folder(self):
         with contextlib.redirect_stdout(io.StringIO()) as shown, self.assertRaises(SystemExit) as stop:
             cli.main(['--help'])

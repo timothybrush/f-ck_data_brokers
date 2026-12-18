@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from contextlib import suppress
 
 from . import commands, errors, mcp_server, menu, prompts, registry, replies, roster, simplelogin, storage, tracker
 
@@ -25,7 +26,7 @@ COMMANDS = [
     ('noid', 'a form demanded your ID: carry the request on without it', [('ref', {})]),
     ('formproblem', 'draft a follow-up for a broken form or verification link, decline extra details, or resume a form on hold',
      [('ref', {}), ('reason', dict(choices=['broken', 'details', 'retry']))]),
-    ('checkform', 'read a broker\'s form and say what it would take from you, before you fill it', [('ref', {}), ('url', dict(nargs='?', default='', help='another page of their form, if the one on record is wrong'))]),
+    ('checkform', 'read the fields a page marks as required, without testing submission', [('ref', {}), ('url', dict(nargs='?', default='', help='another page of their form, if the one on record is wrong'))]),
     ('send', 'send the drafts from your own mailbox', [('--limit', dict(type=int, default=20))]),
     ('forms', 'brokers with no email: their form and your details, ready to paste', [('--limit', dict(type=int, default=10)), ('--match', dict(default='', help='only brokers whose name contains this text'))]),
     ('update-list', '(maintainers) write the bundled brokers.json', [('file', dict(nargs='?', default=str(registry.BUNDLED_LIST))), ('--from', dict(dest='files', action='append', default=[], metavar='KEY=FILE', help='a registry file downloaded by hand, for example or=oregon.csv'))]),
@@ -64,10 +65,12 @@ def run_cli(argv=None):
             command.add_argument(flag, **options)
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):  # a console that cannot print a broker's fancy apostrophe must not crash the tool
-        try:
-            stream.reconfigure(errors='replace')
-        except (AttributeError, ValueError):
-            pass
+        reconfigure = getattr(stream, 'reconfigure', None)
+        if reconfigure is None:  # redirected streams such as StringIO
+            continue
+        # Some wrappers have fixed settings. Keep their encoding and leave MCP output clean.
+        with suppress(ValueError):
+            reconfigure(errors='replace')
     if args.command in (None, 'mcp', 'update-list'):
         return menu.menu() if not args.command else mcp_server.mcp_serve() if args.command == 'mcp' else commands.do_update_list(args)
     if args.command in ('update', 'password'):  # touch no state

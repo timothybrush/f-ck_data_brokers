@@ -446,7 +446,7 @@ def do_update(state=None):
             if not re.fullmatch(r'[0-9A-Za-z.+!-]{1,60}', latest):
                 raise ValueError('its answer was not a version number')
     except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException) as problem:
-        raise errors.Oops('Could not ask PyPI for the newest version (' + str(problem) + '). Nothing was changed.')
+        raise errors.Oops('Could not ask PyPI for the newest version (' + str(problem) + '). Nothing was changed.') from problem
     if not newer(VERSION, latest):
         print('This is version ' + VERSION + ', the newest on PyPI.')
         return
@@ -639,7 +639,8 @@ def do_checkform(state, ref, url=''):
     print('\n' + found['broker'] + ': ' + found['url'] + '\n' + found['meaning'])
     for field in found['fields']:
         if field['required'] != 'no' or field['asks'] not in ('', *formcheck.LETTER_GIVES):
-            print('  ' + {'yes': 'required ', 'sometimes': 'sometimes', 'no': 'optional '}[field['required']] + '  ' + field['label'] + ('  (' + field['asks'] + ')' if field['asks'] else ''))
+            mark = {'yes': 'marked required', 'sometimes': 'conditional', 'no': 'not marked required'}[field['required']]
+            print('  ' + mark.ljust(19) + '  ' + field['label'] + ('  (' + field['asks'] + ')' if field['asks'] else ''))
 
 
 def do_auto(state, limit, send, read):

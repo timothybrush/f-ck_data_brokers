@@ -267,6 +267,12 @@ def usable(brokers):
                 out[key]['rights_url'] = page
             if email and fix.get('request_subject'):
                 out[key]['request_subject'] = ' '.join(addresses.printable(fix['request_subject']).split())[:150]
+    if 'ca-1460' in out:
+        broker = out['ca-1460']
+        old = addresses.web_address(broker.get('rights_url'))
+        page = addresses.published_form(old, broker)
+        if page != old:
+            broker['rights_url'] = page
     return out
 
 

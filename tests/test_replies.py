@@ -355,6 +355,19 @@ class ReplyTests(FdbCase):
                      'Please provide additional information.', 'Please send further details.'):
             self.assertEqual(replies.classify(text), 'wants_details', text)
 
+    def test_shared_reply_examples_do_not_close_a_request_without_an_outcome(self):
+        for text in ('To be removed from our commercial dataset, please visit our site.',
+                     'Visit our privacy choices portal.'):
+            self.assertEqual(replies.classify(text), 'use_form')
+        for text in ('Just confirming that we got your request.',
+                     'Your requests will be reviewed and processed separately.',
+                     'We received your letter. You can also visit our privacy choices portal to track its status.'):
+            self.assertEqual(replies.classify(text), 'received')
+        for text in ('Incorporated first two already.', 'We have added the email addresses you provided to a privacy list.',
+                     'Our records cover properties in the United States only.', 'We will promptly fulfill your request.'):
+            self.assertNotIn(replies.classify(text), ('done', 'no_record', 'suppressed', 'refused'))
+        self.assertEqual(replies.classify('Just confirming that we got your request. Please send a copy of your photo ID.'), 'wants_id')
+
     def test_form_redirects_in_the_passive_are_read(self):
         # The examples reported in #199 and contributed in #224 can follow a receipt.
         redirects = ('Catalist only accepts requests submitted via our Privacy Request Form .',
@@ -625,6 +638,19 @@ class ReplyTests(FdbCase):
             self.assertNotEqual(replies.classify(text), 'no_record', text)
         self.assertEqual(replies.classify('Your email address cannot be found in our database. Your request remains open.'), 'received')
         self.assertEqual(replies.classify('We are checking other records. Please provide additional information.'), 'wants_details')
+
+    def test_a_longer_offer_to_check_a_new_identifier_needs_a_separate_no_match(self):
+        result = 'We have no record that we can associate with the information you provided, so there is nothing for us to delete. '
+        offer = ("If you would like us to check whether we hold data linked to your phone, please reply with your device's "
+                 "advertising identifier (on most Android phones: Settings > Google > Ads). ")
+        check = 'We will check our systems and process your request for any matching records.'
+        closing = ' Otherwise, we are considering this request closed.'
+        self.assertEqual(replies.classify(result + offer + check + closing), 'no_record')
+        for text in (offer + check + closing, result + check, result + 'Please provide your advertising identifier. ' + check,
+                     result + offer + check + ' Our investigation continues.',
+                     result + offer + check[:-1] + ' and recheck our archives.',
+                     result + offer + check + ' Your request remains open.'):
+            self.assertNotIn(replies.classify(text), ('done', 'no_record'), text)
 
     def test_an_offer_to_check_what_you_send_is_not_a_search_going_on(self):
         # The first two are from real replies: the check waits for a phone number or an advertising ID the person may never send.

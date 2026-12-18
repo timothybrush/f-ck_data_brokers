@@ -21,10 +21,10 @@ TOOLS = [
     ('fdb_write_letters', 'Write deletion and opt-out letters for brokers not yet asked. Returns each letter and its draft file. Sends nothing. Letters include the name and email address, plus any second email, locality, region and country or territory supplied. '
      'Some companies may not hold the person yet, and the letter gives them the person\'s name and email: show them that warning before sending. If they already agreed before writing, pass accept_warning "yes".',
      {'limit': 'How many (default 20)', 'match': 'Only brokers whose name contains this text', 'accept_warning': '"yes" only if the person already agreed that some companies may not hold them and the letter gives them their name and email'}, []),
-    ('fdb_forms', 'For brokers that answered "use our form", or publish no email address: returns each broker\'s own form page and the exact values to enter. If you have a browser tool you may open the page and fill the fields while the person watches; the person completes any CAPTCHA and presses submit themselves. Enter only the values given. Never upload an identity document. Afterwards call fdb_mark_sent.', {'limit': 'How many (default 10)', 'match': 'Only brokers whose name contains this text'}, []),
+    ('fdb_forms', 'Lists pages for brokers that require a form. Confirm the page takes privacy requests. Do not fill unidentified forms or trial signups. If enter is present, use only those values while the person watches. Check for extra requirements at each step. Never upload an identity document. The person completes any CAPTCHA and submits the request. Only after submission call fdb_mark_sent.', {'limit': 'How many (default 10)', 'match': 'Only brokers whose name contains this text'}, []),
     ('fdb_check_form', 'Before the person fills a broker\'s form: read the form page and say what it asks for, compared with what their letter already gave (name, email, city, region, country). '
      'The tool fetches the page itself, with no cookies and nothing about the person, and only from the broker\'s own website or a known privacy form service; you need not open it. It fills in and submits nothing. '
-     'Tell the person what is required, what they can leave empty, and whether the form is worth their time.', {'ref': 'Request reference', 'url': 'Optional: another page of the same broker\'s form, if the one on record is wrong'}, ['ref']),
+     'Report only what the page marks as required. The optional list and required=no indicate unmarked fields. Scripts, later steps or server checks may require more. Never suggest entering details into an unidentified form.', {'ref': 'Request reference', 'url': 'Optional: another page of the same broker\'s form, if the one on record is wrong'}, ['ref']),
     ('fdb_form_demands_id', 'Call this when a broker\'s form will not go through without a photo of the person\'s identity document. Never upload one. The request carries on by email, or the tool says where to complain.', {'ref': 'Request reference'}, ['ref']),
     ('fdb_form_problem', 'Only when the person asks, draft a follow-up about a failed form or verification link or decline extra personal details. A request without a working email thread goes on hold. Never follow a link or supply extra details. Ask before sending.',
      {'ref': 'Request reference', 'reason': 'broken for a failed form or link, details to decline extra data, retry to resume a request on hold'}, ['ref', 'reason']),
@@ -132,11 +132,19 @@ def run_tool(name, args):
     elif name == 'fdb_forms':
         tracker.prepare_forms(state, how_many(args, 10), args.get('match', ''))
         profile = person.need_profile(state)
-        out = {'forms': [{'ref': r['ref'], 'broker': state['brokers'][r['broker']]['name'], 'form_page': formcheck.request_form(state, r), **({'what_it_asks': r['form_check']['meaning']} if r.get('form_check') else {}),
-                          'enter': {'name': profile['name'], **{'email' + str(n + 1) * bool(n): address for n, address in enumerate(person.lookup_emails(profile))},
-                                    **{key: profile[key] for key in ('city', 'region', 'country') if key in profile}, 'request_text': r['body']}}
-                         for r in state['requests'].values() if records.form_waiting(r)],
-               'page_for_the_person': pages.write_forms_page(state)}
+        forms = []
+        for r in state['requests'].values():
+            if not records.form_waiting(r):
+                continue
+            item = {'ref': r['ref'], 'broker': state['brokers'][r['broker']]['name'], 'form_page': formcheck.request_form(state, r)}
+            note, hold = formcheck.saved_check(state, r)
+            if note:
+                item['what_it_asks'] = note
+            if not hold:
+                item['enter'] = {'name': profile['name'], **{'email' + str(n + 1) * bool(n): address for n, address in enumerate(person.lookup_emails(profile))},
+                                 **{key: profile[key] for key in ('city', 'region', 'country') if key in profile}, 'request_text': r['body']}
+            forms.append(item)
+        out = {'forms': forms, 'page_for_the_person': pages.write_forms_page(state)}
     elif name == 'fdb_check_inbox':
         if not os.environ.get('FDB_SMTP_PASS'):
             raise errors.Oops('Reading the mailbox from here needs FDB_SMTP_PASS set to an app password, which only the person can create. Without it, ask them to paste each reply and use fdb_read_reply.')

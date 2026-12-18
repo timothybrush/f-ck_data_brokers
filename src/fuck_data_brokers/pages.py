@@ -102,15 +102,22 @@ def write_forms_page(state):
             continue
         broker = state['brokers'][request['broker']]
         kind = ' <small>reminder</small>' if request.get('reminded') else ''
+        note, hold = formcheck.saved_check(state, request)
+        if hold:
+            cards.append('<section><h2>' + e(broker['name']) + ' <small>' + e(request['ref']) + '</small>' + kind + '</h2>'
+                         '<p>' + e(note) + '</p><p><a href="' + e(formcheck.request_form(state, request)) +
+                         '" target="_blank" rel="noopener noreferrer">Inspect the page</a></p></section>')
+            continue
         cards.append('<section><h2>' + e(broker['name']) + ' <small>' + e(request['ref']) + '</small>' + kind + '</h2>'
                      '<p><a class="go" href="' + e(formcheck.request_form(state, request)) + '" target="_blank" rel="noopener noreferrer">Open their form</a></p>'
-                     + ('<p><b>What it asks:</b> ' + e(request['form_check']['meaning']) + '</p>' if request.get('form_check') else '') +
+                     + ('<p><b>What it asks:</b> ' + e(note) + '</p>' if note else '') +
                      '<p>Paste as needed: <button data-copy="' + e(profile['name']) + '">Copy name</button> '
                      + ''.join('<button data-copy="' + e(address) + '">Copy ' + 'other ' * bool(n) + 'email</button> ' for n, address in enumerate(person.lookup_emails(profile)))
                      + location_buttons + '<button data-copy="' + e(request['body']) + '">Copy request text</button></p>'
                      '<pre>' + e(request['body']) + '</pre></section>')
-    return write_page('forms.html', 'Forms to fill in', ('broker that hides' if len(cards) == 1 else 'brokers that hide') + ' behind a form', 'These ones will not act on an email, so you fill in their form. Open it, pick "delete" and "do not sell or share", '
-                      'paste your details, do their CAPTCHA, submit. Give them only what is on this page. If a form demands a photo of your ID, close the tab '
+    return write_page('forms.html', 'Forms to fill in', ('broker that hides' if len(cards) == 1 else 'brokers that hide') + ' behind a form', 'First confirm the page takes privacy requests. Avoid signup and trial forms. Check each step before entering personal details. '
+                      'Choose "delete" and "do not sell or share" where offered. Give them only what is on this page. If you proceed, do their CAPTCHA and submit the request yourself. '
+                      'If a form demands a photo of your ID, close the tab '
                       'and run <code>noid</code> with that reference: the request carries on without the form. '
                       'For a broken form or verification link, run <code>formproblem REF broken</code>. To decline other required personal details, run '
                       '<code>formproblem REF details</code>. Replace REF with the reference beside the broker. '

@@ -804,6 +804,18 @@ class BrokerListTests(FdbCase):
         for changed in (dict(other, name='Unrelated company'), dict(other, website='other.example', rights_url='', email='privacy@other.example')):
             self.assertEqual(registry.usable({'ca-1162': changed})['ca-1162']['rights_url'], changed['rights_url'])
 
+    def test_batchleads_uses_the_published_privacy_form_instead_of_the_trial(self):
+        registry.MORE_LIST = self.more
+        record = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']['ca-1460']
+        target = 'https://privacyportal.onetrust.com/webform/23dbbccc-a76c-4410-a68e-f247d70e566c/37b7cf37-7f45-4cac-9ee1-ef6d0ae4f9f2'
+        old = dict(record, rights_url='www.batchleads.io', email='privacy@example.com')
+        ready = registry.usable({'ca-1460': old})['ca-1460']
+        self.assertEqual(ready['rights_url'], target)
+        self.assertEqual(ready['email'], old['email'])
+        for changed in (dict(old, name='Other Company'), dict(old, website='other.example'),
+                        dict(old, rights_url='https://www.batchleads.io/new-form')):
+            self.assertEqual(registry.usable({'ca-1460': changed})['ca-1460']['rights_url'], changed['rights_url'])
+
     def test_current_privacy_instructions_can_replace_a_registry_contact(self):
         brokers = {
             'ca-1': {'name': 'Email Broker LLC', 'email': 'employee@example.com', 'rights_url': 'https://example.com'},
