@@ -355,6 +355,42 @@ class ReplyTests(FdbCase):
                      'Please provide additional information.', 'Please send further details.'):
             self.assertEqual(replies.classify(text), 'wants_details', text)
 
+    def test_form_redirects_in_the_passive_are_read(self):
+        # The examples reported in #199 and contributed in #224 can follow a receipt.
+        redirects = ('Catalist only accepts requests submitted via our Privacy Request Form .',
+                     'This email address is not one of our designated methods for privacy requests.',
+                     'Requests for deletion must be submitted separately through our portal.',
+                     'The fastest way to have your request processed is through our self-service portal.',
+                     'Privacy requests must originate via the self-service options on our website.')
+        for text in redirects:
+            self.assertEqual(replies.classify(text), 'use_form', text)
+            self.assertEqual(replies.classify('Thank you for contacting us. ' + text), 'use_form', text)
+        for text in ('Your request must be submitted through our portal.',
+                     'This must be submitted via our form.'):
+            self.assertEqual(replies.classify(text), 'use_form', text)
+        # A portal that is only mentioned, or a request already submitted, is not a redirect.
+        for text in ('The portal is available at https://example.com.',
+                     'You can also reach us through the portal.',
+                     'Requests submitted through our portal are processed within 30 days.',
+                     'Your request has been submitted through our portal.'):
+            self.assertNotEqual(replies.classify(text), 'use_form', text)
+        for text in redirects:
+            self.assertEqual(replies.classify(text + ' We also need a copy of your government-issued ID.'), 'wants_id', text)
+            self.assertEqual(replies.classify(text + ' Click the verification link we sent.'), 'click_link', text)
+
+    def test_unrelated_or_optional_portals_leave_a_receipt_alone(self):
+        for note in ('We also accept requests submitted via our website.',
+                     'We do not accept requests submitted through our portal.',
+                     'This email address is not one of our designated methods for complaints about billing.',
+                     'The fastest way to track its status is through our self-service portal.',
+                     'The best way to contact support is through our help page.',
+                     'The preferred way to reset passwords is through our admin portal.',
+                     'The fastest way to see our response is via our website’s support page.',
+                     'We process requests submitted via the online portal within 30 days.',
+                     'If you need help, other requests must be submitted through our website.',
+                     'For future requests, privacy requests must be submitted through our portal.'):
+            self.assertEqual(replies.classify('We have received your request. ' + note), 'received', note)
+
     def test_a_pointer_to_a_page_stops_where_a_demand_or_a_receipt_starts(self):
         # A receipt that names a form or a portal is still a receipt, and a demand that also points to a page still asks.
         for text, kind in {

@@ -790,6 +790,20 @@ class BrokerListTests(FdbCase):
             for key, fix in shipped.get('same', {}).items():
                 self.assertIn(fix['as'], bundled, key)
 
+    def test_33across_keeps_one_listing_and_its_mailbox_with_the_deletion_form(self):
+        registry.MORE_LIST = self.more
+        raw = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        entries = {key: dict(raw[key]) for key in ('ca-1162', 'or-data-00261', 'tx-20250169')}
+        ready = registry.usable(entries)
+        self.assertEqual(list(ready), ['ca-1162'])
+        self.assertEqual(ready['ca-1162']['email'], entries['ca-1162']['email'])
+        self.assertEqual(ready['ca-1162']['rights_url'], 'https://udp.33across.com/udp_opt_out/submit_request?type=delete')
+        # A page correction grants no authority to replace a mailbox or to redirect a reassigned registry id.
+        other = dict(entries['ca-1162'], email='updated@example.com')
+        self.assertEqual(registry.usable({'ca-1162': other})['ca-1162']['email'], other['email'])
+        for changed in (dict(other, name='Unrelated company'), dict(other, website='other.example', rights_url='', email='privacy@other.example')):
+            self.assertEqual(registry.usable({'ca-1162': changed})['ca-1162']['rights_url'], changed['rights_url'])
+
     def test_current_privacy_instructions_can_replace_a_registry_contact(self):
         brokers = {
             'ca-1': {'name': 'Email Broker LLC', 'email': 'employee@example.com', 'rights_url': 'https://example.com'},

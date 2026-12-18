@@ -3943,6 +3943,13 @@
   "tgonzalez@maxmind.com": "Checked 2026-12-01. It is one employee's own work mailbox, not read for privacy requests. MaxMind wrote that day asking that requests stop going there and go to privacy@maxmind.com, which opens a ticket for its privacy team. Its privacy policy gives privacy@maxmind.com for privacy questions, rights requests and appeals."
  },
  "found": {
+  "ca-1162": {
+   "name": "33Across, Inc.",
+   "rights_url": "https://udp.33across.com/udp_opt_out/submit_request?type=delete",
+   "preferred_page": true,
+   "checked": "2026-12-18",
+   "why": "Oregon and Texas identify https://udp.33across.com/udp_opt_out as the user data portal. Its Erase My Data link opens this deletion form. Keep the registry email."
+  },
   "ca-1123": {
    "name": "Endgame Labs, Inc.",
    "email": "privacy@endgame.io",

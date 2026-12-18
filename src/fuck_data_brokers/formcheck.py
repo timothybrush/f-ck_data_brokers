@@ -89,18 +89,49 @@ def strangers_forms(text, broker):
     return sorted({url for url in found if GOOGLE_FORMS.match(url) and not form_host_allowed(url, broker)})
 
 
+def deletion_page(url, broker):
+    """Resolve the known 33Across landing pages, including a policy link saved by an older copy.
+    Only the published deletion form is substituted. Never crawl a reply or follow a page's other links."""
+    if url.rstrip('/').lower() in ('https://www.33across.com', 'https://www.33across.com/privacy-policy',
+                                   'https://www.33across.com/opt-out', 'https://udp.33across.com/udp_opt_out'):
+        page = 'https://udp.33across.com/udp_opt_out/submit_request?type=delete'
+        if form_host_allowed(page, broker):
+            return page
+    return url
+
+
 def form_link(text, broker, profile, ref=''):
     """The form a reply sends you to, if it names one we may read. A link carrying your email address or the request's
     reference was made for you alone, so it is never kept: following it would tell them you read their mail."""
     text = html.unescape(str(text))
     mine = [v.strip().lower() for v in ','.join(filter(None, (profile.get('email'), profile.get('email2'), ref))).split(',') if v.strip()]
-    best, score = '', -1
+    best, score, previous = '', -1, 0
     for found in re.finditer(r'https://[^\s"<>\'\])]+', text):
         url = found.group(0).rstrip('.,;:!?')
-        if not form_host_allowed(url, broker) or any(v in urllib.parse.unquote(url).lower() for v in mine):
+        before = text[max(previous, found.start() - 120):found.start()].lower()
+        previous = found.end()
+        try:
+            if not form_host_allowed(url, broker) or any(v in urllib.parse.unquote(url).lower() for v in mine):
+                continue
+        except ValueError:  # malformed URL in an email
             continue
-        before = text[max(0, found.start() - 120):found.start()].lower()
-        points = 3 * bool(re.search(r'delet|eras', before)) + bool(re.search(r'form|portal|request|privacy', before + url.lower())) - bool(re.search(r'opt.?out|unsubscribe', before))
+        # Rank the actual destination, not a tracking query or the text belonging to the previous link.
+        target = urllib.parse.urlsplit(url)
+        path = urllib.parse.unquote(target.path).lower()
+        if re.search(r'\bunsubscribe\b', path):
+            continue
+        if re.search(r'/(?:privacy[-_]?policy|privacy[-_]?notice)(?:\.html?)?/?$', path):
+            points = 0
+        elif re.search(r'(?:^|[/_-])(?:delete|deletion|erase|erasure)(?:[/_.-]|$)', path) or (path.endswith('/submit_request') and target.query == 'type=delete'):
+            points = 6
+        elif re.search(r'\bunsubscribe\b', before):
+            continue
+        elif re.search(r'delet|eras', before):
+            points = 5
+        elif re.search(r'(?:^|[/_-])(?:opt[-_]?out|portal)(?:[/_.-]|$)', path):
+            points = 4
+        else:
+            points = 1 + bool(re.search(r'form|portal|request|privacy', before + path))
         if points > score:
             best, score = url, points
     return best
@@ -332,6 +363,7 @@ def html_form_fields(page):
 def check_form(url, broker, read=None):
     """Read their form and say what it would take from you, compared with what your letter already gave them.
     Nothing is filled in or sent; the page is only read."""
+    url = deletion_page(url, broker)
     page = (read or read_page)(url, broker)
     try:
         form = onetrust_fields(page) or google_form_fields(page) or html_form_fields(page)
@@ -367,7 +399,8 @@ def check_form(url, broker, read=None):
 
 def request_form(state, request):
     """The form for this request: the one their reply named, or their privacy page."""
-    return request.get('form_url') or addresses.form_url(state['brokers'][request['broker']])
+    broker = state['brokers'][request['broker']]
+    return deletion_page(request.get('form_url') or addresses.form_url(broker), broker)
 
 
 def form_check(state, ref, url=''):

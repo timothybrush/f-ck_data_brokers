@@ -224,6 +224,45 @@ class FormCheckTests(FdbCase):
         self.assertEqual(request['state'], 'form')
         self.assertNotIn('request?email=', request.get('form_url', ''), 'opening it would tell them their mail was read')
 
+    def test_a_form_beats_a_policy_in_either_order_and_deletion_beats_opt_out(self):
+        broker, profile = self.form_broker(), self.state['profile']
+        base = 'https://broker1.example.com/'
+        policy = base + 'privacy-policy/?next=/delete'
+        for path in ('opt-out', 'opt_out', 'portal', 'udp_opt_out'):
+            direct = base + path
+            for text in ('For deletion see ' + policy + ' or our opt-out page ' + direct, direct + '\nPrivacy policy ' + policy):
+                self.assertEqual(formcheck.form_link(text, broker, profile), direct)
+            self.assertEqual(formcheck.form_link(direct + ' and ' + base + 'delete', broker, profile), base + 'delete')
+        for unsafe in ('https://elsewhere.example/delete', 'https://[invalid/delete', base + 'unsubscribe',
+                       base + 'delete?address=avery%40example.com', base + 'delete?ref=req-01234567'):
+            self.assertEqual(formcheck.form_link(unsafe + ' ' + base + 'opt-out', broker, profile, 'req-01234567'), base + 'opt-out')
+
+    def test_33across_opens_only_the_verified_deletion_form_for_an_old_or_new_request(self):
+        request = self.sent_request()
+        broker = self.state['brokers'][request['broker']]
+        broker.update(name='33Across, Inc.', website='www.33across.com', rights_url='www.33across.com', email='privacy@example.com')
+        home = 'https://www.33across.com'
+        portal = 'https://udp.33across.com/udp_opt_out'
+        target = portal + '/submit_request?type=delete'
+        reply = 'Please submit your request through our portal. Privacy policy: ' + home + '/privacy-policy/ Opt-out page: ' + home + '/opt-out'
+        self.assertEqual(replies.read_reply(self.state, request['ref'], reply)['form'], target)
+        for old in (home, home + '/privacy-policy/', home + '/opt-out', portal):
+            request['form_url'] = old
+            self.assertEqual(formcheck.request_form(self.state, request), target)
+        request['form_url'] = home + '/privacy-policy/'
+        page = Path(pages.write_forms_page(self.state)).read_text(encoding='utf-8')
+        self.assertIn('href="' + target + '"', page)
+        body = '<form method="post"><select name="request_type" required></select><input name="email" placeholder="Email Address*" required></form>'
+        for given in ('', portal):
+            with mock.patch.object(formcheck, 'read_page', return_value=body) as reader:
+                result = formcheck.form_check(self.state, request['ref'], given)
+                reader.assert_called_once_with(target, broker, given)
+            self.assertEqual(result['url'], target)
+            self.assertIn('email', [field['asks'] for field in result['fields']])
+        for other in (portal + '/submit_request?type=access', home + '/opt-out?custom=1', 'https://www.33across.com.example/opt-out'):
+            self.assertEqual(formcheck.deletion_page(other, broker), other)
+        self.assertEqual(formcheck.deletion_page(portal, {'website': 'other.example'}), portal)
+
     def test_the_form_a_reply_names_is_kept_but_never_a_link_made_for_you(self):
         broker, profile = self.form_broker(), self.state['profile']
         reply = ('To opt out of sales click here https://privacyportal.onetrust.com/webform/t/optout.\n'
