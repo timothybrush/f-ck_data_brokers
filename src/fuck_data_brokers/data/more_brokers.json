@@ -783,18 +783,6 @@
    "checked": "2026-12-02"
   },
   {
-   "name": "QUADRESS GmbH",
-   "email": "datenschutz@quadress.de",
-   "website": "https://www.quadress.de",
-   "rights_url": "https://www.quadress.de/daten-sperren.html",
-   "evidence": "https://www.quadress.de/leistungen/daten/zielgruppendaten.html",
-   "only": [
-    "eu",
-    "spain"
-   ],
-   "checked": "2026-12-02"
-  },
-  {
    "name": "Ramper Desenvolvimento de Software Ltda",
    "email": "privacidade@ramper.com.br",
    "website": "https://www.ramper.com.br",
@@ -4107,6 +4095,14 @@
    "preferred": true,
    "checked": "2026-12-16",
    "why": "California lists the opt-out page as http://peopesearcher.cm; (a misspelled name and a .cm domain). The company's privacy policy sends people to \"Remove My Information\", this page, to take a record off the site, and its Contact Us page gives support@peoplesearcher.com."
+  },
+  "ca-1450": {
+   "name": "Milestone Marketing Solutions",
+   "email": "privacy@milestonemarketingsolutions.com",
+   "rights_url": "https://www.milestonemarketingsolutions.com/privacy-policy",
+   "preferred": true,
+   "checked": "2026-12-18",
+   "why": "Milestone's current privacy policy (last updated 2026-03-26) and California privacy notice give this address for privacy rights requests. The user who reported the contact linked MedPro Systems' policy by mistake; the address is on Milestone's own page, where Cloudflare email protection hides it from plain text. The registries list accounting@ and mmsprivacy@ instead."
   }
  },
  "same": {
@@ -4469,6 +4465,11 @@
    "name": "Reworld Media (Unify Group)",
    "checked": "2026-12-16",
    "why": "Reworld Media's data protection desk wrote on 2026-12-16 that it is not a data broker, that the people named are not necessarily its contacts and that it cannot provide or verify their contact information. It asked to be taken off the list and sent no more of these requests."
+  },
+  "more-quadress": {
+   "name": "QUADRESS GmbH",
+   "checked": "2026-12-18",
+   "why": "QUADRESS's managing director wrote on 2026-12-18 that it has no consumer (B2C) database and holds none of the data named in these requests. He asked that requests to its data protection address stop."
   }
  }
 }

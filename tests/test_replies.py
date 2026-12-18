@@ -590,6 +590,33 @@ class ReplyTests(FdbCase):
         self.assertEqual(replies.classify('Your email address cannot be found in our database. Your request remains open.'), 'received')
         self.assertEqual(replies.classify('We are checking other records. Please provide additional information.'), 'wants_details')
 
+    def test_an_offer_to_check_what_you_send_is_not_a_search_going_on(self):
+        # The first two are from real replies: the check waits for a phone number or an advertising ID the person may never send.
+        for text in ('On the basis of the details in your request, we hold no record that can be linked to you. If you received a promotional SMS on an '
+                     'Italian mobile number, reply to this email with that number and the date. We will check which campaign it belongs to.',
+                     'We have no record that we can associate with the information you provided, so there is nothing for us to delete. If you would like us '
+                     'to check whether we hold data linked to your phone, please reply with your device\'s advertising identifier. We will check our systems.',
+                     'We do not hold any of your data. If you think we do, send us the link to the listing. We\'ll then review it.'):
+            self.assertEqual(replies.classify(text), 'no_record', text)
+        # A check that waits for nothing from you, that comes after a sentence asking for nothing to check, or that is not the
+        # next sentence, is a search going on. An offer does not hide a hedge or another search said elsewhere in the reply.
+        for text in ('The information mentioned in your message cannot be found in our database. We will check our archives.',
+                     'We hold no records about you. If you wish, send us the link, but your request remains open. We will check it.',
+                     'We hold no records about you. If you wish, send us the link while we are still searching our records. We will check it.',
+                     'We hold no records about you. If you wish, send us the link. We will review the remaining systems.',
+                     'We hold no records about you. If you wish, send us the link. We will then check our archives.',
+                     'We hold no records about you. Please provide your advertising identifier. We will check our systems.',
+                     'The information you provided cannot be found in our database. If you have questions, reply to this email. We will review the remaining systems.',
+                     'We do not hold any of your data. If you sent this request before, thank you. We will check our backups.',
+                     'We do not hold any of your data. If you want, send us your phone number. Thank you. We will check our call records.',
+                     'We do not hold any of your data. We are still searching other systems. If you send your phone number, we will check it too.',
+                     'We do not hold any of your data. If you send your phone number, we cannot confirm whether it is listed. We will check it.',
+                     'The information you provided cannot be found in our database. If anything is unclear, please reply using the link below. We will review the remaining systems.',
+                     'The information you provided cannot be found in our database. If you need anything, reply to this email for more information. We will review the remaining systems.'):
+            self.assertNotEqual(replies.classify(text), 'no_record', text)
+        # A demand for details still reads as one, offer or not.
+        self.assertEqual(replies.classify('The information you provided cannot be found in our database. Please send us your phone number. We will check it.'), 'wants_details')
+
     def test_have_not_found_says_nothing_is_held_unless_the_search_goes_on(self):
         # Issue 137: "have not found" is read as "did not find" was, but only when what was looked for follows the verb
         # and the sentence does not say the search continues. Read last, so a receipt, a demand or a hedge still wins.

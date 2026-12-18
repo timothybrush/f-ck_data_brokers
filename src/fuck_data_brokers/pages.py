@@ -131,7 +131,8 @@ def write_status_page(state, hide=False):
     for row in rows:
         totals[row['state']] = totals.get(row['state'], 0) + 1
     last = lambda ref: '' if hide else ((state['requests'][ref].get('log') or [''])[-1])
-    body = ''.join('<tr><td>' + e(r['company']) + '</td><td>' + e(r['state']) + '</td><td>' + e(r['sent'] or 'not sent') + '</td><td>' + e(r['theirs'])
+    body = ''.join('<tr><td>' + e(r['company']) + ('<br><small>' + e(r['shared']) + '</small>' if r['shared'] and not hide else '')
+                   + '</td><td>' + e(r['state']) + '</td><td>' + e(r['sent'] or 'not sent') + '</td><td>' + e(r['theirs'])
                    + '</td><td><code>' + e(r['ref']) + '</code></td><td>' + e(last(r['ref'])) + '</td></tr>' for r in rows)
     table = ('<p>' + ' · '.join(e(k) + ': ' + str(n) for k, n in sorted(totals.items(), key=lambda t: -t[1])) + '</p>'
              '<p><input id="q" type="search" placeholder="Filter" aria-label="Filter the requests"></p>'

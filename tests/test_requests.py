@@ -493,3 +493,16 @@ class RequestTests(FdbCase):
         tracker.mark_sent(self.state, [form['ref']])
         self.assertEqual(tracker.shared_emails(self.state), shared)
         self.assertTrue(all(not row['shared'] for row in tracker.listing(self.state, text='Extra')['rows']))
+
+    def test_shared_contacts_on_the_status_page_are_escaped_and_private(self):
+        self.person()
+        for key, name in (('one', 'Sample & <Group>'), ('two', 'Sample Other')):
+            self.state['brokers'][key] = {'name': name, 'email': 'privacy@group.example.com', 'website': ''}
+        letters = tracker.prepare(self.state, 2, match='Sample')
+        tracker.mark_sent(self.state, [r['ref'] for r in letters])
+        private = Path(pages.write_status_page(self.state)).read_text(encoding='utf-8')
+        self.assertIn('Shares an email address with Sample &amp; &lt;Group&gt;', private)
+        self.assertNotIn('<Group>', private)
+        hidden = Path(pages.write_status_page(self.state, hide=True)).read_text(encoding='utf-8')
+        for detail in ('Shares an email address', 'Sample Other', '&lt;Group&gt;', 'group.example.com'):
+            self.assertNotIn(detail, hidden)
