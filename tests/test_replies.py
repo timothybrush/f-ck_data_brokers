@@ -1194,6 +1194,119 @@ class ReplyTests(FdbCase):
                      'We have received your request. No data was found based on the identifiers you provided, and the search continues.'):
             self.assertNotEqual(replies.classify(text), 'no_record', text)
 
+    def test_an_honored_request_and_databases_owned_by_no_one_now_from_issue_199(self):
+        # "Your request has been honored" read as "unclear", or as a receipt after a thank-you. A company that no longer
+        # owns the databases read as a refusal, so the tool answered a refusal that never came. The company is made up.
+        gone = 'Effective March 1, 2026, Example Marketing Services no longer owns, controls, or has access to the prior databases'
+        for text, kind in {
+            'Your request has been honored.': 'done',
+            'Thank you for contacting us. Your request has been honored.': 'done',
+            'Your privacy request has been honoured.': 'done',
+            'We have honored your request.': 'done',
+            gone + '. As a result, we are unable to process your request.': 'no_record',
+            'Thank you for contacting us. ' + gone + ' and is therefore unable to process your request.': 'no_record',
+            # A demand after it still wins, and a new address for the requests is still shown.
+            'Your request has been honored in part. To complete it, we need additional information.': 'wants_details',
+            'Your request has been honored. Please click the link below to verify your email.': 'click_link',
+            'Your request has been honored and your information will be deleted within 30 days.': 'received',
+            gone + '. Requests should be directed to privacy@example.com.': 'moved',
+            # Not having someone's account is no reason to refuse them.
+            'We no longer have access to your account, so we are unable to process your request.': 'refused',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        for text in ('Your request has not been honored.', 'Your request will be honored within 45 days.',
+                     'If we hold any information about you, your request has been honored.',
+                     'Your request has been honored to the extent we hold data about you.',
+                     'Your request to opt out of the sale of your personal information has been honored.',
+                     'We cannot confirm that your request has been honored.',
+                     'Your request has been honored. No data was deleted because we hold none.'):
+            self.assertNotEqual(replies.classify(text), 'done', text)
+        for text in ('We will no longer own the databases after the sale closes, so we are unable to process your request.',
+                     'We no longer hold your data after 30 days.', 'We no longer use the records for marketing.',
+                     'If we no longer own the databases, we will tell you.',
+                     'We no longer own the databases. We are still checking our other systems.'):
+            self.assertNotEqual(replies.classify(text), 'no_record', text)
+
+    def test_a_broker_that_stopped_being_one_and_kept_nothing_from_issue_239(self):
+        # A company that has stopped trading data and kept nothing from that business holds nothing on you. The reply read
+        # as a receipt, so the tool waited and then chased a company with nothing left to delete. The company is made up.
+        stopped = ('Example Caller Services has ceased operating as a data broker and no longer possesses personal information '
+                   'collected or maintained in connection with its former data broker activities.')
+        for text in (
+            'Thank you for contacting us regarding your privacy request.\n\n' + stopped + ' Accordingly, we do not currently '
+            'have personal information associated with those activities to sell, share, or otherwise make available.\n\n'
+            'As a result, there is no additional action required from you with respect to your opt-out request.\n\n'
+            'If you have any questions regarding this response, please contact us at privacy@example.com',
+            stopped,
+            'We have ceased operating as a data broker and no longer possess any personal information from that business.',
+        ):
+            self.assertEqual(replies.classify(text), 'no_record', text)
+        # Stopping is not deleting, and a demand beside it still wins.
+        self.assertEqual(replies.classify(stopped + ' Please click the link below to verify your email.'), 'click_link')
+        for text in ('We have ceased operating as a data broker. Your information will be deleted within 30 days.',
+                     'We will cease operating as a data broker on January 1, 2027.',
+                     'We have ceased selling personal information.',
+                     'We have ceased operating as a data broker, but we still hold records from that business.',
+                     'We no longer hold your personal information for marketing purposes.',
+                     'We will no longer possess personal information from our data broker activities after the sale closes.'):
+            self.assertNotEqual(replies.classify(text), 'no_record', text)
+
+    def test_no_report_an_appeal_offer_a_questionnaire_and_a_lapsed_request_from_issue_199(self):
+        # A company that keeps no report on you read as a refusal, and one with no record it could find read as a receipt,
+        # because its offer to hear an appeal was taken for a search still going on. A questionnaire about how you dealt
+        # with the company read as a link to click, and a request closed without action read as a receipt. Names made up.
+        no_report = 'Based on the information you provided, Example Reports does not maintain any report related to you or that includes your personal information.'
+        no_name = ('We do not have a name-based consumer record that can be located, deleted, or placed on a permanent suppression '
+                   'list using the personal identifiers provided in your request.')
+        for text, kind in {
+            no_report: 'no_record',
+            no_report + ' This is our final response and, unless we hear from you otherwise, will consider this matter closed.': 'no_record',
+            no_name: 'no_record',
+            no_name + ' If you believe this decision is in error, you may appeal by replying to this email explaining the basis '
+                      'for your request. We will review your concerns and respond in writing.': 'no_record',
+            'Please provide the information below that applies to your relationship or interaction with Example Consulting.': 'wants_details',
+            'Thank you for your request. Please provide the following information so we can locate you.': 'wants_details',
+            'Your deletion privacy request was not confirmed within 72 hours, so we have closed it without taking any action.': 'refused',
+            # A search that goes on is still provisional, and a demand beside it still wins.
+            'We did not find any records. We will review our other systems.': 'received',
+            no_report + ' Please click the link below to verify your email.': 'click_link',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        for text in ('We do not maintain any records of your request.',
+                     'We do not maintain any report related to you for longer than 30 days.',
+                     'We do not have a record that can be located yet using the identifiers you provided.',
+                     'If we do not have a record that can be located using the identifiers you provided, we will tell you.',
+                     'We do not have a record that can be located using the identifiers you provided. We are still checking our archives.'):
+            self.assertNotEqual(replies.classify(text), 'no_record', text)
+        for text in ('If it is not confirmed within 72 hours, we will close it without taking any action.',
+                     'Your ticket has been closed without any further action required from you.'):
+            self.assertNotEqual(replies.classify(text), 'refused', text)
+
+    def test_processed_closes_nothing_that_still_asks_or_depends_on_what_they_hold(self):
+        # "Processed" and "completed" name no deletion. They were read before any demand, so a reply that went on to ask
+        # for an ID, a click or more details closed the request, and so did one that was processed only "if we hold" data.
+        for text, kind in {
+            'Your request has been processed. We require a copy of your government-issued ID.': 'wants_id',
+            'Your request has been processed. Please click the link below to verify your email.': 'click_link',
+            'Your request has been processed in part. Please provide your date of birth.': 'wants_details',
+            'We have processed your request. To locate your records, we need additional information.': 'wants_details',
+            'Thank you. Your request is complete. Click the link below to verify your email.': 'click_link',
+            # What still reads as done.
+            'Your request has been processed.': 'done',
+            'Thank you for contacting us. Your request has been processed.': 'done',
+            'We have completed your deletion request.': 'done',
+            'Your request has been processed to the extent required by law.': 'done',
+            'Your request has been processed. For any future requests, please use our web form.': 'done',
+            'Your data has been deleted. To verify, we sent a verification link to your email.': 'done',
+            'Your request has been processed and your record will be removed within 30 days.': 'received',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        for text in ('Your request has been processed to the extent we hold data about you.',
+                     'Your request has been processed if we hold any data about you.',
+                     'We have processed your request to the extent that we hold any of your information.',
+                     'Your request has been completed, if we have any records about you.'):
+            self.assertNotEqual(replies.classify(text), 'done', text)
+
     def test_a_demand_for_details_is_read_however_it_is_asked(self):
         # "Additional information" counts in a sentence that asks for it, whoever asks and in whichever voice.
         for text in ('Additional information is required to process your request.', 'Further information is needed to verify your identity.',
@@ -1247,3 +1360,67 @@ class ReplyTests(FdbCase):
             started = time.monotonic()
             replies.classify(text)
             self.assertLess(time.monotonic() - started, 5, text[:40])
+
+    def test_refusals_nothing_held_and_suppression_lists_said_in_plain_words(self):
+        # Wordings brokers use, reworded, with made-up names. A plain refusal read as unclear, or as a receipt after a
+        # thank-you, so the answer and the final notice never came. A broker that holds nothing, or has put you on its
+        # suppression list, read the same way, so the tool chased a broker that had already answered.
+        thanks = 'Thank you for contacting us regarding your privacy request. '
+        for text, kind in {
+            'Your request has been refused.': 'refused',
+            thanks + 'Your deletion request was refused because it did not meet our requirements.': 'refused',
+            'We have refused your request.': 'refused',
+            'We have declined your request.': 'refused',
+            'We must respectfully decline your request.': 'refused',
+            'Example Data declines your request.': 'refused',
+            'Example Data declines to process requests sent by email.': 'refused',
+            'This email is our formal refusal of your deletion request.': 'refused',
+            'Your information is not in our system.': 'no_record',
+            thanks + 'Your personal data is not held in our databases.': 'no_record',
+            'There is no data stored in Example Data with the email address provided.': 'no_record',
+            'The details you provided, such as your name and email address, do not correspond to any records in our system.': 'no_record',
+            'It has been added to our suppression list.': 'suppressed',
+            "We've added this email address to our suppression list.": 'suppressed',
+            'We completed your request and added your details to our suppression list.': 'suppressed',
+            'The email address is suppressed in our data broker datasets.': 'suppressed',
+            'Your request has not been processed due to lack of accurate postal information.': 'wants_details',
+            'We have hashed and deleted from our services the email address you gave.': 'done',
+            'Please follow the appropriate link below to complete the opt-out or deletion process.': 'use_form',
+            'We are asking you to use our designated methods for privacy requests.': 'use_form',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        # The same words that refuse nothing: a denial of refusing, a list of objections kept so they are respected, a
+        # refusal to sell, a condition, and words of a letter quoted back. "Is still refused" and "this refusal" are the
+        # tool's own final notice.
+        for text in ('We have not declined or refused your erasure request. This is not a refusal to act; we have deleted your data.',
+                     'We keep a list of processing refusals so that your objection is respected.',
+                     'Our refusal to sell personal information is set out in our policy.',
+                     'If your request is refused, you may appeal.',
+                     'Your reply declines this request.',
+                     'You have declined this request.',
+                     'If the request is still refused after that date, I will file a complaint about this refusal.',
+                     'We will decline requests that are incomplete.',
+                     # A refusal word that is denied, or asked about in words quoted back, to the end of its sentence.
+                     'No part of the request is declined.',
+                     'Nothing in this request was declined.',
+                     'No part of your request has been refused, and we have deleted your data.',
+                     'None of your requests were rejected.',
+                     'Please state the specific reason any part of the request is declined.',
+                     'Tell me the reason it is declined.'):
+            self.assertNotEqual(replies.classify(text), 'refused', text)
+        # The denial stops at a comma or a new clause; a refusal after it still counts.
+        for text in ('None of the exemptions apply, and your request has been declined.',
+                     'None of the exemptions apply; your request is declined.',
+                     'For the reasons above, your request has been declined.'):
+            self.assertEqual(replies.classify(text), 'refused', text)
+        for text in ('Your information is not in our system yet.',
+                     'If your information is not in our system, we will tell you.',
+                     'The details you provided do not match any records in our system, so we cannot verify you.',
+                     'There is no data stored in our archive with the email address provided yet.'):
+            self.assertNotEqual(replies.classify(text), 'no_record', text)
+        for text in ('Your email address will be added to our suppression list.', 'If you are added to our suppression list, you will hear from us.'):
+            self.assertNotEqual(replies.classify(text), 'suppressed', text)
+        # A name before "declines" is any word, so a long reply is still read once.
+        started = time.monotonic()
+        replies.classify('acme-data ' * 20000 + 'declines')
+        self.assertLess(time.monotonic() - started, 5)

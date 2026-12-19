@@ -717,6 +717,16 @@ class BrokerListTests(FdbCase):
         self.assertIn(bundled['ca-1194']['email'], fixes['dead'])
         self.assertEqual(listed['ca-1194']['email'], fixes['found']['ca-1194']['email'])
 
+    def test_a_reported_company_whose_domain_takes_no_mail_is_reached_through_its_form(self):
+        """Canada Pages publishes no mail server, and its removal page has a form. The address its page shows stays in the
+        entry as read; the fix in "dead" sends people to the form instead of a mailbox that cannot receive the letter."""
+        registry.MORE_LIST = self.more
+        fixes, bundled = registry.corrections(), json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        self.assertIn(bundled['more-canada-pages']['email'], fixes['dead'])
+        listed = registry.usable(bundled)['more-canada-pages']
+        self.assertEqual(listed['email'], '')
+        self.assertEqual(addresses.form_url(listed), 'https://www.canadapages.com/remove-info.php')
+
     def test_two_companies_with_one_name_keep_their_own_letters(self):
         # Issue 112: "Brand New Broker GmbH" boils down like Oregon's "Brand New Broker LLC". Joined, the LLC's letter would
         # go to the GmbH's mailbox and the GmbH would get none. A name with a different form is joined only on a shared domain.
