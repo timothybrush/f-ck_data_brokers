@@ -688,16 +688,6 @@
    "rights_url": "https://www.dnb.com/sv-se/varfor-dnb/dataskydd/personuppgifter/personuppgifter-mia.html"
   },
   {
-   "name": "Mdeg Limited",
-   "email": "compliance@mdeg.co.uk",
-   "website": "https://mdeg.co.uk",
-   "evidence": "https://mdeg.co.uk/privacy-policy/",
-   "only": [
-    "uk"
-   ],
-   "checked": "2026-12-02"
-  },
-  {
    "name": "Media Information Systems Deutschland GmbH",
    "email": "datenschutz@mismail.de",
    "website": "https://www.mediainformationsystems.de",
@@ -847,17 +837,6 @@
     "uk"
    ],
    "checked": "2026-12-02"
-  },
-  {
-   "name": "Selectabase Limited",
-   "email": "admin@selectabase.co.uk",
-   "website": "https://www.selectabase.co.uk",
-   "rights_url": "https://www.selectabase.co.uk/data-protection/data-optout/",
-   "evidence": "https://www.selectabase.co.uk/privacy-policy/",
-   "only": [
-    "uk"
-   ],
-   "checked": "2026-12-12"
   },
   {
    "name": "Simunix Limited (ukphonebook.com)",
@@ -4483,6 +4462,16 @@
    "name": "First Orion Corp",
    "checked": "2026-12-19",
    "why": "First Orion wrote to a person using the tool on 2026-12-19 (issue 239) that it has ceased operating as a data broker and no longer holds personal information from that business. Its own privacy policy (effective 2026-03-15, https://firstorion.com/privacy-policy) describes caller identification and branded calling, and says it does not sell personal information in connection with those services."
+  },
+  "more-selectabase": {
+   "name": "Selectabase Limited",
+   "checked": "2026-12-17",
+   "why": "Selectabase's managing director wrote on 2026-12-17 that it holds only UK data and no email addresses or telephone numbers for consumers. It asked to be taken off the list so that no further requests are sent, and said it will answer the requests it has already received."
+  },
+  "more-mdeg": {
+   "name": "Mdeg Limited",
+   "checked": "2026-12-18",
+   "why": "Mdeg's director wrote on 2026-12-18 that it has been wrongly listed as a data broker and that it has no evidence of any link to the people named in these requests. It asked to be taken off the list and off any list of organisations contacted automatically."
   }
  }
 }
