@@ -413,14 +413,6 @@
    "source": "platform, read on its own pages",
    "website": "https://venmo.com"
   },
-  "app-verizon": {
-   "email": "",
-   "export_url": "https://www.verizon.com/privacy/your-data",
-   "name": "Verizon",
-   "rights_url": "https://www.verizon.com/privacy/your-data",
-   "source": "platform, read on its own pages",
-   "website": "https://www.verizon.com"
-  },
   "app-walgreens": {
    "email": "",
    "name": "Walgreens",
@@ -11068,6 +11060,223 @@
    "same_as": "ca-1940",
    "source": "oregon registry",
    "website": "https://www.tracerfy.com/privacy-choices"
+  },
+  "tel-at-t": {
+   "email": "",
+   "name": "AT&T",
+   "only": [
+    "california",
+    "colorado",
+    "connecticut",
+    "delaware",
+    "indiana",
+    "iowa",
+    "kentucky",
+    "maryland",
+    "minnesota",
+    "montana",
+    "nebraska",
+    "new_hampshire",
+    "new_jersey",
+    "oregon",
+    "rhode_island",
+    "tennessee",
+    "texas",
+    "us_other",
+    "utah",
+    "virginia"
+   ],
+   "rights_url": "https://www.att.com/cmp/ccpa/dnsatt",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.att.com"
+  },
+  "tel-bell": {
+   "email": "privacy@bell.ca",
+   "name": "Bell",
+   "only": [
+    "canada_other",
+    "quebec"
+   ],
+   "request_subject": "Advertising IDs Opt-out",
+   "rights_url": "",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.bell.ca"
+  },
+  "tel-cricket-wireless": {
+   "email": "privacypolicy@cricketwireless.com",
+   "name": "Cricket Wireless",
+   "only": [
+    "california",
+    "colorado",
+    "connecticut",
+    "delaware",
+    "indiana",
+    "iowa",
+    "kentucky",
+    "maryland",
+    "minnesota",
+    "montana",
+    "nebraska",
+    "new_hampshire",
+    "new_jersey",
+    "oregon",
+    "rhode_island",
+    "tennessee",
+    "texas",
+    "us_other",
+    "utah",
+    "virginia"
+   ],
+   "rights_url": "https://www.cricketwireless.com/cmp/ccpa/dnscricket",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.cricketwireless.com"
+  },
+  "tel-freedom-mobile": {
+   "email": "privacyofficer@freedommobile.ca",
+   "name": "Freedom Mobile",
+   "only": [
+    "canada_other",
+    "quebec"
+   ],
+   "rights_url": "",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.freedommobile.ca"
+  },
+  "tel-frontier": {
+   "email": "ftr-privacy@verizon.com",
+   "name": "Frontier",
+   "only": [
+    "california",
+    "colorado",
+    "connecticut",
+    "delaware",
+    "indiana",
+    "iowa",
+    "kentucky",
+    "maryland",
+    "minnesota",
+    "montana",
+    "nebraska",
+    "new_hampshire",
+    "new_jersey",
+    "oregon",
+    "rhode_island",
+    "tennessee",
+    "texas",
+    "us_other",
+    "utah",
+    "virginia"
+   ],
+   "rights_url": "",
+   "source": "phone company, read on its own pages",
+   "website": "https://frontier.com"
+  },
+  "tel-koodo-mobile": {
+   "email": "privacy@koodomobile.com",
+   "name": "Koodo Mobile",
+   "only": [
+    "canada_other",
+    "quebec"
+   ],
+   "rights_url": "",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.koodomobile.com"
+  },
+  "tel-lucky-mobile": {
+   "email": "privacy@luckymobile.ca",
+   "name": "Lucky Mobile",
+   "only": [
+    "canada_other",
+    "quebec"
+   ],
+   "rights_url": "",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.luckymobile.ca"
+  },
+  "tel-public-mobile": {
+   "email": "privacy@publicmobile.ca",
+   "name": "Public Mobile",
+   "only": [
+    "canada_other",
+    "quebec"
+   ],
+   "rights_url": "",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.publicmobile.ca"
+  },
+  "tel-rogers": {
+   "email": "",
+   "name": "Rogers",
+   "only": [
+    "canada_other",
+    "quebec"
+   ],
+   "rights_url": "https://www.rogers.com/forms/privacy-information-request-form",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.rogers.com"
+  },
+  "tel-sasktel": {
+   "email": "privacy.matters@sasktel.com",
+   "name": "SaskTel",
+   "only": [
+    "canada_other",
+    "quebec"
+   ],
+   "rights_url": "",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.sasktel.com"
+  },
+  "tel-telus": {
+   "email": "privacy@telus.com",
+   "name": "Telus",
+   "only": [
+    "canada_other",
+    "quebec"
+   ],
+   "rights_url": "",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.telus.com"
+  },
+  "tel-verizon": {
+   "email": "",
+   "export_url": "https://www.verizon.com/privacy/your-data",
+   "name": "Verizon",
+   "only": [
+    "california",
+    "colorado",
+    "connecticut",
+    "delaware",
+    "indiana",
+    "iowa",
+    "kentucky",
+    "maryland",
+    "minnesota",
+    "montana",
+    "nebraska",
+    "new_hampshire",
+    "new_jersey",
+    "oregon",
+    "rhode_island",
+    "tennessee",
+    "texas",
+    "us_other",
+    "utah",
+    "virginia"
+   ],
+   "rights_url": "https://www.verizon.com/about/privacy/privacy-inquiries",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.verizon.com"
+  },
+  "tel-virgin-plus": {
+   "email": "privacy@virginplus.ca",
+   "name": "Virgin Plus",
+   "only": [
+    "canada_other",
+    "quebec"
+   ],
+   "rights_url": "",
+   "source": "phone company, read on its own pages",
+   "website": "https://www.virginplus.ca"
   },
   "tx-20240001": {
    "email": "tgibson@healthwisedata.com",

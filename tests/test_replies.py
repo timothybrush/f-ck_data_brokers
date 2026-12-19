@@ -3,6 +3,7 @@
 import contextlib
 import io
 import textwrap
+import time
 from pathlib import Path
 from unittest import mock
 
@@ -1212,3 +1213,37 @@ class ReplyTests(FdbCase):
             self.assertNotEqual(replies.classify(text), 'wants_details', text)
         self.assertEqual(replies.classify('We have received your request and will send you more details shortly.'), 'received')
         self.assertEqual(replies.classify('Thank you for the additional information. We have now deleted your record.'), 'done')
+
+    def test_a_demand_that_waits_on_a_condition_of_yours_asks_for_nothing_now(self):
+        # Real replies, trimmed. Each was read as a demand for details, so the reply that answers one would have gone to a
+        # broker that holds nothing, has refused, or has pointed to its form.
+        self.assertEqual(replies.classify(
+            'With the exception of the personal data you provided to us in connection with your request, we do not hold any personal '
+            'data relating to you. Should you nevertheless have reason to believe that we hold personal data relating to you, we would '
+            'ask you to provide us with further details that will enable us to identify you and search our records.'), 'no_record')
+        self.assertEqual(replies.classify(
+            'GDPR does not apply to us. We are not required to remove your personal information. If you believe that this determination '
+            'was made in error, please respond to this email with detailed information that supports your claim. If you have made a '
+            'request to disclose information that we might have on you, we require additional information that will be used to verify '
+            'your identity.'), 'refused')
+        self.assertNotEqual(replies.classify(
+            'To protect your information, we need to verify your identity before processing your request. You can verify your identity '
+            'by filling out the form located at https://example.com/removal-form/. In some cases, we may require additional information '
+            'to verify your identity.'), 'wants_details')
+        # The condition is set aside, not what follows it, and naming the one detail they search on is still a demand.
+        for text in ('If you believe we hold other information, please provide your postal address and postcode.',
+                     'If you believe we hold your data, please send further details, and we need your phone number now.',
+                     'We searched and found nothing. In some cases we may need more details, and we need your phone number now.',
+                     'If you want us to delete your data, we need additional information.',
+                     'We do not hold your data. If you believe we do, that is fine. We require additional information to search again.'):
+            self.assertEqual(replies.classify(text), 'wants_details', text)
+        # A reply with no full stops is read in time that does not run away.
+        started = time.monotonic()
+        replies.classify('should you have reason to believe ' + 'we hold data and ' * 3000)
+        self.assertLess(time.monotonic() - started, 5)
+        # Nor one that says the condition, or a giving word, thousands of times: "if you believe send" a thousand times took
+        # two minutes when the look ahead tried every giving word in the sentence.
+        for text in ('if you believe send ' * 5000, 'if you believe ' + 'send ' * 20000, 'if you believe ' * 6000):
+            started = time.monotonic()
+            replies.classify(text)
+            self.assertLess(time.monotonic() - started, 5, text[:40])

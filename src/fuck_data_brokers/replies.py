@@ -3,7 +3,7 @@
 import json
 import re
 
-from . import addresses, clock, errors, formcheck, inbound, laws, outbound, person, records, registry, storage, templates, tracker
+from . import addresses, clock, errors, formcheck, inbound, laws, outbound, person, records, registry, storage, telecom, templates, tracker
 
 
 # A listing can disappear while the broker still keeps the data (issue 157).
@@ -141,6 +141,8 @@ REPLY_RULES = [
                   r'(?![^.!?;]{0,200}\b(?:yet|so far|still|continu\w*|ongoing|further|more time|remain\w*|at this (?:stage|time|point))\b)'),
 ]
 
+# Your phone company was asked for the opt-out and to keep your account, so an opt-out answers it in full.
+TEL_OPTED_OUT = 'They report a successful opt-out. That is what your phone company was asked for: your account and service stay, so the request is settled.'
 MEANING = {
     'suppressed': 'They report a successful opt-out or suppression. They may still hold your data. Deletion is unconfirmed.',
     'done': 'They say it is done. A broker saying so is a claim, not proof, but it is the answer you wanted.',
@@ -282,6 +284,28 @@ IF_WE_NEED += (r'|(?:^|(?<=[.!?;:] ))for (?:any |some )?' + MORE + r'\b'
                # information" still asks.
                r'|\b(?:if|should) you (?:have (?:any )?(?:further |additional |other |more )?(?:questions|concerns|queries|comments),? (?:or|and) )?'
                r'(?:need|require|want|would like|wish(?: to (?:have|receive|obtain|know))?) (?:any |some )?' + MORE + r'\b')
+# A demand that waits on a condition of yours asks for nothing now (ASKS_FOR_MORE reads the demand alone). "Should you
+# nevertheless have reason to believe that we hold personal data relating to you, we would ask you to provide further
+# details" follows "we do not hold any personal data relating to you"; "if you believe this determination was made in
+# error, please respond with detailed information" invites an appeal; "if you have made a request to disclose
+# information, we require additional information" is about a request you did not make; "in some cases, we may require
+# additional information" says it might happen. Each is set aside to the end of its sentence; the first only where what it
+# asks for is more information in general: "if you believe we hold other information, please provide your postal address"
+# names the one detail they search on, and that is a demand. "If you want us to delete
+# it, we need additional information" still asks: wanting the deletion is the request itself.
+# To the end of the sentence, or to a new clause that may ask on its own: "..., and we need your phone number".
+NEW_CLAUSE = r',? (?:and|but|however) (?:we|you|please|our|kindly)\b'
+TO_THE_END = r'(?:(?!' + NEW_CLAUSE + r')[^.!?;])*'
+# The look ahead goes to the first giving word and then to what is asked: what follows a later giving word follows the
+# first one too, so it finds the same replies. Each part stops within a few hundred letters, so a sentence is read once
+# for each "if you believe" in it, not once for every giving word as well: "if you believe send" said a thousand times
+# with no full stop took two minutes.
+TO_GIVE = r'(?:(?!' + NEW_CLAUSE + r'|\b' + GIVE + r'\b)[^.!?;]){0,300}\b' + GIVE + r'\b'
+IF_WE_NEED += (r'|\b(?:if|should) you (?:nevertheless |still |do )?(?:have (?:any |good )?reason to (?:believe|think|suspect)|believe|think|suspect|feel)\b'
+               + r'(?=' + TO_GIVE + r'(?:(?!' + NEW_CLAUSE + r')[^.!?;]){0,300}?\b(?:further|additional|more|other|detailed|supporting) (?:details|information|evidence)\b)' + TO_THE_END
+               + r'|\bif you (?:have |had )?(?:made|submitted|sent|are making) (?:a |an )?requests? (?:to (?:disclose|know|access|receive|obtain)|for (?:access|disclosure|a copy))\b' + TO_THE_END
+               + r'|\b(?:in (?:some|certain|rare|limited) (?:cases|circumstances|instances)|where (?:necessary|needed|appropriate|required)|if (?:necessary|needed)|when (?:necessary|needed)|occasionally|sometimes),? '
+               r'(?:[\w-]+ ){0,2}?(?:may|might|could) (?:also )?(?:need|require|request|ask(?: you)? for)\b' + TO_THE_END)
 SET_ASIDE = {'done': NOT_SAID + '|' + NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + WILL_TELL, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN,
              'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME}
 SET_ASIDE['suppressed'] = SET_ASIDE['done'] + r'|\bwhether\b[^.!?;]*'
@@ -582,7 +606,7 @@ def read_reply(state, ref, text, automatic=False):
     broker, kind = state['brokers'][request['broker']], classify(theirs, state.get('learned', ()), automatic)
     result = {'ref': ref, 'broker': broker['name'], 'kind': kind, 'meaning': MEANING[kind] + noted, 'answer': None}
     settled = SETTLED.get(request['state'])
-    if request['state'] == 'suppressed' and request.get('via') == 'form':
+    if request['state'] == 'suppressed' and tracker.opt_out_settles(request):
         settled = 'the opt-out was successful'
     if request['law'] == 'ley_7593' and kind in templates.ANSWERS and not settled:
         result['meaning'] += ' ' + laws.REGULATOR[request['law']][1]
@@ -667,9 +691,11 @@ def read_reply(state, ref, text, automatic=False):
         else:
             request['state'] = kind
     elif kind == 'suppressed' and request['state'] not in SETTLED:
-        if request.get('via') == 'form':
+        if tracker.opt_out_settles(request):  # a reminder not sent yet is not needed now
             records.clear_mail(state, lambda item: item['ref'] == ref, sent=False)
             request['state'] = 'suppressed'
+            if telecom.is_tel(request['broker']):
+                result['meaning'] = result['meaning'].replace(MEANING['suppressed'], TEL_OPTED_OUT, 1)
         elif request['state'] in ('sent', 'acknowledged', 'suppressed') or (request['state'] == 'answered' and any(k.startswith('form_') for k in request['answers'])):
             request['state'] = 'suppressed'
             result['meaning'] += ' The email request stays open for a deletion reply.'
