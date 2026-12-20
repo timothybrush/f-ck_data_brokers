@@ -472,6 +472,38 @@ class RequestTests(FdbCase):
         self.assertNotIn('reported_company_groups', tracker.status(self.state))
         self.assertFalse(tracker.listing(self.state, text='Commerce')['rows'][0]['shared'])
 
+    def test_equifax_subsidiaries_in_its_filing_are_shown_as_one_group(self):
+        self.person('australia')
+        entries = {
+            'ca-1201': 'Austin Consolidated Holdings, Inc.',
+            'ca-1379': 'IXI Corporation',
+            'ca-1380': 'Knowledge Works, Inc.',
+            'ca-1381': 'Equifax Workforce Solutions LLC',
+            'ca-1424': 'Equifax Information Services LLC',
+            'more-equifax-australia-marketing-services-pty': 'Equifax Australia Marketing Services Pty Limited',
+        }
+        for key, name in entries.items():
+            entry = {'name': name, 'email': 'privacy@example.com', 'website': ''}
+            if key.startswith('more-'):
+                entry.update({'email': 'australia@example.com', 'only': ['australia']})
+            self.state['brokers'][key] = entry
+        self.assertNotIn('reported_company_groups', tracker.status(self.state))
+        made = [tracker.prepare(self.state, 1, match=name)[0] for name in entries.values()]
+        self.assertEqual(len({r['ref'] for r in made}), len(entries), 'each company keeps its own request')
+        tracker.mark_sent(self.state, [r['ref'] for r in made])
+        group, = tracker.status(self.state)['reported_company_groups']
+        self.assertEqual(group['parent'], 'Equifax')
+        self.assertEqual(group['as_of'], '2025-12-31')
+        self.assertEqual(group['source'], 'https://www.sec.gov/Archives/edgar/data/33185/000003318526000010/exhibit211-masterequifaxsu.htm')
+        self.assertEqual(group['members'], entries)
+        note = tracker.listing(self.state, text='Equifax Workforce')['rows'][0]['shared']
+        self.assertIn('Same parent as', note)
+        self.assertIn('Equifax', note)
+        self.assertIn('2025-12-31', note)
+        self.assertIn('Shares an email address with', note)
+        self.assertNotIn('Shares an email address with', tracker.listing(self.state, text='Equifax Australia')['rows'][0]['shared'])
+        self.assertTrue(all(not row['shared'] for row in tracker.listing(self.state, text='Equifax Workforce', hide=True)['rows']))
+
     def test_shared_emails_shows_addresses_used_by_multiple_brokers(self):
         self.person('california')
         self.state['brokers']['shared-1'] = {'name': 'Shared Group Broker A', 'email': 'privacy@shared.example.com', 'website': ''}

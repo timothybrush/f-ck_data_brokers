@@ -510,7 +510,14 @@ def classify(text, learned=(), automatic=False):
     # the request gives way when the built-in rules find a demand, a refusal or a bounce in the same reply: one taught
     # phrase applies to every broker, and a reply that asks for an ID must never close a request because it also
     # carries the taught words.
-    for kind, phrase in list(learned) + LEARNED:
+    # The first taught rule that matches decides. A person's own rules come before the shared ones, newest first: teach()
+    # moves a re-taught phrase to the end, so a later correction is read before an older, broader rule (issue 199, PR
+    # #248). The shared list keeps learned.json's order. In each list a taught receipt is tried last: "replies to this
+    # automated message are not reviewed" must not hide "please use our online privacy request form" in the same reply,
+    # whichever was added first (sorted() keeps every other rule where it was).
+    def receipts_last(rules):
+        return sorted(rules, key=lambda rule: rule[0] == 'received')
+    for kind, phrase in [*receipts_last(reversed(learned)), *receipts_last(LEARNED)]:
         if kind in MEANING and phrase in (words_for(kind) or ''):
             if (kind in SETTLED or kind == 'suppressed') and built_in() in HOLDS_OPEN:
                 return built_in()

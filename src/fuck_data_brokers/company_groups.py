@@ -19,6 +19,14 @@ DISCLOSURES = (
         'ca-1496': 'MarketShare Partners, LLC',
         'ca-1497': 'NEUSTAR IP INTELLIGENCE, INC.',
     }),
+    ('Equifax', '2025-12-31', 'https://www.sec.gov/Archives/edgar/data/33185/000003318526000010/exhibit211-masterequifaxsu.htm', {
+        'ca-1201': 'Austin Consolidated Holdings, Inc.',
+        'ca-1379': 'IXI Corporation',
+        'ca-1380': 'Knowledge Works, Inc.',
+        'ca-1381': 'Equifax Workforce Solutions LLC',
+        'ca-1424': 'Equifax Information Services LLC',
+        'more-equifax-australia-marketing-services-pty': 'Equifax Australia Marketing Services Pty Limited',
+    }),
 )
 
 

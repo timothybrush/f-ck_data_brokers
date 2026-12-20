@@ -813,6 +813,37 @@ class ReplyTests(FdbCase):
         self.assertEqual(replies.classify(odd), 'unclear')
         self.assertTrue(all(len(rule) == 2 and rule[0] in replies.MEANING for rule in replies.LEARNED))
 
+    def test_newest_taught_rule_is_read_before_an_older_one(self):
+        replies.teach(self.state, 'received', 'thank you for contacting us')
+        replies.teach(self.state, 'done', 'has been deleted')
+        reply = 'Thank you for contacting us. Your information has been deleted.'
+        self.assertEqual(replies.classify(reply, self.state['learned']), 'done')
+        # Shared rules are added in the same order: the newest rule is read first.
+        with mock.patch.object(replies, 'LEARNED', [['received', 'thank you for contacting us'], ['done', 'has been deleted']]):
+            self.assertEqual(replies.classify(reply), 'done')
+
+    def test_a_taught_receipt_never_hides_what_another_taught_rule_asks(self):
+        # Two shared rules in one automatic reply: whichever was added first, the receipt must not hide the form the
+        # person still has to fill in, or a refusal. The phrases are the shipped ones, in both orders.
+        form = 'Please use our online privacy request form. Replies to this automated message are not reviewed.'
+        refusal = 'Our company does not collect personal information outside of the United States. This does not confirm that processing has been completed.'
+        shared = [['use_form', 'please use our online privacy request form'], ['received', 'replies to this automated message are not reviewed'],
+                  ['refused', 'does not collect personal information outside of the united states'], ['received', 'does not confirm that processing has been completed']]
+        for order in (shared, shared[::-1]):
+            with mock.patch.object(replies, 'LEARNED', order):
+                self.assertEqual(replies.classify(form), 'use_form')
+                self.assertEqual(replies.classify(refusal), 'refused')
+        # The person's own receipt, taught after a form rule, gives way the same way.
+        replies.teach(self.state, 'use_form', 'please send it through our portal')
+        replies.teach(self.state, 'received', 'we have logged your message')
+        self.assertEqual(replies.classify('We have logged your message. Please send it through our portal.', self.state['learned']), 'use_form')
+        # A person's own receipt still comes before a shared rule: it is how they correct a shared rule that misreads.
+        replies.teach(self.state, 'received', 'we are already processing it')
+        offer = 'If you prefer, please use our online privacy request form. Otherwise we are already processing it.'
+        with mock.patch.object(replies, 'LEARNED', shared):
+            self.assertEqual(replies.classify(offer), 'use_form')
+            self.assertEqual(replies.classify(offer, self.state['learned']), 'received')
+
     def test_a_bounce_a_moved_address_and_a_broker_that_said_done_long_ago(self):
         request = self.sent_request('california')
         ref, broker = request['ref'], self.state['brokers'][request['broker']]
