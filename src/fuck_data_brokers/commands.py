@@ -175,7 +175,7 @@ def browse_brokers(state):
 
 
 def forms_hint(state):
-    count = sum(records.form_waiting(r) for r in state['requests'].values())
+    count = len(records.forms_waiting(state))
     if count:
         print('Forms waiting for you: ' + str(count) + '. Run "forms --limit 0" to see them. After submitting each one, run "sent REF" with its reference.')
 
@@ -245,7 +245,7 @@ def do_letters(state, limit=20, match=None, everything=False):
 
 def do_forms(state, limit=10, match=''):
     tracker.prepare_forms(state, limit, match)
-    waiting = [r for r in state['requests'].values() if records.form_waiting(r)]
+    waiting = records.forms_waiting(state)
     if not waiting:
         print('\nNo form-only brokers' + (' matching "' + match + '"' if match else '') + ' waiting. Either you did them all, or run "brokers" first.')
         want = str(match or '').strip().lower()
@@ -316,7 +316,7 @@ def do_send(state, limit=20):
 def send_menu(state):
     """The menu's send step. The free way is the send page's buttons, and the menu had no way to say they were used: a
     letter sent from the page stayed a draft, nothing chased it, and the broker's reply to it was refused (issue #96)."""
-    if records.unsent(state) or any(records.form_waiting(r) for r in state['requests'].values()):
+    if records.unsent(state) or records.forms_waiting(state):
         question = ('Did you already send letters or submit forms yourself?' if state.get('simplelogin') else
                     'Did you send them yourself, with the buttons on your send page or forms page?')
         if prompts.ask('\n' + question + ' (y/N)').lower() in ('y', 'yes'):

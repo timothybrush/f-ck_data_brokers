@@ -7,7 +7,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import addresses, cli, clock, commands, errors, laws, mcp_server, pages, person, records, registry, roster, storage, templates, tracker
+from fuck_data_brokers import addresses, cli, clock, commands, errors, laws, mcp_server, pages, person, records, registry, replies, roster, storage, templates, tracker
 
 from .support import FdbCase, REGISTRY
 
@@ -947,3 +947,24 @@ class BrokerListTests(FdbCase):
         self.assertEqual(len(tracker.prepare(self.state, 100)), 11, 'put back, they get letters again')
         with self.assertRaises(errors.Oops):
             roster.skip_brokers(self.state, '  ')
+
+    def test_a_broker_skipped_after_it_asked_for_its_form_leaves_the_forms_page_from_issue_244(self):
+        # A broker that answered "use our form" and was then skipped stayed on the forms page and in every count of
+        # waiting forms. Its request and history stay; only the form stops waiting for you, and comes back on undo.
+        request = self.sent_request()
+        name = self.state['brokers'][request['broker']]['name']
+        self.assertEqual(replies.read_reply(self.state, request['ref'], 'Please submit your request through our web form.')['kind'], 'use_form')
+        self.assertEqual([r['ref'] for r in records.forms_waiting(self.state)], [request['ref']])
+        roster.skip_brokers(self.state, name)
+        kept = self.state['requests'][request['ref']]
+        self.assertEqual((kept['state'], bool(kept['sent_at']), bool(kept['log'])), ('form', True, True), 'the history is kept')
+        self.assertEqual(records.forms_waiting(self.state), [])
+        self.assertNotIn(request['ref'], Path(pages.write_forms_page(self.state)).read_text(encoding='utf-8'))
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            commands.forms_hint(self.state)
+        self.assertNotIn('Forms waiting', said.getvalue())
+        storage.save(self.state)
+        self.assertNotIn(request['ref'], json.dumps(mcp_server.call_tool('fdb_forms', {})))
+        roster.skip_brokers(self.state, name, undo=True)
+        self.assertEqual([r['ref'] for r in records.forms_waiting(self.state)], [request['ref']])
+        self.assertIn(request['ref'], Path(pages.write_forms_page(self.state)).read_text(encoding='utf-8'))

@@ -152,9 +152,7 @@ def run_tool(name, args):
         tracker.prepare_forms(state, how_many(args, 10), args.get('match', ''))
         profile = person.need_profile(state)
         forms = []
-        for r in state['requests'].values():
-            if not records.form_waiting(r):
-                continue
+        for r in records.forms_waiting(state):
             item = {'ref': r['ref'], 'broker': state['brokers'][r['broker']]['name'], 'form_page': formcheck.request_form(state, r)}
             note, hold = formcheck.saved_check(state, r)
             if note:

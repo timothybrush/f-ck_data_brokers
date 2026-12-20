@@ -144,9 +144,7 @@ def write_forms_page(state):
     location_buttons = ''.join('<button data-copy="' + e(profile[key]) + '">Copy ' + label + '</button> '
                                for key, label in (('city', 'locality'), ('region', 'region'), ('country', 'country or territory'))
                                if profile.get(key))
-    for request in state['requests'].values():
-        if not records.form_waiting(request):
-            continue
+    for request in records.forms_waiting(state):
         broker = state['brokers'][request['broker']]
         kind = ' <small>reminder</small>' if request.get('reminded') else ''
         note, hold = formcheck.saved_check(state, request)

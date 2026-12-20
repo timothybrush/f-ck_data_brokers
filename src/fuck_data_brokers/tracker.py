@@ -383,7 +383,7 @@ def routine(state, limit=20, send=False, read=False):
         except Exception as problem:  # whatever went wrong there, the rest of the run still happens
             done['notes'].append('Your mailbox was not read: ' + (str(problem) or type(problem).__name__)[:200])
     chased = chase(state)
-    done['forms_waiting'] = sum(1 for r in state['requests'].values() if records.form_waiting(r))
+    done['forms_waiting'] = len(records.forms_waiting(state))
     done['reminders_written'], done['complaints_ready'] = len(chased['reminders']), len(chased['complaints'])
     done['waiting_to_send'], done['send_page'], done['forms_page'] = len(records.unsent(state)), pages.write_send_page(state), pages.write_forms_page(state)
     if send:
