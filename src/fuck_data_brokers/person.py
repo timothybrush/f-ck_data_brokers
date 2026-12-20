@@ -96,7 +96,9 @@ MORE = [(('california',), DROP_TIP),  # more than brokers: each step is free, an
 
 
 def more(state):
-    return [text for places, text in MORE if need_profile(state)['place'] in places]
+    from . import registry
+    place = need_profile(state)['place']
+    return [text for places, text in MORE if place in places] + registry.identifier_steps(place)
 
 
 def need_profile(state):

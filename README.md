@@ -440,6 +440,10 @@ A job in this repository checks California's registry every hour. When a new bro
 
 The tool also fetches California's live registry when you ask for the list. A copy of everything, `brokers.json`, ships with the tool.
 
+**Some brokers need a browser or device ID.** A letter with your name can give them personal details they cannot use to find your advertising record. Run `python fuck_data_brokers.py more` or choose **More you can do for free** to see their privacy pages. Open each link yourself in the browser or on the device you want to cover. An advertising opt-out and a deletion request can be separate choices.
+
+The [reviewed list](src/fuck_data_brokers/data/more_brokers.json) includes Alphonso, Connatix, Dstillery, Hivestack (Perion), Kinesso (UK), Magnite and PubMatic. Look for `identifier_step` under `left_out`. The tool skips letters and form sheets for these brokers and never asks you to enter an advertising ID.
+
 **Know a broker that is on no registry?** Open an issue with its name, its privacy page or privacy email, and a link showing that it sells or shares personal information. Reviewed reports go into `more_brokers.json`. Nothing gets on the list because a program guessed.
 
 You can also add any broker for yourself:

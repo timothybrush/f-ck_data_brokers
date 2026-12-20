@@ -31,7 +31,9 @@ def prepare(state, limit=20, match='', forms=False, everything=False, confirm=No
     for key, broker in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()):
         if len(made) >= limit:
             break
-        if key in asked or key in skipped or broker.get('same_as') or keys is not None and key not in keys or want not in broker['name'].lower() or not app_ok(state, key, want) or not telecom.tel_ok(state, key) or profile['place'] not in broker.get('only', laws.PLACES) or not business_ok(state, broker, want) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
+        if key in asked or key in skipped or broker.get('same_as') or broker.get('left_out'):
+            continue
+        if keys is not None and key not in keys or want not in broker['name'].lower() or not app_ok(state, key, want) or not telecom.tel_ok(state, key) or profile['place'] not in broker.get('only', laws.PLACES) or not business_ok(state, broker, want) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
             continue
         if not made and confirm is not None and not confirm():
             break
@@ -231,6 +233,8 @@ def form_problem(state, ref, reason):
     # Use the saved reference for instructions, never a value pasted at the prompt.
     ref = request['ref']
     result = {'ref': ref, 'broker': broker['name'], 'kind': 'form_' + reason, 'answer': None}
+    if broker.get('left_out'):
+        raise errors.Oops('This broker is off the list. No follow-up will be written.')
     if request['broker'] in state.get('skip', ()):
         raise errors.Oops('You skipped this broker. Nothing was changed.')
     if not request['sent_at'] and roster.apps_avoided(state) and roster.is_app(request['broker']):
@@ -295,6 +299,8 @@ def form_demands_id(state, ref):
     if roster.apps_avoided(state) and roster.is_app(request['broker']) and not request['sent_at']:
         raise errors.Oops('App platforms (app-*) are currently excluded. Run "apps on" first if you want to email this platform.')
     broker = state['brokers'][request['broker']]
+    if broker.get('left_out'):
+        raise errors.Oops('This broker is off the list. No follow-up will be written.')
     profile = person.for_broker(profile, broker)
     records.log(request, 'Their form demands an identity document.')
     if request['sent_at'] and broker.get('email'):
@@ -334,6 +340,8 @@ def chase(state):
     queued = {item['ref'] for item in state.get('mail', [])}
     for request in [r for r in state['requests'].values() if r['broker'] not in skipped]:  # a broker you skip is never written to
         broker, waiting = state['brokers'][request['broker']], waiting_for_reply(request)
+        if broker.get('left_out'):
+            continue
         if waiting and request['due_at'] and request['due_at'] < clock.now() and not request.get('reminded'):
             subject, body = templates.reminder_letter(profile, broker, request['law'], request)
             if broker.get('email'):
@@ -413,7 +421,9 @@ def request_states(state):
     shown = {}
     for request in state['requests'].values():
         key, ref = request['state'], request['ref']
-        if key == 'draft' and records.form_waiting(request):
+        if state['brokers'].get(request['broker'], {}).get('left_out') and key not in ('done', 'no_record', 'suppressed', 'bounced'):
+            shown[ref] = 'off the list, no further requests'
+        elif key == 'draft' and records.form_waiting(request):
             shown[ref] = 'form sheet written, not submitted'
         elif key == 'answered' and ref in waiting:
             shown[ref] = STATE_WORDS['answer_waiting']
@@ -434,7 +444,7 @@ def status(state):
     groups = company_groups.for_requests(state)
     return {'you': (state['profile'] or {}).get('name', ''), 'brokers_known': len(brokers), 'brokers_with_email': sum(1 for b in brokers.values() if b.get('email')),
             'requests': len(state['requests']), 'by_state': dict(sorted(counts.items())),
-            'overdue': sum(1 for r in state['requests'].values() if waiting_for_reply(r) and r['due_at'] and r['due_at'] < clock.now()),
+            'overdue': sum(1 for r in state['requests'].values() if waiting_for_reply(r) and r['due_at'] and r['due_at'] < clock.now() and not brokers.get(r['broker'], {}).get('left_out')),
             'work_contact_sellers': 'written to' if state.get('business') else 'not written to (run "business on" to change it)',
             'app_platforms': 'excluded; no app-* emails or forms (run "apps on" to change it)' if roster.apps_avoided(state) else 'only when named with --match (run "apps off" to exclude all app-*)',
             **({'read_yourself': state['to_read']} if state.get('to_read') else {}),
@@ -513,7 +523,6 @@ def set_their_ref(state, ref, number):
 
 def record_sent(state, refs):
     if refs == ['all']:
-        avoid = roster.apps_avoided(state)
-        drafts = [r['ref'] for r in state['requests'].values() if r['state'] == 'draft' and r.get('via') != 'form' and state['brokers'][r['broker']].get('email') and not (avoid and not r.get('sent_at') and roster.is_app(r['broker']))]
+        drafts = [item['ref'] for item in records.unsent(state) if item['label'] == 'request']
         return mark_sent(state, drafts) + records.clear_mail(state, lambda item: True)
     return mark_sent(state, refs)

@@ -725,14 +725,14 @@ def read_reply(state, ref, text, automatic=False):
         raise errors.Oops('This reply names ' + ', '.join(key + ' (' + company(key) + ')' for key in named) + ', not ' + given + ' (' + company(given) + '). '
                           'Nothing was recorded. Check that it is the right reply; if it does answer ' + given + ', take the other reference out of it and paste it again.')
     noted = ''
-    if request['state'] == 'draft':
+    broker = state['brokers'][request['broker']]
+    if request['state'] == 'draft' and not broker.get('left_out'):
         # Issue 96: the letter went from the send page and nobody told the tool, or it went once and was redrafted to a
         # new address the broker gave (sent_at is set then). A reply naming the request says it reached them, so it is
         # recorded as sent (an earlier sent_at is kept; the deadline counts from today) and read like any other reply.
         tracker.mark_sent(state, [ref])
         noted = ' (It was still down as not sent. Their reply says it reached them, so it is recorded as sent now.)'
     theirs = without_our_words(text, our_letters(state, request))
-    broker = state['brokers'][request['broker']]
     kind = classify(theirs, state.get('learned', ()), automatic, letter=request['body'], company=broker['name'])
     result = {'ref': ref, 'broker': broker['name'], 'kind': kind, 'meaning': MEANING[kind] + noted, 'answer': None}
     settled = SETTLED.get(request['state'])
@@ -752,6 +752,12 @@ def read_reply(state, ref, text, automatic=False):
         records.log(request, 'Their reference: ' + number + '.')
         request.setdefault('their_ref', number)
         result['their_ref'] = request['their_ref']
+    if broker.get('left_out'):
+        # Keep receipts for old requests without reopening a form, following a redirect or drafting an answer.
+        if kind in ('done', 'no_record', 'suppressed', 'bounced') and not settled:
+            request['state'] = kind
+        result['meaning'] += ' This broker is off the list. No follow-up will be written.'
+        return result
     if kind == 'unclear':
         result['meaning'] += ' Then teach me, so I read the next one myself: teach KIND "a few words from it". KIND is one of: ' + ', '.join(k for k in MEANING if k != 'unclear') + '.'
     # A mail domain anyone can sign up at says nothing about who holds an address there: for a broker at gmail.com, any

@@ -160,7 +160,7 @@ def browse_brokers(state):
     known_places = set().union(*BROKER_REGIONS.values())
     matches = []
     for key, broker in state['brokers'].items():
-        if key.startswith(('app-', 'tel-')) or broker.get('same_as'):
+        if key.startswith(('app-', 'tel-')) or broker.get('same_as') or broker.get('left_out'):
             continue
         places = set(broker.get('only') or ())
         if (label == 'All brokers' or places.intersection(BROKER_REGIONS.get(label, ()))

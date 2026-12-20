@@ -1,5 +1,5 @@
 {
- "about": "Data brokers that are on no official registry. Each entry needs a name, a privacy email or a privacy page, and a link to evidence that the company sells, rents or shares personal information. Every address here was read on the company's own pages on the date in \"checked\". A company that holds people of one place only lists it in \"only\" (the place names this tool uses, such as \"eu\"), and nobody living elsewhere is made to write to it. A company that sells the contact details of people at work (name, job, work email and phone, for sales teams) has \"business\": true, and nobody writes to it unless they turn that on. Entries are reviewed before they are merged. \"looked_at\" names companies that were checked and not added, with the reason, so nobody checks them twice. \"dead\" lists registry addresses that cannot receive mail, or that answer they are not read for privacy requests or cannot match a request that names a person, or whose company says on its own pages that it takes requests only through its form or by phone, with the reason; the company takes the address another registry lists for it. \"found\" gives, by registry key, the address read on the company's own pages for a company the registries leave with no working address, or only the request page when the company takes requests nowhere else; a working registry address always wins. \"same\" says, by registry key, that two entries are one company when a typo keeps their names from matching. \"left_out\" names, by registry key, a registrant nobody is written to, with the reason: it has closed, or its own pages show a business that does not trade people's data, so a letter would only hand it a name it never had.",
+ "about": "Data brokers that are on no official registry. Each entry needs a name, a privacy email or a privacy page, and a link to evidence that the company sells, rents or shares personal information. Every address here was read on the company's own pages on the date in \"checked\". A company that holds people of one place only lists it in \"only\" (the place names this tool uses, such as \"eu\"), and nobody living elsewhere is made to write to it. A company that sells the contact details of people at work (name, job, work email and phone, for sales teams) has \"business\": true, and nobody writes to it unless they turn that on. Entries are reviewed before they are merged. \"looked_at\" names companies that were checked and not added, with the reason, so nobody checks them twice. \"dead\" lists registry addresses that cannot receive mail, or that answer they are not read for privacy requests or cannot match a request that names a person, or whose company says on its own pages that it takes requests only through its form or by phone, with the reason; the company takes the address another registry lists for it. \"found\" gives, by registry key, the address read on the company's own pages for a company the registries leave with no working address, or only the request page when the company takes requests nowhere else; a working registry address always wins. \"same\" says, by registry key, that two entries are one company when a typo keeps their names from matching. \"left_out\" gives the reason a company receives no letters or form sheets. \"also\" lists its other registry keys. For services that match people by browser, device or other pseudonymous identifiers, \"identifier_step\" explains how to use the \"rights_url\" yourself. These links appear under \"more\".",
  "brokers": [
   {
    "name": "Acxiom Deutschland GmbH",
@@ -40,17 +40,6 @@
    "evidence": "https://affilyads.com/privacy-policy/",
    "only": [
     "uk"
-   ],
-   "checked": "2026-12-02"
-  },
-  {
-   "name": "Arnold, Demmerer & Partner GmbH",
-   "email": "buchholtz@arnold-demmerer.de",
-   "website": "https://zielgruppenmarketing.de",
-   "evidence": "https://zielgruppenmarketing.de/adressen/privatadressen.html",
-   "only": [
-    "eu",
-    "spain"
    ],
    "checked": "2026-12-02"
   },
@@ -3916,12 +3905,13 @@
   "matt@hunter.io": "Checked 2026-12-04. California lists one named person's mailbox. Hunter's privacy policy sends privacy requests to privacy@hunter.io; see \"found\".",
   "privacy@6sense.com": "Checked 2026-11-29. It answers that this mailbox is not monitored for data subject requests and names datasubjectrequests@6sense.com, the address Oregon lists for 6sense.",
   "privacy@collectorsdatastore.com": "Found by the daily check on 2026-11-29: collectorsdatastore.com has no mail server, so nothing sent there can arrive.",
-  "privacy@connatix.com": "Checked 2026-11-30. Connatix answers that it holds only pseudonymous identifiers, such as cookie and device IDs, and no names, email addresses, phone numbers or postal addresses, so a request naming a person cannot be matched to anything it has. California, Oregon and Texas all list this address; see \"found\" for the page Connatix names instead.",
+  "privacy@connatix.com": "Checked 2026-11-30. Connatix answers that it holds only pseudonymous identifiers, such as cookie and device IDs, and no names, email addresses, phone numbers or postal addresses, so a request naming a person cannot be matched to anything it has. California, Oregon and Texas all list this address; see \"left_out\" for the page Connatix names instead.",
   "privacy@epsilon.com": "Checked 2026-12-04. Epsilon's request page, the one Oregon lists with no email address beside it, says \"Please use the form below to submit your requests\" and gives a phone number for people in the United States who prefer not to ask online. It names no email address for requests.",
   "privacy@intentisfy.io": "Found by the daily check on 2026-11-29: intentisfy.io has no mail server, so nothing sent there can arrive.",
   "privcy@theswarm.com": "Checked 2026-12-05. California lists this address for Swarm Holdings, Inc. with a letter missing: its privacy policy and the Oregon and Texas registries all give privacy@theswarm.com. Reported in issue 80.",
   "support@meadleybrothers.com": "Checked 2026-12-15. Texas lists the general support mailbox of My Lead Hawk, LLC (Meadley Bros.). Its contact page offers it for questions about lists, files and accounts, and it answers a privacy request with an order-support auto-reply. Its privacy policy names another address for deletion and opt-out requests; see \"found\".",
-  "tgonzalez@maxmind.com": "Checked 2026-12-01. It is one employee's own work mailbox, not read for privacy requests. MaxMind wrote that day asking that requests stop going there and go to privacy@maxmind.com, which opens a ticket for its privacy team. Its privacy policy gives privacy@maxmind.com for privacy questions, rights requests and appeals."
+  "tgonzalez@maxmind.com": "Checked 2026-12-01. It is one employee's own work mailbox, not read for privacy requests. MaxMind wrote that day asking that requests stop going there and go to privacy@maxmind.com, which opens a ticket for its privacy team. Its privacy policy gives privacy@maxmind.com for privacy questions, rights requests and appeals.",
+  "consumer.documents@lexisnexisrisk.com": "Checked 2026-12-20. LexisNexis Risk Solutions lists online, postal and phone requests on its consumer privacy page. The three registries list this documents mailbox. Use the published privacy choices in \"found\"."
  },
  "found": {
   "ca-1162": {
@@ -3982,12 +3972,6 @@
    "rights_url": "https://www.fmadata.com/opt-out-requests/new",
    "checked": "2026-12-14",
    "why": "Oregon lists the company homepage as the request page. FMAdata's own privacy policy links its Opt Out page, which provides a web form for privacy requests and a mail-in form."
-  },
-  "ca-1186": {
-   "name": "Connatix Native Exchange Inc.",
-   "rights_url": "https://portal.connatix.com/data-rights-request",
-   "checked": "2026-11-30",
-   "why": "California lists \"www.jwx.com;\" as its privacy page. Connatix answers that deletion goes through this page: it reads the Connatix cookie in the browser it is opened in, writes an opt-out cookie if asked, and confirms the deletion through a link it emails. It has to be opened in the browser the person normally uses, or there is no cookie for it to read."
   },
   "ca-1239": {
    "name": "Adttribution Inc",
@@ -4098,6 +4082,13 @@
    "rights_url": "https://www.whitepages.com/privacy/consumer-rights",
    "checked": "2026-12-19",
    "why": "California and Texas list the legal mailbox (see \"dead\"). Whitepages' Consumer Privacy Rights page (last updated December 2, 2026) names this address for opt-out, deletion, correction and access requests, beside its online form."
+  },
+  "ca-1427": {
+   "name": "LexisNexis Risk Solutions FL Inc.",
+   "rights_url": "https://consumer.risk.lexisnexis.com/privacy",
+   "preferred": true,
+   "checked": "2026-12-20",
+   "why": "The consumer privacy page links to the online form for deletion and opt-out requests and gives postal and phone alternatives. Check which identity details the chosen request requires before proceeding."
   }
  },
  "same": {
@@ -4391,11 +4382,6 @@
    "checked": "2026-11-29",
    "why": "Read 2026-11-29. Its site is a commercial printer, and its privacy policy says it does not sell, trade or rent personal information. Community Impact, the publisher that says it sells data, has its own entry."
   },
-  "more-kinesso-uk-services": {
-   "name": "Kinesso (UK services)",
-   "checked": "2026-12-02",
-   "why": "Read 2026-12-02. Its services privacy notice says it works only with pseudonymous information, not names, email addresses or phone numbers."
-  },
   "more-electric-marketing": {
    "name": "Electric Marketing Ltd",
    "checked": "2026-12-02",
@@ -4416,11 +4402,6 @@
    "checked": "2026-12-02",
    "why": "Read 2026-12-02. It publishes the Liechtenstein phone book for Telecom Liechtenstein; nothing read shows it sells or rents the listings."
   },
-  "ca-1624": {
-   "name": "Alphonso Inc.",
-   "checked": "2026-12-08",
-   "why": "Read 2026-12-08. Its US smart TV privacy policy lists device type, make and model, operating system, time of use, device identifiers such as IP address, and location, and says no other personal information is collected. Alphonso wrote on 2026-12-03 that its TV-based data collection does not collect names, addresses or email addresses, that the only personal information it collects is an IP address and device identifiers, and that a request goes through the form on its consumer privacy site, which takes the IP address. A letter naming a person cannot be matched to anything it holds."
-  },
   "more-companydata-com-consumer-data-b-v": {
    "name": "CompanyData.com Consumer Data B.V.",
    "checked": "2026-12-07",
@@ -4430,11 +4411,6 @@
    "name": "Baron App, Inc.",
    "checked": "2026-12-09",
    "why": "Read 2026-12-09. California lists Baron App, Inc., the company behind Cameo, with candl.app as its website. Cameo's privacy policy says its birthday reminder app, Candl, has been discontinued and all associated personal data deleted. Mail to safety@cameo.com, the address California gives, is answered that the address is no longer read and that Candl has been sunset and all data associated with it deleted. Reported with that answer in issue 114."
-  },
-  "ca-1350": {
-   "name": "PubMatic Inc.",
-   "checked": "2026-12-15",
-   "why": "PubMatic requested that named letters stop. The device and browser choices at https://pubmatic.com/legal/your-privacy-choices/ use identifiers on the device itself."
   },
   "tx-20250120": {
    "name": "Equation Consulting, LLC",
@@ -4480,6 +4456,75 @@
    "name": "Mdeg Limited",
    "checked": "2026-12-18",
    "why": "Mdeg's director wrote on 2026-12-18 that it has been wrongly listed as a data broker and that it has no evidence of any link to the people named in these requests. It asked to be taken off the list and off any list of organisations contacted automatically."
+  },
+  "more-arnold-demmerer-partner": {
+   "name": "Arnold, Demmerer & Partner GmbH",
+   "checked": "2026-12-20",
+   "why": "On 2026-12-16 the company said it processes no personal data and asked for these requests to stop."
+  },
+  "ca-1624": {
+   "name": "Alphonso Inc.",
+   "checked": "2026-12-20",
+   "why": "Read 2026-12-08. Its US smart TV privacy policy lists device type, make and model, operating system, time of use, device identifiers such as IP address, and location, and says no other personal information is collected. Alphonso wrote on 2026-12-03 that its TV-based data collection does not collect names, addresses or email addresses, that the only personal information it collects is an IP address and device identifiers, and that a request goes through the form on its consumer privacy site, which takes the IP address. A letter naming a person cannot be matched to anything it holds.",
+   "identifier_step": "For smart TV data tied to an IP address or device ID, choose the sale opt-out or Other Requests.",
+   "rights_url": "https://alphonso.tv/privacy/consumer/"
+  },
+  "ca-1186": {
+   "name": "Connatix Native Exchange Inc.",
+   "checked": "2026-12-20",
+   "why": "Connatix matches cookie and device IDs. A named letter or a prepared form cannot supply the cookie from the browser you use.",
+   "also": [
+    "or-data-00425",
+    "tx-20260038"
+   ],
+   "identifier_step": "Open the JWX portal in each browser you use. Deletion requires email verification. The portal also links to a browser opt-out without email.",
+   "rights_url": "https://portal.connatix.com/data-rights-request"
+  },
+  "ca-1358": {
+   "name": "Dstillery, Inc.",
+   "checked": "2026-12-20",
+   "why": "The advertising platform uses browser and mobile advertising IDs. It cannot look up an advertising profile by name.",
+   "identifier_step": "Use Global Opt-Out in the browser you want to cover. For other requests, use the data subject privacy request link on the same page.",
+   "rights_url": "https://dstillery.com/privacy-policy/"
+  },
+  "ca-1174": {
+   "name": "Hivestack Technologies Inc.",
+   "checked": "2026-12-20",
+   "why": "Perion matches advertising records by cookie ID, IP address or mobile advertising ID. Its request form asks you to confirm control of the device.",
+   "identifier_step": "Use Perion’s access or deletion form for the device you control. It explains how to find the relevant advertising ID.",
+   "rights_url": "https://perion.com/data-access-request/"
+  },
+  "more-kinesso-uk-services": {
+   "name": "Kinesso (UK services)",
+   "checked": "2026-12-20",
+   "why": "Kinesso uses pseudonymous identifiers for advertising. Its UK portal handles requests and any verification needed for the service.",
+   "only": [
+    "uk"
+   ],
+   "identifier_step": "Choose “I am in the UK” on the privacy rights page for an access, deletion or opt-out request.",
+   "rights_url": "https://kinesso.com/privacy-rights/"
+  },
+  "ca-1066": {
+   "name": "Magnite Inc",
+   "checked": "2026-12-20",
+   "why": "Magnite’s advertising platform uses digital identifiers. It cannot match a letter by name, postal address, phone number or email address.",
+   "also": [
+    "or-data-00220",
+    "tx-20240020"
+   ],
+   "identifier_step": "Open the User Choice Portal on each browser or device you want to opt out. It also explains how to find your device identifier.",
+   "rights_url": "https://www.magnite.com/legal/user-choice-portal/"
+  },
+  "ca-1350": {
+   "name": "PubMatic Inc.",
+   "checked": "2026-12-20",
+   "why": "PubMatic requested that named letters stop. Its advertising choices use cookies and mobile advertising identifiers.",
+   "also": [
+    "or-data-00168",
+    "tx-20240045"
+   ],
+   "identifier_step": "Use Your Privacy Choices to opt out of tracking by cookie or mobile advertising ID.",
+   "rights_url": "https://pubmatic.com/legal/your-privacy-choices/"
   }
  }
 }

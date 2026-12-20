@@ -12,7 +12,8 @@ def unsent(state):
              for r in state['requests'].values()
              if r['state'] == 'draft' and r.get('via') != 'form' and not (avoid and not r.get('sent_at') and r['broker'].startswith('app-'))]
     broker = lambda item: state['brokers'][state['requests'][item['ref']]['broker']]
-    return [dict(item, to=broker(item)['email'], broker=broker(item)['name']) for item in items + [m for m in state.get('mail', []) if m['ref'] in state['requests']] if broker(item).get('email')]
+    return [dict(item, to=broker(item)['email'], broker=broker(item)['name']) for item in items + [m for m in state.get('mail', []) if m['ref'] in state['requests']]
+            if broker(item).get('email') and not broker(item).get('left_out')]
 
 
 def mail_label(label):
@@ -35,7 +36,7 @@ def forms_waiting(state):
     """The forms waiting for you. A broker you skipped is left out (issue 244): skipping it after it answered "use our
     form" keeps the request and its history, but its form no longer waits on your forms page or in any count."""
     skipped = set(state.get('skip', ()))
-    return [r for r in state['requests'].values() if form_waiting(r) and r['broker'] not in skipped]
+    return [r for r in state['requests'].values() if form_waiting(r) and r['broker'] not in skipped and not state['brokers'][r['broker']].get('left_out')]
 
 
 def queue(state, profile, broker, ref, label, subject, body):

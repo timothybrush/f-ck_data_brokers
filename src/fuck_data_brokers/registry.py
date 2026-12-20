@@ -227,8 +227,25 @@ def gather(old=None, fetcher=None, conditional=True, files=None):
 
 
 def corrections():
-    """What people found when a registry was wrong, kept in more_brokers.json: "dead", "found" and "same"."""
+    """Reviewed routes, duplicate registrations and exclusions from more_brokers.json."""
     return json.loads(MORE_LIST.read_text(encoding='utf-8')) if MORE_LIST.exists() else {}
+
+
+def left_out(fixes):
+    """A second registration can stand alone if the first drops out of a later registry download."""
+    entries = fixes.get('left_out', {})
+    return set(entries) | {key for entry in entries.values() for key in entry.get('also', ())}
+
+
+def identifier_steps(place):
+    """Show each company's own page once, without putting it in the letter or form queue."""
+    steps = []
+    for entry in corrections().get('left_out', {}).values():
+        step = entry.get('identifier_step')
+        page = addresses.web_address(entry.get('rights_url'))
+        if step and page.startswith('https://') and place in entry.get('only', laws.PLACES):
+            steps.append(entry['name'] + ' — ' + step + ' ' + page)
+    return steps
 
 
 def designated(listed):
@@ -251,12 +268,15 @@ def usable(brokers):
     A "found" marked "preferred" follows the company's own current privacy instructions instead: its email or form
     replaces the registry route, even if the registry still lists another address.
     A "preferred_page" changes just the form for the named company on its own domain, preserving its email.
-    A registrant in "left_out" is not written to: it has closed, or its own pages show a business that does not trade people's data."""
+    Entries in "left_out" receive no letters or form sheets, including services that need a browser or device ID."""
     fixes = corrections()
+    excluded = left_out(fixes)
+    # Filter before choosing addresses. Even a secondary registration can otherwise supply a mailbox.
+    brokers = {key: broker for key, broker in brokers.items() if key not in excluded}
     # An entry that lists no address keeps none: its registry names a page, and that page is the way in.
     dead, found = {a.lower() for a in fixes.get('dead', {})}, fixes.get('found', {})
     listed = lambda key: [(k.split('-')[0], b['email']) for k, b in [(key, brokers[key])] + [(k, b) for k, b in brokers.items() if b.get('same_as') == key] if b.get('email') and b['email'].lower() not in dead]
-    out = {key: {k: designated(listed(key)) if k == 'email' and v else v for k, v in broker.items() if k != 'same_as'} for key, broker in brokers.items() if not broker.get('same_as') and key not in fixes.get('left_out', {})}
+    out = {key: {k: designated(listed(key)) if k == 'email' and v else v for k, v in broker.items() if k != 'same_as'} for key, broker in brokers.items() if not broker.get('same_as')}
     for key, fix in found.items():
         email, page = addresses.clean_email(fix.get('email')), addresses.web_address(fix.get('rights_url'))
         if fix.get('preferred_page') is True:

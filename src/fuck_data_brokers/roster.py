@@ -13,7 +13,8 @@ def import_registry(state, text=None):
     found = registry.read_registry(text)
     if len(found) < 20:
         raise errors.Oops('The registry returned almost nothing, so nothing was imported.')
-    return take(state, found)
+    forget(state, dict.fromkeys(registry.left_out(registry.corrections()), ''))
+    return take(state, registry.usable(found))
 
 
 def take(state, found):
@@ -22,6 +23,7 @@ def take(state, found):
     old_subjects = {key: broker.get('request_subject') for key, broker in state['brokers'].items()}
     for key, broker in found.items():
         state['brokers'][key] = {**state['brokers'].get(key, {}), **broker}
+        state['brokers'][key].pop('left_out', None)
         if 'request_subject' not in broker:
             state['brokers'][key].pop('request_subject', None)
         if not broker.get('email'):
@@ -72,6 +74,9 @@ def take(state, found):
 def load_brokers(state):
     """Get the broker list: live from every registry, with the copy shipped with this tool standing in for any
     registry that cannot be reached."""
+    # Apply local exclusions first. Even if a refresh fails, the old queue must respect the new list.
+    excluded = registry.left_out(registry.corrections())
+    dropped = forget(state, dict.fromkeys(excluded, ''))
     shipped = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8')) if registry.BUNDLED_LIST.exists() else {}
     data, problems = registry.gather(shipped, conditional=False)
     found = registry.usable(data['brokers'])
@@ -80,9 +85,9 @@ def load_brokers(state):
     live = [source for source in registry.SOURCES if source['url']]
     where = 'the live registry and the list shipped with this tool' if len(problems) < len(live) else 'the list shipped with this tool'
     taken = take(state, found)
-    gone = {key: broker.get('same_as', '') for key, broker in data['brokers'].items() if broker.get('same_as')}
-    gone.update({key: '' for key in registry.corrections().get('left_out', {}) if key not in gone})
-    dropped = forget(state, gone)
+    gone = {key: broker['same_as'] if broker['same_as'] not in excluded else ''
+            for key, broker in data['brokers'].items() if broker.get('same_as') and key not in excluded}
+    dropped += forget(state, gone)
     unwanted_business(state)  # a company the list now marks as a seller of work contacts: its unsent first letter goes, unless turned on
     unwanted_apps(state)  # when avoiding all app-* platforms, any unsent draft or form for one is discarded on refresh
     return {**taken, 'dropped': dropped, 'from': where}
@@ -114,16 +119,22 @@ def outdated(state):
 def forget(state, gone):
     """A company found to be one already listed, or left out on purpose, after your copy of the list was made leaves
     your copy too, so it is not written to twice. A letter for it not yet sent is thrown away. One that already went out
-    keeps the broker's record, for its replies, and marks the company it is one with as asked."""
+    keeps the broker's record for its replies. A merged copy marks its other registration as asked.
+    A company left out altogether gets no more mail, including reminders already waiting to go."""
     dropped = 0
+    excluded = {key for key, same in gone.items() if not same}
+    if excluded and state.get('mail'):
+        records.clear_mail(state, lambda item: state['requests'].get(item['ref'], {}).get('broker') in excluded, sent=False)
     for key, same in sorted(gone.items()):
         if key not in state['brokers']:
             continue
-        for ref in [ref for ref, r in state['requests'].items() if r['broker'] == key and r['state'] == 'draft' and not r['sent_at']]:
+        for ref in [ref for ref, r in state['requests'].items() if r['broker'] == key and not r['sent_at'] and r['state'] in ('draft', 'form', 'form_blocked')]:
             del state['requests'][ref]
         if any(r['broker'] == key for r in state['requests'].values()):
             if same:
                 state['brokers'][key]['same_as'] = same
+            else:
+                state['brokers'][key]['left_out'] = True
         else:
             del state['brokers'][key]
             dropped += 1
@@ -216,6 +227,7 @@ def find_brokers(state, text='', limit=50):
     # went out has the last word for its broker.
     asked = {r['broker']: 'already asked' if went(r) else 'form sheet written, not submitted' if r.get('via') == 'form' else 'letter written, not sent'
              for r in sorted(state['requests'].values(), key=went)}
+    asked.update({key: 'off the list, no further requests' for key, broker in state['brokers'].items() if broker.get('left_out')})
     later = 'not asked yet' if state.get('business') else 'sells work contacts; written to only after "business on"'
     app_status = 'platform (app-*); excluded while app emails are off' if apps_avoided(state) else 'platform (app-*); written to only when named with --match'
     letters = {}  # issue 115: the reference a reply needs, when the broker rewrote the subject line
