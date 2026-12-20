@@ -84,6 +84,8 @@ Every menu item is also a command, if you prefer: `python fuck_data_brokers.py -
 
 `list` shows every request on one line: its reference, when it went, where it stands, the company, and the company's own number for it once a reply gives one. A follow-up or a complaint that quotes their number shows the request reached them. To share the list, `list --hide` leaves out the companies and their numbers.
 
+`list` also shows which companies you’ve written to share an email address. When a company names its subsidiaries in a filing or privacy notice, we can show those connections too. Run `status` for the source and date of each group. Each company gets its own letter and answers separately. `list --hide` leaves out these connections.
+
 **Or install it** with pip, lists included:
 
 ```

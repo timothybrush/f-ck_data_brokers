@@ -78,6 +78,20 @@ class InboxTests(FdbCase):
 
         return Mailbox, calls
 
+    def test_a_short_answer_to_the_original_subject_from_issue_199(self):
+        self.person()
+        first, second = tracker.prepare(self.state, 2)
+        tracker.mark_sent(self.state, [first['ref'], second['ref']])
+        for request, body, outcome in (
+            (first, 'We do not have an Avery Exampleton in our database.', 'no_record'),
+            (second, self.state['brokers'][second['broker']]['name'] + ' has processed your data deletion request.', 'done'),
+        ):
+            broker = self.state['brokers'][request['broker']]
+            raw = self.raw_mail(broker['email'], 'Re: ' + request['subject'], 'Thank you for contacting us.\n\n' + body)
+            result = inbound.read_message(self.state, self.state['profile'], self.state['requests'], set(), set(),
+                                          request['ref'], 'domain', raw)
+            self.assertEqual((result['kind'], request['state']), (outcome, outcome))
+
     def test_replies_a_mail_rule_filed_in_another_folder_are_read_and_a_missing_folder_is_named(self):
         request = self.sent_request('california')
         broker = self.state['brokers'][request['broker']]

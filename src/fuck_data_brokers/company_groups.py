@@ -1,6 +1,6 @@
-"""Public filings for display in a person's own request list (#200).
+"""Company filings and notices for display in a person's own request list (#200).
 
-An ownership filing says nothing about who receives each letter or whose
+An ownership disclosure says nothing about who receives each letter or whose
 requests a reply settles. Never use these groups to send or match mail.
 """
 
@@ -26,6 +26,30 @@ DISCLOSURES = (
         'ca-1381': 'Equifax Workforce Solutions LLC',
         'ca-1424': 'Equifax Information Services LLC',
         'more-equifax-australia-marketing-services-pty': 'Equifax Australia Marketing Services Pty Limited',
+    }),
+    # Note U(i), pages 226–227. Note 41 also names AtData, written as "At Data" in the list of subsidiaries.
+    ('Experian', '2026-03-31', 'https://www.experianplc.com/content/dam/marketing/global/plc/en/assets/documents/reports/2026/experian-annual-report-2026.pdf#page=226', {
+        'ca-1094': 'Experian Information Solutions, Inc',
+        'ca-1166': 'Predictive Pop, Inc.',
+        'ca-1335': 'Experian Marketing Solutions, LLC',
+        'ca-1340': 'Tapad',
+        'ca-1351': 'AtData, LLC',
+        'or-data-00018': 'EXPERIAN HEALTH INC',
+        'more-experian-australia-pty-marketing-services': 'Experian Australia Pty Ltd (marketing services)',
+        'more-experian-uk-marketing-services': 'Experian Limited (UK marketing services)',
+    }),
+    # Investments in affiliated companies. Both are indirect holdings.
+    ('Deutsche Börse AG', '2025-12-31', 'https://www.deutsche-boerse.com/resource/blob/4932346/c2a3c01b3456eeea6f8747ca5a9cda2d/data/annual-report-2025_tug_jahresfinanzbericht_en.pdf#page=153', {
+        'ca-1343': 'Institutional Shareholder Services Inc.',
+        'ca-1349': 'Asset International, Inc.',
+    }),
+    ('LoopMe Ltd', '2026-12-15', 'https://legal.loopme.com/privacy-center/loopme-privacy-notice', {
+        'ca-1436': 'LoopMe Ltd',
+        'ca-1505': 'Chartboost, LLC',
+    }),
+    ('Definitive Healthcare LLC', '2026-08-31', 'https://www.definitivehc.com/privacy-center/populi', {
+        'ca-1058': 'Definitive Healthcare LLC',
+        'ca-1728': 'Populi LLC',
     }),
 )
 

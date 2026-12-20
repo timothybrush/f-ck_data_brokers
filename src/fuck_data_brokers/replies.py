@@ -489,7 +489,31 @@ def share(state):  # what you taught it, with nothing about you in it; post it a
 READ_LIMIT = 100000
 
 
-def classify(text, learned=(), automatic=False):
+def short_answer(text, letter, company):
+    """Two brief replies from issue 199. A question, condition or promise alongside them leaves the request open."""
+    if not (letter or company):
+        return
+    # The inbox includes the subject. After without_our_words takes out our subject, its closing bracket remains.
+    statement = re.sub(r'^(?:re: )?(?:(?:\[?req-[0-9a-f]{8}\]?|\]) )?(?:thank you for contacting us[.!] )?', '', text)
+    if statement.endswith(('.', '!')):
+        statement = statement[:-1]
+    # "No one has processed ..." and a different company's reply cannot settle this request.
+    sender, processed, rest = statement.partition(' has processed your data deletion request')
+    if processed and not rest and company:
+        name = inbound.core_name(company)
+        if sender == company.lower().replace('’', "'") or (len(name) >= 5 and sender == name):
+            return 'done'
+    # Read the exact name we sent, even if the profile has changed since. A ticket, an account or somebody
+    # else missing from their database says nothing about you. No name goes into a taught or shared rule.
+    if letter and statement.startswith('we do not have '):
+        listed = re.search(r'(?m)^  Full legal name: (.+)$', letter)
+        if listed:
+            full_name = listed[1].lower().replace('’', "'")
+            if statement in (f'we do not have {article} {full_name} in our database' for article in ('a', 'an')):
+                return 'no_record'
+
+
+def classify(text, learned=(), automatic=False, *, letter='', company=''):
     flat = re.sub(NOT_ASKED, ' ', re.sub(NOT_NEEDED, ' ', ' '.join(str(text).lower().split())))
     said = {}
 
@@ -499,12 +523,17 @@ def classify(text, learned=(), automatic=False):
             said[kind] = None if kind in NOT_IF and re.search(NOT_IF[kind], checked) else set_aside(kind, flat) if kind in SET_ASIDE else flat
         return said[kind]
     def built_in():
+        fallback = 'unclear'
         for kind, pattern in REPLY_RULES:
             if words_for(kind) is not None and re.search(pattern, words_for(kind)):
+                if kind == 'received':
+                    fallback = kind
+                    break
                 # An automatic reply refuses nothing: an out-of-office note by its subject, or a mail an autoresponder
                 # sent by its headers. What the mail says still counts (a demand, a move, a deletion, a receipt).
                 return 'received' if kind == 'refused' and (re.match(AUTOMATIC, flat) or automatic) else kind
-        return 'unclear'
+        outcome = short_answer(flat, letter, company)
+        return outcome if outcome and words_for(outcome) == flat else fallback
     # A rule someone taught is checked first, against the same words as the built-in rule for its meaning: a taught
     # "has been deleted" must not bring back what the safeguards above took out (issue 111). A taught rule that closes
     # the request gives way when the built-in rules find a demand, a refusal or a bounce in the same reply: one taught
@@ -703,7 +732,8 @@ def read_reply(state, ref, text, automatic=False):
         tracker.mark_sent(state, [ref])
         noted = ' (It was still down as not sent. Their reply says it reached them, so it is recorded as sent now.)'
     theirs = without_our_words(text, our_letters(state, request))
-    broker, kind = state['brokers'][request['broker']], classify(theirs, state.get('learned', ()), automatic)
+    broker = state['brokers'][request['broker']]
+    kind = classify(theirs, state.get('learned', ()), automatic, letter=request['body'], company=broker['name'])
     result = {'ref': ref, 'broker': broker['name'], 'kind': kind, 'meaning': MEANING[kind] + noted, 'answer': None}
     settled = SETTLED.get(request['state'])
     if request['state'] == 'suppressed' and tracker.opt_out_settles(request):

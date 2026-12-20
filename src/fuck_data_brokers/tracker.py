@@ -466,8 +466,14 @@ def listing(state, text='', page=1, hide=False, size=50):
         if group:
             related = [name for key, name in group['members'].items() if key != r['broker']]
             names = ', '.join(related[:2]) + (' and %d more' % (len(related) - 2) if len(related) > 2 else '')
-            notes.append('Same parent as %s (%s, as of %s). Each request stays separate.' %
-                         (names, group['parent'], group['as_of']))
+            parent, date = group['parent'], group['as_of']
+            if company(r) == parent:
+                note = 'Parent company of %s (as of %s)' % (names, date)
+            elif parent in related:
+                note = 'Subsidiary of %s (as of %s)' % (parent, date)
+            else:
+                note = 'Same parent as %s (%s, as of %s)' % (names, parent, date)
+            notes.append(note + '. Each request stays separate.')
         rows.append({'ref': r['ref'], 'sent': clock.day(r['sent_at']) if r.get('sent_at') else '', 'state': shown[r['ref']],
                      'theirs': ('on record' if r.get('their_ref') else '') if hide else r.get('their_ref', ''),
                      'company': 'company ' + str(numbered[r['broker']]) if hide else company(r),

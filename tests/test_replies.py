@@ -1345,6 +1345,53 @@ class ReplyTests(FdbCase):
                      'Your ticket has been closed without any further action required from you.'):
             self.assertNotEqual(replies.classify(text), 'refused', text)
 
+    def test_data_deletion_processed_by_a_named_company_from_issue_199(self):
+        processed = 'Example Reports has processed your data deletion request.'
+
+        def read(text):
+            return replies.classify(text, company='Example Reports, Inc.')
+
+        for text in (processed, 'Thank you for contacting us. ' + processed):
+            self.assertEqual(read(text), 'done', text)
+        for text, kind in {
+            processed + ' Please provide additional information.': 'wants_details',
+            processed + ' We require a copy of your ID.': 'wants_id',
+            processed + ' Please click the link below to verify your email.': 'click_link',
+            processed + ' Please use our web form.': 'use_form',
+            processed + ' Your records will be deleted within 30 days.': 'received',
+        }.items():
+            self.assertEqual(read(text), kind, text)
+        for text in ('We will notify you once ' + processed, 'We cannot confirm that ' + processed,
+                     'No one has processed your data deletion request.',
+                     'Another Example has processed your data deletion request.',
+                     'Example Reports, LLC has processed your data deletion request.',
+                     'Example Reports has processed your data deletion request in part.',
+                     'Example Reports has processed your data deletion request to the extent we hold records.',
+                     'Example Reports has processed your data deletion request?',
+                     processed + ' Your request is still pending.', processed + ' No data was deleted.'):
+            self.assertNotEqual(read(text), 'done', text)
+
+    def test_no_person_by_the_name_in_the_letter_from_issue_199(self):
+        request = self.sent_request()
+        ref = request['ref']
+        sentence = 'We do not have an Avery Exampleton in our database.'
+        self.assertNotEqual(replies.classify(sentence), 'no_record', 'no letter to compare the name with')
+        self.assertEqual(replies.classify("We do not have a Robin O'Example in our database.",
+                                          letter="  Full legal name: Robin O'Example\n"), 'no_record')
+        self.assertEqual(replies.classify(sentence, [('received', 'in our database')], letter=request['body']), 'received')
+        for text in ('We do not have a ticket in our database.', 'We do not have a customer account in our database.',
+                     'We do not have a Taylor Exampleton in our database.', 'We do not have an Avery in our database.',
+                     'If ' + sentence[:-1] + ', we will let you know.', sentence[:-1] + ' yet.',
+                     sentence + ' We are still checking other systems.'):
+            self.assertNotEqual(replies.read_reply(self.state, ref, text)['kind'], 'no_record', text)
+        self.assertEqual(replies.read_reply(self.state, ref, sentence + ' Please provide your date of birth.')['kind'], 'wants_details')
+        self.state['profile']['name'] = 'Taylor Exampleton'
+        self.assertNotEqual(replies.read_reply(self.state, ref, 'We do not have a Taylor Exampleton in our database.')['kind'], 'no_record')
+        result = replies.read_reply(self.state, ref, 'Thank you for contacting us. ' + sentence)
+        self.assertEqual((result['kind'], request['state']), ('no_record', 'no_record'))
+        self.assertEqual(replies.share(self.state), [])
+        self.assertEqual(records.unsent(self.state), [])
+
     def test_processed_closes_nothing_that_still_asks_or_depends_on_what_they_hold(self):
         # "Processed" and "completed" name no deletion. They were read before any demand, so a reply that went on to ask
         # for an ID, a click or more details closed the request, and so did one that was processed only "if we hold" data.
