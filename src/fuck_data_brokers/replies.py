@@ -68,6 +68,8 @@ FORM_REDIRECT = (
 # Having data at all, not keeping or using it: see the rule for issue 199 below.
 OWNS = r'(?:owns?|controls?|(?:has|have) access to|possess(?:es)?)'
 
+# The local part of a mailbox meant for privacy requests, when a reply lists one per team.
+PRIVACY_INBOX = r'(?:privacy|dpo|gdpr|ccpa|dsar|dsr|data[._-]?(?:protection|privacy|requests?)|opt-?out|removals?)[\w.+-]*@'
 # What a broker's reply usually means. Checked in this order; the first match wins.
 REPLY_RULES = [
     ('bounced', r'\b(?:undeliverable|delivery (?:status notification|has failed|failed|incomplete)|could ?n[o\']t be delivered|undelivered mail returned|failed permanently|host or domain name not found|address (?:not found|couldn\'?t be found)|mailbox (?:unavailable|not found|is full)|user unknown|no such (?:user|recipient|address)|recipient address rejected|mailer-daemon)\b'),
@@ -156,9 +158,15 @@ REPLY_RULES = [
     ('done', r'\b(?:has|have) (?:now |since |already )?been (?:processed|completed)\b|\b(?:we have|we\'ve) (?:now |since |already )?(?:completed|processed)\b|\bsuccessfully processed\b|\brequest (?:is|has been) complete'),
     # Issue 173: "you have reached the incorrect email address ... removal requests should be directed to privacy.compliance@...".
     # Only requests "should be directed to" it: "questions should be directed to support@" closes many receipts and moves nothing.
+    # Issue 245: a mailbox kept for legal process answers that removal requests "are not processed through this inbox" and
+    # lists the addresses they go to, with no word for sending them there. Only requests not handled by this very mailbox,
+    # and only toward a privacy mailbox: "not processed through this inbox. Please use our form. Questions: support@..." is a
+    # form redirect, and a receipt with a help desk or legal@ in its footer moves nothing.
     ('moved', r'\b(?:instead|no longer (?:monitored|used|in use|active)|not monitored|new (?:e-?mail )?address|(?:send|direct|forward|submit|resubmit) (?:your|this|the|all|any|such)\b[^.!?]{0,60}\bto'
               r'|(?:reached|contacted|written to|emailed|sent (?:this|your request) to) (?:an? |the )?(?:incorrect|wrong) (?:e-?mail )?(?:address|inbox|mailbox)'
-              r'|requests?\b[^.!?]{0,40}?\b(?:should|must) be (?:directed|sent|forwarded|submitted|addressed|emailed) to)\b[^!?]{0,260}?[\w.+-]+@[\w-]+\.\w'),
+              r'|requests?\b[^.!?]{0,40}?\b(?:should|must) be (?:directed|sent|forwarded|submitted|addressed|emailed) to)\b[^!?]{0,260}?[\w.+-]+@[\w-]+\.\w'
+              r'|\brequests(?: for [^.!?]{1,60}?)? are not (?:processed|handled|accepted|actioned) (?:through|via|at|in|from) (?:this|the|our) (?:e-?mail )?(?:inbox|mailbox|address|account)\b'
+              r'[^!?]{0,260}?(?<![\w.+-])' + PRIVACY_INBOX + r'[\w-]+\.\w'),
     # Issue 199: "Effective [date], [company] no longer owns, controls, or has access to the prior databases ... unable to process
     # your request". It has nothing left to delete, so it holds nothing on you, and the "unable to process" after it refuses
     # nothing. Only owning, controlling or having access to its databases: "we will no longer own" has not happened, and "no
@@ -410,8 +418,6 @@ NONE_REFUSED = (r'\b(?:no (?:part|portion|aspect|element)|nothing|none|not (?:on
                 + r'|\b(?:state|explain|give|tell|provide|set out|specify|let (?:me|us) know)(?: (?:me|us))? (?:the |a |any )?(?:specific |exact )?reasons? (?:why |that )?'
                 r'(?:it|this|that|any part of [^.!?;,]{0,60}?|(?:the|your|this|my) (?:[\w-]+ ){0,2}?requests?) ' + REFUSED_WORD)
 NONE_REFUSED = '(?:' + NONE_REFUSED + r')[^.!?;]{0,200}'
-# The local part of a mailbox meant for privacy requests, when a reply lists one per team.
-PRIVACY_INBOX = r'(?:privacy|dpo|gdpr|ccpa|dsar|dsr|data[._-]?(?:protection|privacy|requests?)|opt-?out|removals?)[\w.+-]*@'
 
 
 def set_aside(kind, flat):

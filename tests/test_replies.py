@@ -472,6 +472,38 @@ class ReplyTests(FdbCase):
                         'We received your request and will respond within 45 days. Questions about this policy should be sent to legal@{d}.'):
             self.assertEqual(replies.classify(receipt.format(d=domain)), 'received', receipt)
 
+    def test_a_mailbox_kept_for_legal_process_sends_the_letter_to_the_privacy_one(self):
+        # Issue 245: Whitepages' registry mailbox answers that it now takes only legal process, that removal, deletion and
+        # opt-out requests "are not processed through this inbox", and lists where they go. The issue quotes those words and
+        # names the routes; the rest of each reply here is written around them.
+        for reply in (
+            'Thank you for your email. As of September 11, 2026, this inbox is used only for legal process, such as subpoenas and '
+            'court orders. Removal, deletion and opt-out requests are not processed through this inbox. Privacy requests by email: '
+            'privacyrequest@{d} Self-service removal: https://www.{d}/suppression-requests Help with removal: support@{d}',
+            'Thank you for contacting us. Since September 11, 2026 this address handles legal process only. Removal, deletion and '
+            'opt-out requests are not processed through this inbox. Help with removal: support@{d}. Privacy requests: privacyrequest@{d}.',
+            'Effective September 11, 2026, this mailbox is reserved for legal process. Requests for removal, deletion or opt-out are '
+            'not processed through this inbox. For privacy requests, email privacyrequest@{d}.',
+        ):
+            request = self.sent_request('california')
+            broker = self.state['brokers'][request['broker']]
+            domain = broker['email'].split('@')[1]
+            broker['email'] = 'legal@' + domain  # the letter went to the mailbox the registry lists
+            self.assertEqual(replies.classify(reply.format(d=domain), automatic=True), 'moved', 'an autoresponder still moves it')
+            result = replies.read_reply(self.state, request['ref'], reply.format(d=domain))
+            self.assertEqual((result['kind'], broker['email'], request['state']), ('moved', 'privacyrequest@' + domain, 'draft'))
+        # Without an address to send it to, it moves nothing.
+        self.assertNotEqual(replies.classify('Removal requests are not processed through this inbox.'), 'moved')
+        # Only toward a privacy mailbox: a form redirect with a help desk beside it, and a receipt with an address in its
+        # footer, read as they did before.
+        for text, kind in {
+            'Deletion requests are not processed through this inbox. Please use our online form at https://www.example.com/privacy. '
+            'For other questions contact support@example.com.': 'use_form',
+            'Thank you. Privacy requests are not processed through this inbox. Please use our privacy portal. Example Inc, legal@example.com': 'use_form',
+            'We have received your request and it is being processed. Requests are not processed through this account. Contact: support@example.com': 'received',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+
     def test_we_got_it_and_it_is_pending_is_not_a_refusal(self):
         # A refusal refuses; "not yet" and "if we cannot" do not.
         for text in (

@@ -727,6 +727,18 @@ class BrokerListTests(FdbCase):
         self.assertEqual(listed['email'], '')
         self.assertEqual(addresses.form_url(listed), 'https://www.canadapages.com/remove-info.php')
 
+    def test_a_registry_mailbox_kept_for_legal_process_gives_way_to_the_privacy_one(self):
+        """Issue 245: the mailbox California and Texas list for Whitepages answers that it takes only legal process and that
+        removal requests are not processed there. Whitepages' Consumer Privacy Rights page names another address for deletion
+        and opt-out requests, and both registry copies give way to it."""
+        registry.MORE_LIST = self.more
+        fixes, bundled = registry.corrections(), json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        for key in ('ca-1170', 'tx-20240174'):
+            self.assertIn(bundled[key]['email'], fixes['dead'], 'the shipped list keeps what the registry says; the fix sits beside it')
+        listed = registry.usable(bundled)['ca-1170']
+        self.assertEqual((listed['email'], listed['rights_url']), (fixes['found']['ca-1170']['email'], fixes['found']['ca-1170']['rights_url']))
+        self.assertTrue(listed['email'].startswith('privacyrequest@'))
+
     def test_two_companies_with_one_name_keep_their_own_letters(self):
         # Issue 112: "Brand New Broker GmbH" boils down like Oregon's "Brand New Broker LLC". Joined, the LLC's letter would
         # go to the GmbH's mailbox and the GmbH would get none. A name with a different form is joined only on a shared domain.

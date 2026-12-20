@@ -3912,6 +3912,7 @@
   "info@amerilist.com": "Checked 2026-12-16. Texas lists this general mailbox for Amerilist Inc. It answers a removal request that it is the incorrect address for privacy-related removal requests and that they go to its Privacy Compliance Department. Reported in issue 173; see \"found\".",
   "info@canadapages.com": "Checked 2026-12-19. canadapages.com has no mail server of its own: it publishes no MX record, and its only address record (172.64.80.1) is in Cloudflare's network, a web proxy that carries web pages, not mail. Its removal page (https://www.canadapages.com/remove-info.php) takes requests through its own form.",
   "jknapp@inmarket.com": "Checked 2026-12-04. California lists one named person's work mailbox. InMarket's privacy policy gives no email address for requests: it says a deletion request is made by completing its \"Delete My Personal Information\" form or by calling its toll-free number. See \"found\" for the form.",
+  "legal@whitepages.com": "Checked 2026-12-19. California and Texas list this address for Whitepages, Inc. It answers a removal request that since September 11, 2026 it takes only legal process, such as subpoenas and court orders, and that removal, deletion and opt-out requests are not processed there. Reported in issue 245; see \"found\".",
   "matt@hunter.io": "Checked 2026-12-04. California lists one named person's mailbox. Hunter's privacy policy sends privacy requests to privacy@hunter.io; see \"found\".",
   "privacy@6sense.com": "Checked 2026-11-29. It answers that this mailbox is not monitored for data subject requests and names datasubjectrequests@6sense.com, the address Oregon lists for 6sense.",
   "privacy@collectorsdatastore.com": "Found by the daily check on 2026-11-29: collectorsdatastore.com has no mail server, so nothing sent there can arrive.",
@@ -4090,6 +4091,13 @@
    "preferred": true,
    "checked": "2026-12-18",
    "why": "Milestone's current privacy policy (last updated 2026-03-26) and California privacy notice give this address for privacy rights requests. The user who reported the contact linked MedPro Systems' policy by mistake; the address is on Milestone's own page, where Cloudflare email protection hides it from plain text. The registries list accounting@ and mmsprivacy@ instead."
+  },
+  "ca-1170": {
+   "name": "Whitepages, Inc",
+   "email": "privacyrequest@whitepages.com",
+   "rights_url": "https://www.whitepages.com/privacy/consumer-rights",
+   "checked": "2026-12-19",
+   "why": "California and Texas list the legal mailbox (see \"dead\"). Whitepages' Consumer Privacy Rights page (last updated December 2, 2026) names this address for opt-out, deletion, correction and access requests, beside its online form."
   }
  },
  "same": {
