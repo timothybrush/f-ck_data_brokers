@@ -393,8 +393,8 @@
    "name": "eGENTIC GmbH",
    "email": "info@egentic.com",
    "website": "https://www.egentic.com",
-   "evidence": "https://www.egentic.com/",
-   "checked": "2026-12-02"
+   "evidence": "https://www.egentic.com/privacy-policy/",
+   "checked": "2026-12-21"
   },
   {
    "name": "Elenchi Telefonici S.r.l.",
@@ -1040,7 +1040,7 @@
    "website": "https://www.thetradedesk.com",
    "rights_url": "https://submit-irm.trustarc.com/services/validation/short/d9f1fb99/?brandId=9cbf55ca-6676-48dc-8e9f-ff1f056f80a5",
    "evidence": "https://www.thetradedesk.com/legal/privacy",
-   "checked": "2026-12-02"
+   "checked": "2026-12-21"
   },
   {
    "name": "Adress.se",
@@ -1156,7 +1156,7 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-21"
   },
   {
    "name": "Justdial",
@@ -1214,7 +1214,7 @@
    "name": "Alumni US",
    "website": "https://alumnius.net",
    "rights_url": "https://alumnius.net/opt-out",
-   "evidence": "https://alumnius.net/",
+   "evidence": "https://alumnius.net/opt-out",
    "only": [
     "california",
     "new_jersey",
@@ -1237,7 +1237,7 @@
     "tennessee",
     "us_other"
    ],
-   "checked": "2026-12-04"
+   "checked": "2026-12-21"
   },
   {
    "name": "CourtRec.com",
@@ -1416,7 +1416,6 @@
   },
   {
    "name": "PropertyRec",
-   "email": "support@propertyrec.com",
    "website": "https://www.propertyrec.com",
    "evidence": "https://www.propertyrec.com/",
    "only": [
@@ -1441,7 +1440,8 @@
     "tennessee",
     "us_other"
    ],
-   "checked": "2026-12-04"
+   "checked": "2026-12-21",
+   "rights_url": "https://dashboard.propertyrec.com/opt-out"
   },
   {
    "name": "PropertyRecord",
@@ -1474,7 +1474,6 @@
   },
   {
    "name": "PropertyRecs",
-   "email": "support@propertyrecs.com",
    "website": "https://www.propertyrecs.com",
    "evidence": "https://www.propertyrecs.com/",
    "only": [
@@ -1499,7 +1498,8 @@
     "tennessee",
     "us_other"
    ],
-   "checked": "2026-12-04"
+   "checked": "2026-12-21",
+   "rights_url": "https://dashboard.mypropertyrecs.com/opt-out"
   },
   {
    "name": "PublicRecords.info",
@@ -1667,7 +1667,7 @@
     "tennessee",
     "us_other"
    ],
-   "checked": "2026-12-04"
+   "checked": "2026-12-21"
   },
   {
    "name": "NKReeGer.com",
@@ -1725,7 +1725,8 @@
     "tennessee",
     "us_other"
    ],
-   "checked": "2026-12-05"
+   "checked": "2026-12-21",
+   "request_subject": "Privacy Rights Request"
   },
   {
    "name": "BayParcels.com",
@@ -1758,11 +1759,10 @@
   },
   {
    "name": "CallApp Software Ltd.",
-   "email": "support@callapp.com",
    "website": "https://callapp.com",
    "rights_url": "https://callapp.com/how-to/unlist-phone-number",
    "evidence": "https://callapp.com/privacy",
-   "checked": "2026-12-05"
+   "checked": "2026-12-21"
   },
   {
    "name": "Clodura.AI",
@@ -1836,7 +1836,7 @@
     "tennessee",
     "us_other"
    ],
-   "checked": "2026-12-05"
+   "checked": "2026-12-21"
   },
   {
    "name": "Fastbase",
@@ -2005,7 +2005,7 @@
    "email": "privacy@sprouts.ai",
    "website": "https://sprouts.ai",
    "evidence": "https://sprouts.ai/privacy-policy",
-   "checked": "2026-12-05",
+   "checked": "2026-12-21",
    "business": true
   },
   {
@@ -2231,11 +2231,11 @@
   },
   {
    "name": "AmazingHiring, Inc.",
-   "email": "dpo@amazinghiring.com",
    "website": "https://amazinghiring.com",
    "rights_url": "https://amazinghiring.com/gdpr-form",
    "evidence": "https://amazinghiring.com/privacy-policy",
-   "checked": "2026-12-11"
+   "checked": "2026-12-21",
+   "business": true
   },
   {
    "name": "B2B-Datenbank.de",
@@ -2250,11 +2250,10 @@
   },
   {
    "name": "N.F.O Software Development Ltd. (me.app)",
-   "email": "help@me.app",
    "website": "https://me.app",
    "rights_url": "https://me.app/opt-out/",
    "evidence": "https://me.app/privacy-policy/",
-   "checked": "2026-12-11"
+   "checked": "2026-12-21"
   },
   {
    "name": "Vainu.io Software Oy",
@@ -2274,6 +2273,17 @@
    "rights_url": "https://privacy.zeotap.com/optout/authentication",
    "evidence": "https://zeotap.com/privacy-policy/",
    "checked": "2026-12-11"
+  },
+  {
+   "name": "Zeotap Data GmbH",
+   "email": "privacy@roq.ad",
+   "website": "https://zeotapdata.net/",
+   "evidence": "https://zeotapdata.net/privacy-policy/",
+   "only": [
+    "eu",
+    "uk"
+   ],
+   "checked": "2026-12-21"
   },
   {
    "name": "Fabian Wolf – Data Services",
@@ -2301,11 +2311,11 @@
   },
   {
    "name": "Binary House LLC (Coresignal)",
-   "email": "privacy@coresignal.com",
    "website": "https://coresignal.com",
    "rights_url": "https://coresignal.com/privacy-rights/",
    "evidence": "https://coresignal.com/privacy-policy/",
-   "checked": "2026-12-11"
+   "checked": "2026-12-21",
+   "business": true
   },
   {
    "name": "Firmen-Radar UG (haftungsbeschränkt)",
@@ -2440,7 +2450,7 @@
     "tennessee",
     "us_other"
    ],
-   "checked": "2026-12-14"
+   "checked": "2026-12-21"
   },
   {
    "name": "Wyty",
@@ -2476,7 +2486,7 @@
    "website": "https://www.zlookup.com",
    "rights_url": "https://www.zlookup.com/opt_out",
    "evidence": "https://www.zlookup.com/opt_out",
-   "checked": "2026-12-14"
+   "checked": "2026-12-21"
   },
   {
    "name": "Leadit Online Nordic AB",
@@ -3621,6 +3631,46 @@
     "zh-Hans": "申请移除本人台湾号码的标记。邮件包含该号码。客服可能要求号码归属证明，请询问安全提交方式或使用应用。",
     "zh-Hant": "申請移除本人臺灣號碼的標記。信件包含該號碼。客服可能要求號碼持有人證明，請詢問安全提交方式或使用應用程式。",
     "pt": "Peça a remoção da etiqueta do seu número de Taiwan. A mensagem inclui esse número. Pergunte como comprovar a titularidade em segurança ou use a aplicação."
+   }
+  },
+  "more-binary-house-coresignal": {
+   "name": "Binary House LLC (Coresignal)",
+   "email": "",
+   "website": "https://coresignal.com",
+   "rights_url": "https://coresignal.com/privacy-rights/",
+   "contact_source": "https://coresignal.com/privacy-policy/",
+   "checked": "2026-12-21",
+   "alias": "Coresignal",
+   "coverage": {
+    "china": "https://coresignal.com/discover/retail/germany/"
+   },
+   "mode": "work",
+   "category": "profile",
+   "instructions": {
+    "en": "Select the request concerning your own professional profile. Provide your public LinkedIn link on the official site and confirm your residency status.",
+    "zh-Hans": "仅申请移除本人的职业档案。请在官方网站填写本人公开的领英档案链接，并确认居住地类别。",
+    "zh-Hant": "僅申請移除本人的職業檔案。請在官方網站填寫本人公開的 LinkedIn 檔案連結，並確認居住地類別。",
+    "pt": "Escolha o pedido relativo ao seu perfil profissional. Indique a ligação pública para o seu perfil do LinkedIn no sítio oficial e confirme onde reside."
+   }
+  },
+  "more-trade-desk": {
+   "name": "The Trade Desk",
+   "email": "",
+   "website": "https://www.thetradedesk.com",
+   "rights_url": "https://submit-irm.trustarc.com/services/validation/short/d9f1fb99/?brandId=9cbf55ca-6676-48dc-8e9f-ff1f056f80a5",
+   "contact_source": "https://www.thetradedesk.com/legal/privacy",
+   "checked": "2026-12-21",
+   "coverage": {
+    "hong_kong": "https://www.thetradedesk.com/case-studies/the-glenlivet-distills-brand-awareness-in-hong-kong",
+    "taiwan": "https://www.thetradedesk.com/case-studies/unilever-smashes-campaign-goals-and-benchmarks-while-reaching-new-high-value-audiences"
+   },
+   "mode": "named",
+   "category": "advertising",
+   "instructions": {
+    "en": "Use The Trade Desk’s email-based privacy form. For a phone-based request follow its separate link. Verify your details only on the official site.",
+    "zh-Hans": "使用 The Trade Desk 的电子邮件隐私申请表。如需按电话号码申请，请点击表中的专用链接。仅在官方网站核验个人资料。",
+    "zh-Hant": "使用 The Trade Desk 的電郵隱私申請表。如需以電話號碼申請，請使用表內的專用連結。只在官方網站核實個人資料。",
+    "pt": "Use o formulário de privacidade do The Trade Desk para pedidos por endereço electrónico. Para pedidos por número de telefone, siga a ligação própria. Confirme os dados apenas no sítio oficial."
    }
   }
  },

@@ -129,7 +129,10 @@ class BrokerListTests(FdbCase):
         roster.take(self.state, found)
         self.assertFalse(local & {r['broker'] for r in tracker.prepare(self.state, 9999) + tracker.prepare_forms(self.state, 9999)}, 'someone in California is never made to write to them')
         person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', '', 'Austria', 'eu')
-        self.assertEqual(local & {r['broker'] for r in tracker.prepare(self.state, 9999)}, local, 'someone in the European Union is')
+        # A narrower verified market takes priority over an older EU-wide scope.
+        self.assertEqual(local & {r['broker'] for r in tracker.prepare(self.state, 9999)}, local - {'more-yasni'})
+        self.state['profile']['country'] = 'Germany'
+        self.assertEqual([r['broker'] for r in tracker.prepare(self.state, match='yasni GmbH')], ['more-yasni'])
 
     def test_a_letter_sent_to_a_mailbox_found_dead_goes_again_to_the_address_found(self):
         # Issue 173: someone who wrote to AmeriList's registry mailbox before the list knew it is the wrong one gets the same

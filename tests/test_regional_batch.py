@@ -40,8 +40,8 @@ class RegionalBatchTests(FdbCase):
 
     def test_all_four_reviews_use_only_exact_local_rows_even_with_a_cached_world_list(self):
         self.state['brokers']['custom'] = {'name': 'Unknown', 'email': 'unsafe@example.com'}
-        for place, counts in [('china', (12, 9, 1)), ('hong_kong', (4, 6, 1)),
-                              ('macao', (3, 4, 1)), ('taiwan', (5, 5, 2))]:
+        for place, counts in [('china', (12, 10, 1)), ('hong_kong', (4, 7, 1)),
+                              ('macao', (3, 4, 1)), ('taiwan', (5, 6, 2))]:
             with self.subTest(place=place):
                 self.select(place)
                 review = batch.plan(self.state)
@@ -91,9 +91,9 @@ class RegionalBatchTests(FdbCase):
         expected = {r['email'] for r in regions.reviewed('china').values() if r.get('email')}
         self.assertCountEqual([str(m['To']) for m in seen['messages']], expected)
         state = storage.load()
-        self.assertEqual(len(state['requests']), 21)
+        self.assertEqual(len(state['requests']), 22)
         self.assertTrue(tracker.needs_letters_warning(state))
-        self.assertEqual(len(records.forms_waiting(state)), 9)
+        self.assertEqual(len(records.forms_waiting(state)), 10)
         self.assertEqual(sum(r['state'] == 'sent' for r in state['requests'].values()), 12)
         page = (storage.home() / 'outbox' / 'forms.html').read_text(encoding='utf-8')
         self.assertIn('360手机卫士', page)
@@ -128,7 +128,7 @@ class RegionalBatchTests(FdbCase):
         for number in ('', '+886912345678'):
             out, _ = self.run_cli('d', number)
             self.assertIn('Left out for now: HKJunkCall', out)
-            self.assertEqual(len(storage.load()['requests']), 9)
+            self.assertEqual(len(storage.load()['requests']), 10)
         self.state = storage.load()
         roster.skip_brokers(self.state, 'HKJunkCall')
         roster.skip_brokers(self.state, 'Lusha')

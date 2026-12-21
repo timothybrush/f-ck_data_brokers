@@ -38,7 +38,10 @@ def sources():
     for place, code in regions.PLACES.items():
         for key, row in regions.reviewed(place).items():
             line(key, row, code.upper(), row['evidence'], note=row['category'])
-    withheld = sorted(b['name'].strip() for key, b in usable.items() if key not in covered and not key.startswith(('tel-', 'app-')))
+    withheld = {key: b['name'].strip() for key, b in usable.items()
+                if key not in covered and not key.startswith(('tel-', 'app-'))}
+    if set(withheld) != set(coverage.markets()['withheld']):
+        raise ValueError('Update the market review for excluded brokers.')
     return out.getvalue(), outside, len(covered), withheld
 
 
@@ -51,7 +54,7 @@ def counts(rows):
 def summary(outside, total, withheld):
     body = """# Which brokers can I contact together?
 
-Run `python fuck_data_brokers.py optout-all --preview` to see eligible names, email destinations and sources for your location. Omit `--preview` to approve one batch. Use the [broker source table](batch-sources.csv) to look up a specific provider or registration.
+Run `python fuck_data_brokers.py optout-all --preview` to see eligible names, email destinations and sources for your location. Omit `--preview` to approve one batch. Use the [broker source table](batch-sources.csv) to look up a specific provider or registration. The [second review of 24 brokers](market-review.md) explains the new routes and their limits.
 
 **Coverage describes a market.** It does not establish that a company knows you, that a particular county is covered or that a deletion will succeed. The figures below are upper bounds before skips, pending requests and past results. Distinct companies sometimes share a privacy inbox. The table counts each company separately even then.
 
@@ -87,11 +90,9 @@ Run `python fuck_data_brokers.py optout-all --preview` to see eligible names, em
     body += '\n## EEA countries\n\n| Country | Emails | Forms | Browser or phone |\n| --- | ---: | ---: | ---: |\n'
     for code in sorted(coverage.EEA, key=coverage.label):
         body += '| ' + coverage.label(code) + ' | ' + counts(coverage.reviewed(code)) + ' |\n'
-    body += ('\n## Still outside the batch\n\nFor these ' + str(len(withheld)) + ' brokers the review did not establish a sufficiently specific '
-             'market and request route. This includes services described as global, sites that only list a business address, '
-             'and directories where the records available by state could not be established. This is not evidence that '
-             'the broker is absent from a particular market.\n\n')
-    body += ''.join('* ' + name + '\n' for name in withheld)
+    body += '\n## Still outside the batch\n\nThese records are excluded until both coverage and a request route are established.\n\n'
+    for key, name in sorted(withheld.items(), key=lambda pair: pair[1].casefold()):
+        body += '* **' + name + '** — ' + coverage.markets()['withheld'][key] + '\n'
     return body + '\nTo update the table after reviewing sources, run `python docs/build_batch_coverage.py`. Use `--check` to compare without writing.\n'
 
 

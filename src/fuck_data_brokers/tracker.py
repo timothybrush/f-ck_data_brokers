@@ -31,6 +31,8 @@ def asked_keys(state, forms):
 def eligible_first(state, key, broker, want, forms, batch=False):
     """Apply the same location, channel and opt-in checks to previews and actual drafts."""
     route = (not broker.get('email') and addresses.form_url(broker)) if forms else broker.get('email')
+    if not regions.visible(state, key):
+        return False
     if batch:
         from . import coverage
         covered = coverage.covers(state['profile'], key, broker)

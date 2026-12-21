@@ -36,7 +36,7 @@ class RegionalCoverageTests(FdbCase):
                 self.select(place)
                 with mock.patch.object(registry, 'gather', side_effect=AssertionError('Global import')):
                     report = roster.load_brokers(self.state)
-                    size, email = {'china': (21, 12), 'hong_kong': (10, 4), 'macao': (7, 3), 'taiwan': (10, 5)}[place]
+                    size, email = {'china': (22, 12), 'hong_kong': (11, 4), 'macao': (7, 3), 'taiwan': (11, 5)}[place]
                     self.assertEqual((report['in_registry'], report['with_email']), (size, email))
                 self.assertFalse(roster.business(self.state)['written_to'])
                 self.assertEqual(tracker.status(self.state)['brokers_known'], size)
@@ -56,7 +56,8 @@ class RegionalCoverageTests(FdbCase):
                 forms = tracker.prepare_forms(self.state, 9999)
                 self.assertEqual({q['broker'] for q in letters}, {'ca-1052', 'ca-1064', 'more-signalhire'})
                 self.assertEqual({q['broker'] for q in forms}, {'more-arounddeal', 'ca-1083', 'more-moltsets'} |
-                                 ({'ca-1320'} if place != 'macao' else set()))
+                                 ({'ca-1320'} if place != 'macao' else set()) |
+                                 ({'more-binary-house-coresignal'} if place == 'china' else set()))
                 letter = next(q for q in letters if q['broker'] == 'ca-1052')
                 form = next(q for q in forms if q['broker'] == 'more-arounddeal')
                 for request in letters + forms:
@@ -81,6 +82,8 @@ class RegionalCoverageTests(FdbCase):
         expected.update({k: {'china'} for k in ('more-tungee', 'more-qichamao', 'more-qixinbao', 'more-dnb-cn',
                          'step-qcc', 'step-shuidi', 'step-tianyancha', 'step-jiguang', 'step-umeng',
                          'step-talkingdata', 'step-baidu', 'step-tencent', 'step-360', 'step-dianhua')})
+        expected['more-binary-house-coresignal'] = {'china'}
+        expected['more-trade-desk'] = {'hong_kong', 'taiwan'}
         expected['ca-1320'] = all_places - {'macao'}
         expected['step-vpon'] = all_places - {'china'}
         expected['step-bridgewell'] = expected['step-whoscall'] = expected['step-dnb-tw'] = {'taiwan'}
@@ -362,7 +365,7 @@ class RegionalCoverageTests(FdbCase):
         roster.business(self.state, True)
         self.state['skip'] = ['ca-1052']
         result = tracker.routine(self.state, limit=1000)
-        self.assertEqual((result['waiting_to_send'], result['forms_waiting']), (2, 4))
+        self.assertEqual((result['waiting_to_send'], result['forms_waiting']), (2, 5))
         roster.business(self.state, False)
         self.assertEqual(records.forms_waiting(self.state), [])
 

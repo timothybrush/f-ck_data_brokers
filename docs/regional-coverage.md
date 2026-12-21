@@ -6,10 +6,10 @@ Reviewed 21 December 2026. Each **Source** points to evidence for that particula
 
 | Your setup location | Email routes | Form routes | Browser or phone controls |
 | --- | ---: | ---: | ---: |
-| Mainland China | 12 | 9 | 1 |
-| Hong Kong | 4 | 6 | 1 |
+| Mainland China | 12 | 10 | 1 |
+| Hong Kong | 4 | 7 | 1 |
 | Macao | 3 | 4 | 1 |
-| Taiwan | 5 | 5 | 2 |
+| Taiwan | 5 | 6 | 2 |
 
 ## Tracked requests
 
@@ -24,6 +24,8 @@ Run `python fuck_data_brokers.py optout-all` to review all eligible rows for you
 | [ContactOut](https://contactout.com/optout) | Form | [Source](https://contactout.com/company/Antal-China-9006) | [Source](https://contactout.com/company/InfoTech-Services-Hong-Kong-Limited-17598) | [Source](https://contactout.com/company/ctm-8736904) | [Source](https://contactout.com/company/TAIWAN-POWER-COMPANY-22659) | [Instructions](https://contactout.com/privacy_data_subjects) |
 | [Wiza](https://wiza.co/optout-contact-info) | Form | [Source](https://wiza.co/d/eccogene/6123) | [Source](https://wiza.co/d/aedas/cec0) | — | [Source](https://wiza.co/d/foxlink/7b8c) | [Instructions](https://help.wiza.co/en/articles/12063172-how-to-remove-your-contact-info) |
 | [MoltSets](https://moltsets.com/privacy-policy/) | Form | [Source](https://moltsets.com/our-data/global-coverage/asia-pacific/) | [Source](https://moltsets.com/our-data/global-coverage/asia-pacific/) | [Source](https://moltsets.com/our-data/global-coverage/asia-pacific/) | [Source](https://moltsets.com/our-data/global-coverage/asia-pacific/) | [Instructions](https://moltsets.com/privacy-policy/) |
+| [Binary House LLC (Coresignal)](https://coresignal.com/privacy-rights/) · Coresignal | Form | [Source](https://coresignal.com/discover/retail/germany/) | — | — | — | [Instructions](https://coresignal.com/privacy-policy/) |
+| [The Trade Desk](https://submit-irm.trustarc.com/services/validation/short/d9f1fb99/?brandId=9cbf55ca-6676-48dc-8e9f-ff1f056f80a5) | Exact name · Form | — | [Source](https://www.thetradedesk.com/case-studies/the-glenlivet-distills-brand-awareness-in-hong-kong) | — | [Source](https://www.thetradedesk.com/case-studies/unilever-smashes-campaign-goals-and-benchmarks-while-reaching-new-high-value-audiences) | [Instructions](https://www.thetradedesk.com/legal/privacy) |
 | [启信宝](https://static-cdn-p.qixin.com/policy/qixinbao_Web/privacy_zh-cn.html) · Qixinbao | Exact name · Email | [Source](https://cache.qixin.com/html/download.html) | — | — | — | [Instructions](https://static-cdn-p.qixin.com/policy/qixinbao_Web/privacy_zh-cn.html) |
 | [企查猫](https://www.qichamao.com/html/privacy-v2.html) · Qichamao | Exact name · Email | [Source](https://www.qichamao.com/app/app.html) | — | — | — | [Instructions](https://www.qichamao.com/html/privacy-v2.html) |
 | [探迹](https://cdn.tungee.com/webview-public/privacy.html) · Tungee | Exact name · Email | [Source](https://www.tungee.com/about/customer-story-detail/630c6623b966457d74f06c9a.html) | — | — | — | [Instructions](https://cdn.tungee.com/webview-public/privacy.html) |
@@ -48,6 +50,7 @@ Run `python fuck_data_brokers.py optout-all` to review all eligible rows for you
 * Lusha, AroundDeal and MoltSets publish market-level contact or profile counts. LeadIQ and SignalHire show employee locations. ContactOut and Wiza list staff at businesses in the covered markets. A single directory example establishes presence only. Wiza's [Venetian Macao entry](https://wiza.co/d/the-venetian-macao-resort-hotel/df86) gives a conflicting US location, so Macao is excluded for Wiza.
 * Mainland corporate directories publish personal names or business contact details. Qixinbao, Qichamao and Tungee publish privacy contacts for personal data requests. Ask about the specific listing you recognise. These channels do not guarantee that public records can be removed. Do not request changes to an employer's registration.
 * The mainland and Hong Kong Dun & Bradstreet offices publish different procedures. These requests cover exclusion from marketing lists only. They leave credit reports, compliance information and business registrations alone. The Hong Kong privacy page links to **Your Privacy Choices**. An unsubscribe from the provider's own mail is a different action.
+* Coresignal's published employee counts include mainland China. Only use the form with your own public LinkedIn profile. The Trade Desk offers a privacy form in Hong Kong and Taiwan. Its [mainland notice](https://www.thetradedesk.com/assets/global/documents-noindex/China-Privacy-Notice-English.pdf) directs end users to its clients.
 * Wiza has separate forms for directory removal and contact transmission. MoltSets directs people to an external provider from section 7 of its policy. Check where each link leads before providing any identifiers.
 
 ### Choosing a scope

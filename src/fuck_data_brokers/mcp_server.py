@@ -5,7 +5,7 @@ import json
 import os
 import sys
 
-from . import VERSION, batch, cloudmail, errors, formcheck, inbound, laws, mailsettings, optouts, pages, person, records, regions, registry, replies, roster, storage, telecom, tracker
+from . import VERSION, batch, cloudmail, coverage, errors, formcheck, inbound, laws, mailsettings, optouts, pages, person, records, regions, registry, replies, roster, storage, telecom, tracker
 
 
 TOOLS = [
@@ -208,10 +208,12 @@ def run_tool(name, args):
             broker = state['brokers'][r['broker']]
             if broker.get('regional'):
                 item.update(instructions=broker['instructions'], contact_source=broker['contact_source'], evidence=broker['evidence'])
+            elif instructions := coverage.instructions(r['broker']):
+                item['instructions'] = {'en': instructions}
             note, hold = formcheck.saved_check(state, r)
             if note:
                 item['what_it_asks'] = note
-            if not hold and regions.private_form(broker):
+            if not hold and regions.private_form(broker, r['broker']):
                 item['enter'] = {'request_text': r['body']}
                 item['verification'] = 'The person enters the affected contact details and any verification on the service themselves.'
             elif not hold:

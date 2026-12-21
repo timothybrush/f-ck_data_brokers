@@ -169,7 +169,8 @@ def reviewed(code):
         sources.setdefault(key, (page, number))
     for key, proof in markets()['providers'].items():
         broker = usable.get(key)
-        if not broker or broker['name'] != proof['name'] or not key.startswith(('more-', 'ca-')):
+        if (key in markets()['withheld'] or not broker or broker['name'] != proof['name']
+                or not key.startswith(('more-', 'ca-'))):
             continue
         links = {market: row['url'] for row in proof['sources'] if row.get('url', '').startswith('https://')
                  for market in row.get('markets', ())}
@@ -204,6 +205,30 @@ def covers(profile, key, row):
     return laws.covers(place, row, key)
 
 
+def same_route(current, expected):
+    return (bool(expected) and not any(current.get(k) for k in ('left_out', 'unseen', 'same_as'))
+            and all(current.get(k) == expected.get(k) for k in ('name', 'email', 'rights_url', 'website', 'request_subject')))
+
+
+def instructions(key):
+    """Instructions for a dedicated form on the provider's site."""
+    return markets()['providers'].get(key, {}).get('instructions', '') if key.startswith('more-') else ''
+
+
+def permitted(profile, key, current):
+    """Keep reviewed geographic restrictions on ordinary letters, forms and old queues as well."""
+    try:
+        rules = markets()
+        if key in rules['withheld']:
+            return False
+        if not current.get('batch_only') and not rules['providers'].get(key, {}).get('enforce_market'):
+            return True
+        expected = reviewed(market(profile)).get(key)
+        return same_route(current, expected) and covers(profile, key, expected)
+    except errors.Oops:
+        return False
+
+
 def allowed(profile, key, current, request):
     """Recheck all saved batch requests at delivery, after moving or refreshing, and on a retry."""
     try:
@@ -213,8 +238,6 @@ def allowed(profile, key, current, request):
         return False
     if not expected or request.get('batch_place') != profile['place'] or request.get('batch_market') != code:
         return False
-    if current.get('left_out') or current.get('unseen') or current.get('same_as'):
-        return False
-    return (request.get('regional_target') == (expected['email'] or addresses.form_url(expected))
-            and all(current.get(k) == expected.get(k) for k in ('name', 'email', 'rights_url', 'website'))
+    return (same_route(current, expected)
+            and request.get('regional_target') == (expected['email'] or addresses.form_url(expected))
             and covers(profile, key, expected))

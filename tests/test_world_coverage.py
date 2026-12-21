@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 from fuck_data_brokers import (addresses, batch, cli, coverage, errors, laws, mcp_server,
-                               person, prompts, records, regions, registry, roster, storage, tracker)
+                               prompts, records, regions, roster, storage, tracker)
 from .support import FdbCase
 
 

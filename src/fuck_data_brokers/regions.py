@@ -65,9 +65,12 @@ def action(row):
     return command + (' ' if command == 'control' else ' --match ') + '"' + target + '"' + flag
 
 
-def private_form(row):
-    """The person identifies a device or number on the provider's page."""
-    return row.get('regional') and row.get('category') in ('verification', 'number', 'device')
+def private_form(row, key=''):
+    """Keep identifiers for specialist forms on the provider's page."""
+    if row.get('regional'):
+        return row.get('category') in ('verification', 'number', 'device', 'advertising')
+    from . import coverage
+    return bool(coverage.instructions(key))
 
 
 def route_ok(row, place):
@@ -87,6 +90,8 @@ def route_ok(row, place):
         return (place == 'china' and bool(email)) or (place == 'hong_kong' and not email)
     if kind in ('listing', 'device'):
         return place == 'china' and bool(email)
+    if kind == 'advertising':
+        return place in ('hong_kong', 'taiwan') and not email
     if kind == 'contacts':
         return place == 'taiwan' and bool(email)
     return not email and (kind == 'directory' or (kind == 'verification' and place == 'china'))
@@ -165,13 +170,12 @@ def visible(state, key):
     broker = state['brokers'].get(key, {})
     if place:
         return consistent(profile) and matches(place, key, broker)
-    if broker.get('batch_only'):
+    if key.startswith('step-') or broker.get('regional'):
+        return False
+    if key.startswith('more-') or broker.get('batch_only'):
         from . import coverage
-        try:
-            return key in coverage.reviewed(coverage.market(profile))
-        except errors.Oops:
-            return False
-    return not key.startswith('step-') and not broker.get('regional')
+        return coverage.permitted(profile, key, broker)
+    return True
 
 
 def allowed(state, request):

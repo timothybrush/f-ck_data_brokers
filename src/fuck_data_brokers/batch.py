@@ -13,9 +13,17 @@ def load_rows(state, profile):
         return regions.PLACES[place], regions.reviewed(place)
     code = coverage.market(profile)
     rows = coverage.reviewed(code)
+    history = {r['broker'] for r in state['requests'].values()}
     for key, row in rows.items():
         current = state['brokers'].get(key)
         if not current or current.get('regional'):
+            state['brokers'][key] = dict(row)
+        elif (key not in history and coverage.markets()['providers'].get(key, {}).get('enforce_market')
+              and current.get('email') and not any(current.get(k) for k in ('unseen', 'same_as', 'left_out'))
+              and all(current.get(k) == row.get(k) for k in ('name', 'website', 'source'))
+              and (not row['email'] or (current['email'] == row['email'] and row.get('request_subject')
+                                        and not current.get('request_subject')))):
+            # Offline upgrade from a general mailbox to a form or a new subject. Never change an email recipient.
             state['brokers'][key] = dict(row)
     return code, rows
 
@@ -44,9 +52,7 @@ def plan(state):
             result['skipped'].append(name)
         elif row.get('mode') == 'manual':
             result['controls'].append(dict(name=name, url=row['rights_url'], kind=row['category']))
-        elif (broker.get('unseen') or broker.get('same_as') or broker.get('left_out')
-              or any(broker.get(k) != row.get(k) for k in ('name', 'email', 'rights_url', 'website'))
-              or not coverage.covers(profile, key, row)):
+        elif not coverage.same_route(broker, row) or not coverage.covers(profile, key, row):
             result['unchanged'].append(name)
         elif key in pending:
             result['forms'].append(dict(details, ref=pending[key]))

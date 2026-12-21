@@ -649,6 +649,23 @@
         }
       ]
     },
+    "more-aged-solar-leads": {
+      "enforce_market": true,
+      "name": "Aged Solar Leads",
+      "sources": [
+        {
+          "markets": [
+            "US-CA",
+            "US-CO",
+            "US-CT",
+            "US-UT",
+            "US-VA"
+          ],
+          "note": "The supplement for five states reports actual collection and sale of consumer lists to solar marketers.",
+          "url": "https://agedsolarleads.com/privacy-policy/"
+        }
+      ]
+    },
     "more-aimon-s-r-l": {
       "name": "Aimon S.r.l.",
       "sources": [
@@ -670,6 +687,179 @@
           ],
           "note": "State-by-state search directory.",
           "url": "https://allpeople.com/"
+        }
+      ]
+    },
+    "more-alumni-us": {
+      "enforce_market": true,
+      "instructions": "Find your own profile, select its photo and paste the full profile link into the removal form. Skip this if you have no listing.",
+      "name": "Alumni US",
+      "sources": [
+        {
+          "markets": [
+            "US-DC"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/american_university-8059-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-IN"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/ball_state_universit-8331-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-IA",
+            "US-MN"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/bethel_seminary-st_p-23352-year-2016-2020"
+        },
+        {
+          "markets": [
+            "US-MA"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/boston_college-8458-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-MI"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/central_michigan_uni-8599-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-NC",
+            "US-SC"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/clemson_university-9362-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-WA"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/embry-riddle_aeronau-8086-year-2019-2020"
+        },
+        {
+          "markets": [
+            "US-AZ",
+            "US-OH",
+            "US-OK"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/everest_college-phoe-22226-year-2016-2020"
+        },
+        {
+          "markets": [
+            "US-IL",
+            "US-TX"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/full_sail_university-10049-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-GA"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/kennesaw_state_unive-8168-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-FL",
+            "US-PA"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/northcentral_univers-11143-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-NM"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/the_university_of_ne-8899-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-NJ",
+            "US-VA"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/tufts_university-8525-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-NY"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/university_at_albany-9027-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-AL"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/university_of_alabam-7744-year-2018-2022"
+        },
+        {
+          "markets": [
+            "US-AR"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/university_of_arkans-21965-year-2019-2022"
+        },
+        {
+          "markets": [
+            "US-CA"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/university_of_califo-7953-year-2019-2021"
+        },
+        {
+          "markets": [
+            "US-OR"
+          ],
+          "note": "Multiple alumni profile locations name this state or DC. School addresses alone are excluded.",
+          "url": "https://alumnius.net/university_of_oregon-9208-year-2017"
+        }
+      ]
+    },
+    "more-amazinghiring": {
+      "enforce_market": true,
+      "instructions": "Choose erasure in the data subject form. The form asks for a work email. Use one you control that matches your profile.",
+      "name": "AmazingHiring, Inc.",
+      "sources": [
+        {
+          "markets": [
+            "BE",
+            "BG",
+            "CH",
+            "CZ",
+            "DE",
+            "DK",
+            "ES",
+            "FI",
+            "FR",
+            "GB",
+            "GR",
+            "HU",
+            "IE",
+            "IT",
+            "NL",
+            "NO",
+            "PL",
+            "PT",
+            "RO",
+            "SE"
+          ],
+          "note": "Twenty countries with positive counts in the 2021 candidate location chart. Historical data only.",
+          "url": "https://amazinghiring.com/blog/how-hard-is-it-to-hire-a-female-senior-software-engineer-in-europe"
         }
       ]
     },
@@ -888,6 +1078,75 @@
         }
       ]
     },
+    "more-binary-house-coresignal": {
+      "enforce_market": true,
+      "instructions": "Use the request form for your own public LinkedIn profile. It asks for a profile URL, email and US residency status. Skip if you have no matching profile.",
+      "name": "Binary House LLC (Coresignal)",
+      "sources": [
+        {
+          "markets": [
+            "AE",
+            "AL",
+            "AR",
+            "AT",
+            "AU",
+            "BD",
+            "BE",
+            "BG",
+            "BR",
+            "CA",
+            "CH",
+            "CY",
+            "CZ",
+            "DE",
+            "DK",
+            "DO",
+            "EG",
+            "ES",
+            "FI",
+            "FR",
+            "GB",
+            "GD",
+            "GR",
+            "HR",
+            "HU",
+            "IE",
+            "IN",
+            "IR",
+            "IT",
+            "KE",
+            "KR",
+            "LB",
+            "LU",
+            "LV",
+            "MA",
+            "ME",
+            "MK",
+            "NA",
+            "NG",
+            "NL",
+            "NO",
+            "PK",
+            "PL",
+            "PT",
+            "QA",
+            "RO",
+            "RS",
+            "RU",
+            "SA",
+            "SE",
+            "SK",
+            "TH",
+            "TN",
+            "TR",
+            "UA",
+            "UY"
+          ],
+          "note": "Positive employee counts by country in the published Zalando data sample. Unlocated records and US totals cannot establish a state.",
+          "url": "https://coresignal.com/discover/retail/germany/"
+        }
+      ]
+    },
     "more-blue-volt-marketing-uk-best-offers": {
       "name": "Blue Volt Marketing Ltd (UK Best Offers)",
       "sources": [
@@ -940,6 +1199,144 @@
             "GB"
           ],
           "url": "https://www.caci.co.uk/data-privacy/privacy-policy/"
+        }
+      ]
+    },
+    "more-callapp-software": {
+      "enforce_market": true,
+      "instructions": "Enter only your own listed number with its country code on CallApp. Confirm the unlisting using the email from CallApp.",
+      "name": "CallApp Software Ltd.",
+      "sources": [
+        {
+          "markets": [
+            "BR",
+            "CO",
+            "ES",
+            "FR",
+            "GB",
+            "GT",
+            "IL",
+            "IN",
+            "IT",
+            "MX",
+            "MY",
+            "SA",
+            "ZA"
+          ],
+          "note": "Countries listed in the reverse number directory. Only unlist your own local number.",
+          "url": "https://callapp.com/lobby"
+        },
+        {
+          "markets": [
+            "US-CA"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-619"
+        },
+        {
+          "markets": [
+            "US-CT"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-203"
+        },
+        {
+          "markets": [
+            "US-FL"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-407"
+        },
+        {
+          "markets": [
+            "US-GA"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-404"
+        },
+        {
+          "markets": [
+            "US-IN"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-317"
+        },
+        {
+          "markets": [
+            "US-MA"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-617"
+        },
+        {
+          "markets": [
+            "US-MI"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-248"
+        },
+        {
+          "markets": [
+            "US-MN"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-612"
+        },
+        {
+          "markets": [
+            "US-MS"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-662"
+        },
+        {
+          "markets": [
+            "US-NC"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-919"
+        },
+        {
+          "markets": [
+            "US-NH"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-603"
+        },
+        {
+          "markets": [
+            "US-NJ"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-201"
+        },
+        {
+          "markets": [
+            "US-NV"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-702"
+        },
+        {
+          "markets": [
+            "US-NY"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-516"
+        },
+        {
+          "markets": [
+            "US-OH"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-614"
+        },
+        {
+          "markets": [
+            "US-VA"
+          ],
+          "note": "Published area code with results in this state. Check that your own number belongs to the listed area.",
+          "url": "https://callapp.com/country/us/1-540"
         }
       ]
     },
@@ -1455,6 +1852,293 @@
         }
       ]
     },
+    "more-drunk-drivers-drunkdrivers-org": {
+      "enforce_market": true,
+      "instructions": "Only request removal for a page about you. Follow the contact instructions on the site with your full name and the full listing URL.",
+      "name": "Drunk Drivers (drunkdrivers.org)",
+      "sources": [
+        {
+          "markets": [
+            "US-AL"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/dui-records-search-alabama-al/"
+        },
+        {
+          "markets": [
+            "US-AR"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/dui-records-search-arkansas-ar/"
+        },
+        {
+          "markets": [
+            "US-AZ"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/dui-records-search-arizona-az/"
+        },
+        {
+          "markets": [
+            "US-CA"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/dui-records-search-california-ca/"
+        },
+        {
+          "markets": [
+            "US-CO"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-colorado-co/"
+        },
+        {
+          "markets": [
+            "US-FL"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/dui-records-search-florida-fl/"
+        },
+        {
+          "markets": [
+            "US-GA"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/dui-records-search-georgia-ga/"
+        },
+        {
+          "markets": [
+            "US-IA"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/dui-records-search-iowa-ia/"
+        },
+        {
+          "markets": [
+            "US-ID"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/dui-records-search-idaho-id/"
+        },
+        {
+          "markets": [
+            "US-IL"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-illinois-il/"
+        },
+        {
+          "markets": [
+            "US-IN"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-indiana-in/"
+        },
+        {
+          "markets": [
+            "US-KS"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-kansas-ks/"
+        },
+        {
+          "markets": [
+            "US-KY"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-kentucky-ky/"
+        },
+        {
+          "markets": [
+            "US-LA"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-louisiana-la/"
+        },
+        {
+          "markets": [
+            "US-MD"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-maryland-md/"
+        },
+        {
+          "markets": [
+            "US-ME"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-maine-me/"
+        },
+        {
+          "markets": [
+            "US-MI"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-michigan-mi/"
+        },
+        {
+          "markets": [
+            "US-MN"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-minnesota-mn/"
+        },
+        {
+          "markets": [
+            "US-MO"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-missouri-mo/"
+        },
+        {
+          "markets": [
+            "US-MS"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-mississippi-ms/"
+        },
+        {
+          "markets": [
+            "US-MT"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-montana-mt/"
+        },
+        {
+          "markets": [
+            "US-NC"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-north-carolina-nc/"
+        },
+        {
+          "markets": [
+            "US-ND"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-north-dakota-nd/"
+        },
+        {
+          "markets": [
+            "US-NE"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-nebraska-ne/"
+        },
+        {
+          "markets": [
+            "US-NH"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-new-hampshire-nh/"
+        },
+        {
+          "markets": [
+            "US-NJ"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-new-jersey-nj/"
+        },
+        {
+          "markets": [
+            "US-NM"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-new-mexico-nm/"
+        },
+        {
+          "markets": [
+            "US-NV"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-nevada-nv/"
+        },
+        {
+          "markets": [
+            "US-OH"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-ohio-oh/"
+        },
+        {
+          "markets": [
+            "US-OK"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-oklahoma-ok/"
+        },
+        {
+          "markets": [
+            "US-OR"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-oregon-or/"
+        },
+        {
+          "markets": [
+            "US-PA"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-pennsylvania-pa/"
+        },
+        {
+          "markets": [
+            "US-SC"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-south-carolina-sc/"
+        },
+        {
+          "markets": [
+            "US-TN"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-tennessee-tn/"
+        },
+        {
+          "markets": [
+            "US-TX"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-texas-tx/"
+        },
+        {
+          "markets": [
+            "US-UT"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-utah-ut/"
+        },
+        {
+          "markets": [
+            "US-VA"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-virginia-va/"
+        },
+        {
+          "markets": [
+            "US-WI"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-wisconsin-wi/"
+        },
+        {
+          "markets": [
+            "US-WV"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-west-virginia-wv/"
+        },
+        {
+          "markets": [
+            "US-WY"
+          ],
+          "note": "State arrest directory with selected counties.",
+          "url": "https://drunkdrivers.org/arrested-for-drunk-driving-in-wyoming-wy/"
+        }
+      ]
+    },
     "more-dun-bradstreet-czech-republic-and-slovakia": {
       "name": "Dun & Bradstreet Czech Republic and Slovakia",
       "sources": [
@@ -1529,6 +2213,24 @@
             "IT"
           ],
           "url": "https://www.ediscom.it/privacy.htm"
+        }
+      ]
+    },
+    "more-egentic": {
+      "enforce_market": true,
+      "name": "eGENTIC GmbH",
+      "sources": [
+        {
+          "markets": [
+            "DE",
+            "ES",
+            "FR",
+            "GB",
+            "IT",
+            "SE"
+          ],
+          "note": "Named lead markets also documented in the published comparison of consumer campaign participation.",
+          "url": "https://www.egentic.com/en/"
         }
       ]
     },
@@ -2650,6 +3352,28 @@
         }
       ]
     },
+    "more-mugshots-org": {
+      "enforce_market": true,
+      "instructions": "Use the free removal form only if you found your listing on Mugshots.org. Include the link to your page. No payment is needed.",
+      "name": "Mugshots.org",
+      "sources": [
+        {
+          "markets": [
+            "US-AL",
+            "US-AZ",
+            "US-CA",
+            "US-FL",
+            "US-IL",
+            "US-NC",
+            "US-NY",
+            "US-PA",
+            "US-TX"
+          ],
+          "note": "State tags with positive post counts or visible local listings. Empty navigation links do not count.",
+          "url": "https://www.mugshots.org/"
+        }
+      ]
+    },
     "more-mv-group-profilia": {
       "name": "MV GROUP (Profilia)",
       "sources": [
@@ -2670,6 +3394,20 @@
           ],
           "note": "MyOffers UK consumer competitions.",
           "url": "https://www.myoffers.co.uk/about-us/"
+        }
+      ]
+    },
+    "more-n-f-o-software-development-me-app": {
+      "enforce_market": true,
+      "instructions": "Use your own Israeli number and complete the verification on the official site. Never share a verification code with anyone.",
+      "name": "N.F.O Software Development Ltd. (me.app)",
+      "sources": [
+        {
+          "markets": [
+            "IL"
+          ],
+          "note": "Caller identification service reports coverage for Israeli calls.",
+          "url": "https://me.app/he/download/"
         }
       ]
     },
@@ -2853,6 +3591,20 @@
         }
       ]
     },
+    "more-propertyrec": {
+      "enforce_market": true,
+      "instructions": "Choose your own name and location, phone or property address. Suppress only the listing that matches you. The original public record remains.",
+      "name": "PropertyRec",
+      "sources": [
+        {
+          "markets": [
+            "US"
+          ],
+          "note": "The property records FAQ states that all states are included, with local gaps.",
+          "url": "https://www.propertyrec.com/"
+        }
+      ]
+    },
     "more-propertyrecord": {
       "name": "PropertyRecord",
       "sources": [
@@ -2862,6 +3614,20 @@
           ],
           "note": "Records available in all states, with local gaps.",
           "url": "https://www.propertyrecord.com/property"
+        }
+      ]
+    },
+    "more-propertyrecs": {
+      "enforce_market": true,
+      "instructions": "Check your own name and location, phone or address in the Property Recs portal. Select only your matching listing. Suppression leaves the underlying public record intact.",
+      "name": "PropertyRecs",
+      "sources": [
+        {
+          "markets": [
+            "US"
+          ],
+          "note": "US property reports marketed across the country, with nationwide coverage corroborated by DataMinimal. Local records vary.",
+          "url": "https://www.propertyrecs.com/about"
         }
       ]
     },
@@ -3159,6 +3925,21 @@
         }
       ]
     },
+    "more-sprouts-ai": {
+      "enforce_market": true,
+      "name": "Sprouts.ai",
+      "sources": [
+        {
+          "markets": [
+            "ID",
+            "MY",
+            "SG"
+          ],
+          "note": "Contact data acquired in these three named markets for the CloudSEK campaign.",
+          "url": "https://sprouts.ai/customer-story/cloudsek"
+        }
+      ]
+    },
     "more-sterreichische-post-ag": {
       "name": "Österreichische Post AG",
       "sources": [
@@ -3260,6 +4041,49 @@
         }
       ]
     },
+    "more-trade-desk": {
+      "enforce_market": true,
+      "instructions": "Use The Trade Desk’s email-based privacy form. For phone-based requests use the separate link it provides. Complete any verification on the provider’s page.",
+      "name": "The Trade Desk",
+      "sources": [
+        {
+          "markets": [
+            "AU",
+            "CA",
+            "DE",
+            "DK",
+            "ES",
+            "FI",
+            "FR",
+            "GB",
+            "ID",
+            "IN",
+            "IT",
+            "JP",
+            "NO",
+            "SE",
+            "SG",
+            "VN"
+          ],
+          "note": "Published country-specific advertising inventory. A US inventory total cannot establish coverage in every state.",
+          "url": "https://assets.thetradedesk.com/assets/documents/sellers-and-publishers-500-plus-global-lists.pdf#page=2"
+        },
+        {
+          "markets": [
+            "PH"
+          ],
+          "note": "ViewSonic campaign targeting audiences in the Philippines.",
+          "url": "https://www.thetradedesk.com/case-studies/viewsonic-successfully-reaches-gamers-globally-with-holistic-connected-tv-and-over-the-top-campaigns"
+        },
+        {
+          "markets": [
+            "US-CA"
+          ],
+          "note": "California consumer requests processed by the platform in 2025.",
+          "url": "https://www.thetradedesk.com/legal/california-privacy-disclosures"
+        }
+      ]
+    },
     "more-truecaller-india": {
       "name": "Truecaller India",
       "sources": [
@@ -3268,6 +4092,21 @@
             "IN"
           ],
           "url": "https://www.truecaller.com/privacy-policy"
+        }
+      ]
+    },
+    "more-truthviewer": {
+      "enforce_market": true,
+      "instructions": "Choose Remove My Information for a listing and confirm the email. Your Privacy Choices only stops sales or sharing. Enter any required personal details directly on the site.",
+      "name": "TruthViewer",
+      "sources": [
+        {
+          "markets": [
+            "US",
+            "US-DC"
+          ],
+          "note": "Remove My Information offers all 50 states and DC.",
+          "url": "https://www.truthviewer.com/api/helper/optOutLight/search"
         }
       ]
     },
@@ -3374,6 +4213,19 @@
         }
       ]
     },
+    "more-yasni": {
+      "enforce_market": true,
+      "name": "yasni GmbH",
+      "sources": [
+        {
+          "markets": [
+            "DE"
+          ],
+          "note": "Active German people directory. Separate Austrian and Swiss directories have closed.",
+          "url": "https://www.yasni.de/"
+        }
+      ]
+    },
     "more-z99m-digital-consulting-s-l": {
       "name": "Z99M Digital Consulting, S.L.",
       "sources": [
@@ -3396,6 +4248,23 @@
         }
       ]
     },
+    "more-zeotap-data": {
+      "enforce_market": true,
+      "name": "Zeotap Data GmbH",
+      "sources": [
+        {
+          "markets": [
+            "DE",
+            "ES",
+            "FR",
+            "GB",
+            "IT"
+          ],
+          "note": "Audience markets for Zeotap Data GmbH. Its current policy routes privacy requests to Roqad. Email matching can miss device IDs.",
+          "url": "https://zeotapdata.net/"
+        }
+      ]
+    },
     "more-zinkdirect-s-l": {
       "name": "Zinkdirect, S.L.",
       "sources": [
@@ -3409,7 +4278,32 @@
           "url": "https://zinkdirect.com/bases-datos-particulares/"
         }
       ]
+    },
+    "more-zlookup": {
+      "enforce_market": true,
+      "instructions": "Enter the full US phone number you control directly on ZLOOKUP. Submit only if you want that number removed.",
+      "name": "ZLOOKUP",
+      "sources": [
+        {
+          "markets": [
+            "US",
+            "US-DC"
+          ],
+          "note": "The published US telephone directory enumerates all 50 states and DC.",
+          "url": "https://www.zlookup.com/phone-directory"
+        }
+      ]
     }
   },
-  "reviewed": "2026-12-21"
+  "reviewed": "2026-12-21",
+  "withheld": {
+    "more-arre-st": "The contact route lists narrow removal conditions. State coverage and a routine opt-out route could not both be verified.",
+    "more-classmates-com": "The policy describes US users and state privacy rights. A current general removal destination could not be independently confirmed for those markets.",
+    "more-clodura-ai": "Previously indexed contact directories now return 404. A global contact count does not identify current markets.",
+    "more-fastbase": "Country counts were indexed, but the directories now redirect to a different product and the cited contact policy failed to load.",
+    "more-national-cellular-directory": "The service notes gaps by state. The listed opt-out page failed a certificate check during review.",
+    "more-propertyiq": "The removal form works, but the service advertises millions of US properties without specifying coverage by state or all 50 states.",
+    "more-wyty": "The removal page returned a certificate error. State coverage also remains unconfirmed.",
+    "more-zeotap": "The old CDP contact stays separate. Use the verified Zeotap Data GmbH route only for its five audience markets."
+  }
 }

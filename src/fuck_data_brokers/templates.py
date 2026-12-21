@@ -37,6 +37,13 @@ def regional_body(profile, law, ref, broker=None):
     local = optouts.TAIWAN_PROFILE if code == 'tw' else optouts.PROFILE[language]
     lookup = ', '.join(person.lookup_emails(profile))
     kind = (broker or {}).get('category')
+    if kind == 'advertising':
+        return '\n\n'.join([
+            '請停止使用或分享與我在此表格中核實的資料相關的個人資料作個人化廣告用途。請刪除相關的廣告檔案，並確認處理結果。',
+            'Please stop using or sharing my information for personalised advertising. Delete the advertising profile '
+            'associated with the details I verify on this form and confirm the result.',
+            'Reference ' + ref,
+        ])
     if kind == 'device':
         return '\n\n'.join([
             '本人希望退出贵方的终端设备数据分析和个性化营销，撤回对这些用途的同意。请停止为此收集和使用本人设备数据。'
@@ -216,6 +223,8 @@ def final_notice(profile, broker, law, request):
 def form_text(profile, law, ref, key=''):
     if profile.get('place') in regions.PLACES:
         return regional_body(profile, law, ref, regions.reviewed(profile['place']).get(key))
+    if regions.private_form({}, key):
+        return 'Please remove my own matching record and stop sharing it. Reference ' + ref + '.'
     if key == 'more-serasa':
         return ('Sign in and use section 2 of the preferences page. Choose “Quero interromper” to stop '
                 'sharing and processing for targeted offers, then confirm. “Quero retomar” restarts it. '

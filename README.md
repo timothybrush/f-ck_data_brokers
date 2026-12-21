@@ -270,7 +270,7 @@ python fuck_data_brokers.py optout-all
 
 **Use your actual location.** Enter a country, the full name of a US state, `US-CA` for California or `Quebec`. Type `list` for the setup choices. With a broad European or US profile, you can enter your country or state to include local directories. Leave it blank to include only sources that cover the whole group. For **Anywhere else**, an unknown or missing location stops the batch.
 
-[Check the coverage table](docs/batch-coverage.md) or [look up a broker and its sources](docs/batch-sources.csv). A California, Oregon or Texas registration qualifies a company for that state. A separate source is needed elsewhere. The batch leaves out unverified markets, user-added addresses, account platforms and phone carriers. A broker may still need you to identify a listing or verify an address on its own site.
+[Check the coverage table](docs/batch-coverage.md), [review the latest 24 brokers](docs/market-review.md) or [look up a broker and its sources](docs/batch-sources.csv). A California, Oregon or Texas registration qualifies a company for that state. A separate source is needed elsewhere. The batch leaves out unverified markets, user-added addresses, account platforms and phone carriers. A broker may still need you to identify a listing or verify an address on its own site.
 
 * **S** sends the listed first emails through your mailbox and prepares the forms. **D** saves drafts and forms only. **Enter** cancels. Existing first drafts are reused. Pending replies and reminders stay in their own queue.
 * A new HKJunkCall or Whoscall request needs your own **+852** or **+886** number respectively. Press Enter to leave that request out. The number stays in that request and its draft.

@@ -438,6 +438,8 @@ def request_form(state, request):
         return ''
     if broker.get('regional'):
         return broker['rights_url']
+    if regions.private_form(broker, request['broker']):
+        return addresses.form_url(broker)
     return deletion_page(request.get('form_url') or addresses.form_url(broker), broker)
 
 

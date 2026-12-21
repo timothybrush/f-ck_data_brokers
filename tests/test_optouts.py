@@ -84,7 +84,7 @@ class OptOutTests(unittest.TestCase):
                 data = json.loads(page.split('<script id="data" type="application/json">')[1].split('</script>')[0])
                 self.assertEqual(set(data['providers']), {'cn', 'hk', 'mo', 'tw'})
                 for code, rows in data['providers'].items():
-                    self.assertEqual(len(rows), {'cn': 22, 'hk': 11, 'mo': 8, 'tw': 12}[code])
+                    self.assertEqual(len(rows), {'cn': 23, 'hk': 12, 'mo': 8, 'tw': 13}[code])
                     for route, title, category, notes in rows:
                         self.assertTrue(route.startswith(code + '-'))
                         command = data['commands'][route]
@@ -94,6 +94,8 @@ class OptOutTests(unittest.TestCase):
                         self.assertTrue(data['links'][route].startswith('https://'))
                         self.assertTrue(data['links'][route + '-coverage'].startswith('https://'))
                     self.assertEqual(any(title == 'Wiza' for _, title, _, _ in rows), code != 'mo')
+                    self.assertEqual(any('Coresignal' in title for _, title, _, _ in rows), code == 'cn')
+                    self.assertEqual(any(title == 'The Trade Desk' for _, title, _, _ in rows), code in ('hk', 'tw'))
                 self.assertEqual(data['routes']['general'], [])
                 files = [n for n in archive.namelist() if n.endswith('.txt')]
                 self.assertEqual(len(files), 69)

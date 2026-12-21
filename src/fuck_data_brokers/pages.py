@@ -169,7 +169,7 @@ def regional_controls(state):
 
 
 def write_forms_page(state, batch=False):
-    from . import telecom  # it reads the lists, and storage, which they need, imports this module
+    from . import coverage, telecom  # storage imports this module
     profile, cards, e = person.need_profile(state), [], html.escape
     location_buttons = ''.join('<button data-copy="' + e(profile[key]) + '">Copy ' + label + '</button> '
                                for key, label in (('city', 'locality'), ('region', 'region'), ('country', 'country or territory'))
@@ -191,8 +191,10 @@ def write_forms_page(state, batch=False):
             language = 'zh-Hans' if profile['place'] == 'china' else 'zh-Hant'
             guidance = ('<p>' + e(broker['instructions']['en']) + ' ' + e(broker['instructions'][language]) + '</p>'
                         '<p><a href="' + e(broker['contact_source']) + '" target="_blank" rel="noopener noreferrer">Provider instructions</a></p>')
+        elif instructions := coverage.instructions(request['broker']):
+            guidance = '<p>' + e(instructions) + '</p>'
         phone = (state.get('telecom') or {}).get(request['broker'], {}).get('phone', '')
-        if regions.private_form(broker):
+        if regions.private_form(broker, request['broker']):
             fields = 'Only paste text if the site has a request box. Enter your own contact or device details on the official page. '
         else:
             fields = ('<button data-copy="' + e(profile['name']) + '">Copy name</button> '
