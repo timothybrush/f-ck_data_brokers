@@ -1485,6 +1485,44 @@ class ReplyTests(FdbCase):
         self.assertEqual(replies.classify('We have received your request and will send you more details shortly.'), 'received')
         self.assertEqual(replies.classify('Thank you for the additional information. We have now deleted your record.'), 'done')
 
+    def test_data_not_subject_to_processing_is_no_refusal(self):
+        # A Bulgarian DPO's reply: nothing is stored, so nothing is processed. "not subject to" here is about the data,
+        # not about a law the company says it is outside of, and the reply must not draw the answer to a refusal.
+        reply = ('Following a thorough verification across our systems and databases, we hereby formally confirm, in accordance with '
+                 'Article 15(1) of the GDPR, that no personal data associated with the details you provided is currently stored, '
+                 'processed, or used by the Company Media GVP Ltd.\nConsequently, your personal data is not subject to any processing '
+                 'activities, direct marketing communications, or disclosure to third parties by our organization, and no further action '
+                 'is required with respect to withdrawal of consent (Article 7), erasure (Article 17), notification to recipients '
+                 '(Article 19), or objection to processing (Article 21).')
+        self.assertEqual(replies.classify(reply), 'no_record')
+        self.assertNotEqual(replies.classify('Consequently, your personal data is not subject to any processing activities.'), 'refused')
+        for text in ('Our U.S. entities are not subject to the EU General Data Protection Regulation.',
+                     'Moreover, we are not subject to the GDPR because we are not based in the EU.',
+                     'Your request is not subject to the CCPA.'):
+            self.assertEqual(replies.classify(text), 'refused', text)
+        for text in ('No personal data associated with the details you provided is stored yet; we are still searching.',
+                     'If no personal data associated with the details you provided is stored, we will tell you.'):
+            self.assertNotEqual(replies.classify(text), 'no_record', text)
+        # "Not subject to" about the company or the request, or with a law or a reason after it, still refuses.
+        for text in ('Your request is not subject to further processing because you are not a California resident.',
+                     'We are not subject to disclosure obligations under the CCPA.',
+                     'Publicly available records are not subject to sale restrictions and will remain on our site.',
+                     'Your data is not subject to disclosure under the Act.',
+                     'Your personal data is not subject to any processing, but your request has been denied.'):
+            self.assertEqual(replies.classify(text), 'refused', text)
+        for text in ('Your data is not subject to any such processing.', 'Your personal data are not subject to automated processing or marketing.'):
+            self.assertNotEqual(replies.classify(text), 'refused', text)
+        # Something may still be held, or the search is still open: none of these closes the request.
+        for text in ('No personal data associated with your name is stored longer than necessary.',
+                     'No personal data relating to your e-mail address is stored outside the EU.',
+                     'No personal data related to your information is held by third parties.',
+                     'No data associated with your email address is stored in our marketing database, but we do hold your purchase history.',
+                     'No personal data associated with the details you provided is processed without a legal basis.',
+                     'We cannot confirm that no personal data associated with the details you provided is stored.',
+                     'Please confirm your date of birth so we can verify that no personal data associated with your details is stored.'):
+            self.assertNotEqual(replies.classify(text), 'no_record', text)
+        self.assertEqual(replies.classify('No personal data associated with the details you provided is currently stored in our systems.'), 'no_record')
+
     def test_a_demand_that_waits_on_a_condition_of_yours_asks_for_nothing_now(self):
         # Real replies, trimmed. Each was read as a demand for details, so the reply that answers one would have gone to a
         # broker that holds nothing, has refused, or has pointed to its form.

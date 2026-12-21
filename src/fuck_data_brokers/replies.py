@@ -70,6 +70,8 @@ OWNS = r'(?:owns?|controls?|(?:has|have) access to|possess(?:es)?)'
 
 # The local part of a mailbox meant for privacy requests, when a reply lists one per team.
 PRIVACY_INBOX = r'(?:privacy|dpo|gdpr|ccpa|dsar|dsr|data[._-]?(?:protection|privacy|requests?)|opt-?out|removals?)[\w.+-]*@'
+# What a company does with data it has: "no personal data ... is stored, processed or used".
+KEPT = r'(?:stored|held|processed|used|kept|retained|maintained)'
 # What a broker's reply usually means. Checked in this order; the first match wins.
 REPLY_RULES = [
     ('bounced', r'\b(?:undeliverable|delivery (?:status notification|has failed|failed|incomplete)|could ?n[o\']t be delivered|undelivered mail returned|failed permanently|host or domain name not found|address (?:not found|couldn\'?t be found)|mailbox (?:unavailable|not found|is full)|user unknown|no such (?:user|recipient|address)|recipient address rejected|mailer-daemon)\b'),
@@ -131,6 +133,14 @@ REPLY_RULES = [
     # Issue 199: "No data found based on the identifiers you provided", with the noun first. Only a finished search that
     # names what was searched for: "no data was found yet" is set aside above, and bare "no data" may be about the letter.
     ('no_record', r'\bno (?:personal )?(?:data|information|records?) (?:was |were )?(?:found|located|identified)(?: (?:in|on|within) (?:our|its|their) (?:systems?|records|databases?|files))? (?:based on|for|matching|associated with) (?:the |your )?(?:identifiers|details|information|name|e-?mail address(?:es)?|data) (?:you )?(?:provided|gave|supplied|sent)\b'),
+    # "No personal data associated with the details you provided is currently stored, processed, or used by the Company":
+    # the noun first again, and the search named by what you gave them. "is not yet stored" is set aside above. Only where
+    # the sentence ends there or goes on to a new clause: "is stored longer than necessary", "is stored outside the EU" and
+    # "is held by third parties" say something is held.
+    ('no_record', r'\bno (?:personal )?(?:data|information|records?) (?:associated with|relating to|related to|matching|linked to) (?:the |your )?(?:identifiers|details|information|name|e-?mail address(?:es)?|data)'
+                  r'(?: (?:that )?(?:you (?:have )?)?(?:provided|gave|supplied|sent))? (?:is|are|was|were) (?:currently |presently )?' + KEPT + r'(?:(?:, (?:(?:or|and) )?| (?:or|and) )' + KEPT + r')*'
+                  r'(?: by (?:us|(?:the|our) (?:company|organi[sz]ation)(?: (?!(?:for|after|before|beyond|but|except|in|longer|only|other|outside|than|unless|with|without)\b)[\w&\'’-]+){0,5}))?'
+                  r'(?: (?:in|on|within) (?:our|its|their) (?:systems?|records|databases?|files))?(?= *(?:[.!?;]|$)|,? and (?:no|we|your|there)\b)'),
     # Issue 199: "[Company] does not maintain any report related to you or that includes your personal information", and
     # "we do not have a name-based consumer record that can be located, deleted, or placed on a permanent suppression list
     # using the personal identifiers provided in your request". A report or record about you, to the end of the sentence, or
@@ -400,6 +410,16 @@ IF_WE_NEED += (r'|\b(?:if|should) you (?:nevertheless |still |do )?(?:have (?:an
 # An optional marketing unsubscribe link is separate from the privacy request. Leave any actual confirmation intact.
 UNSUBSCRIBE_OPTION = (r'\bif you (?:only )?(?:wish|want) to unsubscribe from (?:our )?marketing e-?mails?,? '
                       r'you (?:may|can) (?:also )?use (?:this|the) (?:following )?link\b')
+# "We cannot confirm that no personal data is stored" and "send your date of birth so we can verify that no data is held"
+# leave the search open. "We hereby confirm that no personal data is stored" still answers it.
+NO_RECORD_OF_US += (r'|\b(?:cannot|can ?not|can[\'’]?t|could ?n[o\'’]?t|unable to|not able to|so (?:that )?we can|before we can|in order to)\b (?:[\w-]+ ){0,2}?'
+                    r'(?:confirm|verify|guarantee|say|state|determine|establish|ensure) that no (?:personal )?(?:data|information|records?)\b[^.!?;]*')
+# "Your personal data is not subject to any processing activities" says nothing is done with the data. "Not subject to" is
+# a refusal when it is about the company or the request ("we are not subject to disclosure obligations", "your request is
+# not subject to further processing"), or when a law or a reason follows, so only this statement about your data is set aside.
+DATA_NOT_USED = (r'\byour (?:personal )?(?:data|information|details) (?:is|are) (?:currently |therefore )?not subject to (?:(?:any|further|such|our|automated) ){0,3}'
+                 r'(?:processing|direct marketing|marketing|disclosure|sale|sharing|profiling|transfers?)\b'
+                 r'(?![^.!?;]{0,120}\b(?:requests?|requirements?|obligations?|restrictions?|laws?|acts?|statutes?|regulations?|rights?|opt[- ]?outs?|gdpr|ccpa|cpra|because|since|under|pursuant)\b)')
 SET_ASIDE = {'done': NOT_SAID + '|' + NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + ONLY_IF_HELD + '|' + WILL_TELL, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN,
              'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME, 'click_link': UNSUBSCRIBE_OPTION}
 SET_ASIDE['suppressed'] = SET_ASIDE['done'] + r'|\bwhether\b[^.!?;]*'
@@ -435,8 +455,9 @@ def set_aside(kind, flat):
     square: that pattern looks ahead to the end of the sentence from every letter, so a long reply with no full stops
     (a table, a footer, a pasted log) held up everything behind it. Here each sentence is asked once where its last
     still-open word is; before that word the pattern always matches where it stands, and after it only a "once ..."
-    clause can. A warning about a missing answer (IF_NO_ANSWER) and a refusal denied or asked about (NONE_REFUSED) are
-    taken out first; each starts at a fixed phrase and stops within its sentence, so they add no square time."""
+    clause can. A warning about a missing answer (IF_NO_ANSWER), a refusal denied or asked about (NONE_REFUSED) and data
+    that nothing is done with (DATA_NOT_USED) are taken out first; each starts at a fixed phrase and stops within its
+    sentence, so they add no square time."""
     if kind == 'done':  # a sale opt-out alone leaves the deletion open (issue 136)
         flat = ''.join(piece for piece in re.split('(' + LIST_SENTENCE + ')', flat)
                        if not (re.search(SALE_ONLY, piece) and not re.search(DELETION_WORDS, piece)))
@@ -444,7 +465,7 @@ def set_aside(kind, flat):
             return ''  # "request completed" alongside a suppression is still only a suppression
     if kind != 'refused':
         return re.sub(SET_ASIDE[kind], ' ', flat)
-    flat = re.sub(NONE_REFUSED, ' ', re.sub(IF_NO_ANSWER, ' ', flat))
+    flat = re.sub(DATA_NOT_USED, ' ', re.sub(NONE_REFUSED, ' ', re.sub(IF_NO_ANSWER, ' ', flat)))
     either, not_yet, out = re.compile(SET_ASIDE['refused']), re.compile(NOT_YET), []
     for piece in re.split(r'([.!?;])', flat):
         last, at = max((found.start() for found in re.finditer(STILL_OPEN_WORDS, piece)), default=-1), 0
