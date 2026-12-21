@@ -1,16 +1,22 @@
 """MCP, so an AI can do the boring part: JSON-RPC over stdin and stdout."""
 
+import hashlib
 import json
 import os
 import sys
 
-from . import VERSION, cloudmail, errors, formcheck, inbound, laws, mailsettings, optouts, pages, person, records, regions, registry, replies, roster, storage, telecom, tracker
+from . import VERSION, batch, cloudmail, errors, formcheck, inbound, laws, mailsettings, optouts, pages, person, records, regions, registry, replies, roster, storage, telecom, tracker
 
 
 TOOLS = [
     ('fdb_optout', 'Show one blank opt-out for the person to review. No profile, tracking or delivery.',
      {'region': 'cn, hk, mo, tw or general', 'lang': 'Optional zh-Hans, zh-Hant, en or pt where supported',
       'kind': 'marketing (default), removal, profile, followup, verify, or cn only: listing, device'}, ['region']),
+    ('fdb_optout_all', 'Preview all eligible requests for the saved region, with coverage sources. Show the person the recipients and warning. '
+     'Only after their explicit choice, use the returned review code to draft or send those first letters together. '
+     'The person completes forms, verification and local controls themselves.',
+     {'action': 'preview (default), draft or send', 'approved': 'Review code for the exact group the person approved',
+      'my_number': 'Only their own +852 or +886 number if explicitly supplied for a flagged request. Omit to skip that provider.'}, []),
     ('fdb_status', 'Where things stand: who the person is, how many brokers are known, how many letters are out and what came back.', {}, []),
     ('fdb_setup', 'Save who the person is. Ask for their name, email and legal jurisdiction. Offer the optional fields; never guess any value. place is one of: ' + ', '.join(laws.PLACES) + '.',
      {'name': 'Full legal name', 'email': 'Their own email address; brokers reply here, and letters are sent from it', 'email2': 'Optional other emails brokers may also hold, separated by commas; leave out if none', 'reply_only': '"yes" only if email is a new address made just for privacy requests, which no broker can hold; email2 is then the address brokers know, and letters give only that one to find the person by. Ask the person; never guess', 'city': 'Optional city, town, village or other locality', 'alias_domain': 'Leave out. A catch-all domain of the person\'s own is set only by the person, with "setup"; it is kept as they set it', 'region': 'Optional county, state, province or other local equivalent, if applicable', 'country': 'Optional country or territory', 'place': 'Legal jurisdiction used for the request'},
@@ -74,6 +80,33 @@ def call_tool(name, args):
         return run_tool(name, args)
 
 
+def regional_batch(state, args):
+    review = batch.plan(state)
+    # Bind a follow-up call to the profile, current recipients and existing drafts shown for review.
+    drafts = [state['requests'][r['ref']]['body'] for r in review['letters'] if r['ref']]
+    snapshot = json.dumps([state['profile'], review, drafts], sort_keys=True)
+    code = hashlib.sha256(snapshot.encode('utf-8')).hexdigest()
+    action = args.get('action', 'preview')
+    if action == 'preview':
+        return dict(review, review_code=code, warning=tracker.LETTERS_WARNING,
+                    next='Ask once for approval to draft or send this list. Omit a missing number to defer just that provider.')
+    if action not in ('draft', 'send') or args.get('approved') != code:
+        raise errors.Oops('Preview the current regional list and get approval for that group and action first.')
+    number = args.get('my_number', '')
+    sending = action == 'send' and any(number or not item['number_required'] for item in review['letters'])
+    if sending:
+        if mailsettings.load(state['profile']).get('transport') in cloudmail.PROVIDERS:
+            raise errors.Oops('Use the CLI for OAuth mail. No mailbox access was attempted.')
+        if not os.environ.get('FDB_SMTP_PASS'):
+            raise errors.Oops('Sending from here needs FDB_SMTP_PASS. Use draft to save without sending.')
+    result = batch.prepare(state, review, number)
+    refs = result['first_refs']
+    if sending and refs:
+        result['email_results'] = tracker.send_all(state, len(refs), first_refs=set(refs))
+    result['next'] = 'The person opens forms_page, completes each remaining step, and marks only submitted forms sent.'
+    return result
+
+
 def run_tool(name, args):
     if name == 'fdb_optout':
         code = str(args.get('region', ''))
@@ -85,6 +118,8 @@ def run_tool(name, args):
             raise errors.Oops(str(exc)) from None
         return {'subject': subject, 'body': body}
     state = storage.load()
+    if name == 'fdb_optout_all':
+        return regional_batch(state, args)
     reads = name == 'fdb_routine' and str(args.get('read_inbox', '')).strip().lower() in ('yes', 'true', '1')
     if (reads or name in ('fdb_send', 'fdb_check_inbox')) and mailsettings.load().get('transport') in cloudmail.PROVIDERS:
         raise errors.Oops('Use the CLI for OAuth mail. No mailbox access was attempted.')

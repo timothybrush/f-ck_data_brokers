@@ -13,7 +13,7 @@ Reviewed 21 December 2026. Each **Source** points to evidence for that particula
 
 ## Tracked requests
 
-Run `python fuck_data_brokers.py find` after setup. Choose a provider by the full name shown below or the matching alias. A form route prepares a local sheet. You review the provider's instructions and submit the form yourself. A form may be linked from a privacy notice.
+Run `python fuck_data_brokers.py optout-all` to review all eligible rows for your location together. Add `--preview` to see the list without saving or sending. For one provider, use `find` after setup and choose the full name below or its alias. A form route prepares a local sheet. You review the provider's instructions and submit the form yourself. A form may be linked from a privacy notice.
 
 | Provider and request page | Route | Mainland China | Hong Kong | Macao | Taiwan | How to request |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -52,15 +52,17 @@ Run `python fuck_data_brokers.py find` after setup. Choose a provider by the ful
 
 ### Choosing a scope
 
-All routes start off. With `business off`, choose a single broker. For example, on a mainland profile use `python fuck_data_brokers.py letters --match Qixinbao` or `python fuck_data_brokers.py letters --match 企查猫`. On a Hong Kong profile use `python fuck_data_brokers.py forms --match "Dun & Bradstreet Hong Kong"`.
+**One batch.** Choose **A** on the first menu page or use `optout-all`. Review the recipients, including the **Exact name** rows. Choose **S** to send eligible first emails and prepare forms, **D** to save everything as drafts and forms, or **Enter** to cancel. A number review can be left out by pressing Enter at the number prompt. Skipped providers stay excluded. Existing first drafts are reused. Forms and browser or phone steps appear together on the local forms page. Nothing there is automatically submitted or opened.
+
+**One provider.** With `business off`, you can choose a single broker. For example, on a mainland profile use `python fuck_data_brokers.py letters --match Qixinbao` or `python fuck_data_brokers.py letters --match 企查猫`. On a Hong Kong profile use `python fuck_data_brokers.py forms --match "Dun & Bradstreet Hong Kong"`.
 
 `business on` includes the current group of work-contact brokers for your location in future runs. It excludes every **Exact name** row. The tool remembers the eligible list at the time you enable it. If you previously enabled the original two-broker list, choose again after updating. Check `find` before enabling more providers. Previously prepared requests and their history are separate from this setting.
 
 ### What the tool can do for the 16 previously manual services
 
-All 16 require a separate choice. Run `python fuck_data_brokers.py find` for the exact command and the source for your location.
+The one-time batch includes all locally eligible routes. For individual requests, run `python fuck_data_brokers.py find` for the exact command and the source for your location.
 
-**Eight accept email requests.** `letters --match NAME` creates a draft. After review, the existing `send` command can deliver queued mail. If you use a scheduled sender, check your drafts before its next run. An accepted message starts tracking. It cannot confirm removal.
+**Eight accept email requests.** `letters --match NAME` creates a draft. After review, the existing `send` command can deliver queued mail. Scheduled sends can pick up separately created drafts. First emails saved by `optout-all` wait for a manual send. An accepted message starts tracking. It cannot confirm removal.
 
 * Mainland China · For **企查查** use support if the company verification form is unavailable to you. **天眼查** may ask you to use in-app support. Request suppression of your own listed details. Neither request alters the official company register.
 * Mainland China · For **极光**, **友盟+** and **TalkingData**, request withdrawal from device analytics and ask for secure verification. These emails omit device IDs and saved lookup addresses. Use them only for services identified by your app. TalkingData supplies a device form if you already have the required identifier. The app operator may need to complete the change.

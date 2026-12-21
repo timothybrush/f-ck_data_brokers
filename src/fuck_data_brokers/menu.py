@@ -28,6 +28,8 @@ def menu():
         print('\n' + title + ' (' + str(page + 1) + '/' + str(len(pages)) + ')')
         for number in range(start, end):
             print('  ' + str(number + 1) + '. ' + MENU[number][1])
+        if page == 0:
+            print('  A. Opt out of all eligible brokers in my region')
         navigation = 'B. Back   ' * (page > 0) + 'F. Forward   ' * (page < len(pages) - 1)
         print('  ' + navigation + '0. Quit (Ctrl+Q)')
         try:
@@ -47,10 +49,14 @@ def menu():
             else:
                 print('Already on the ' + ('first' if target < 0 else 'last') + ' page.')
             continue
-        if number is None:
+        batch = choice in ('a', 'all', 'optout-all')
+        if number is None and not batch:
             print('Choose a listed number' + ''.join(', ' + key for key, shown in (('B', page > 0), ('F', page < len(pages) - 1)) if shown) + ' or 0.')
             continue
         def turn():
+            if batch:
+                with storage.one_at_a_time():
+                    return commands.do_optout_all(storage.load())
             if MENU[number - 1][0] in ('update', 'password'):  # neither command uses the state
                 return MENU[number - 1][2]()
             with storage.one_at_a_time():

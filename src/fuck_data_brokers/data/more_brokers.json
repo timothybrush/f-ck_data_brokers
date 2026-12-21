@@ -4396,6 +4396,41 @@
   "consumer.documents@lexisnexisrisk.com": "Checked 2026-12-20. LexisNexis Risk Solutions lists online, postal and phone requests on its consumer privacy page. The three registries list this documents mailbox. Use the published privacy choices in \"found\"."
  },
  "found": {
+  "ca-1151": {
+   "name": "Speedeon Data LLC",
+   "rights_url": "https://optout.speedeondata.com/",
+   "preferred": true,
+   "checked": "2026-12-21",
+   "why": "Speedeon links its dedicated opt-out page from https://speedeondata.com/privacy-policy/. The registration lists an accounting mailbox."
+  },
+  "ca-1860": {
+   "name": "Upwork, Inc.",
+   "rights_url": "https://privacy.upwork.com/",
+   "preferred": true,
+   "checked": "2026-12-21",
+   "why": "Use the Upwork privacy center to choose a privacy request. The registry lists a marketing technology mailbox. Avoid account deletion if you only want to opt out."
+  },
+  "tx-20260025": {
+   "name": "Rickenbacher Data LLC",
+   "rights_url": "https://www.datamasters.org/opt-out/",
+   "preferred": true,
+   "checked": "2026-12-21",
+   "why": "DataMasters directs consumers to this form or a dedicated phone line to stop marketing by mail, phone or email. The registration lists a sales mailbox."
+  },
+  "ca-1083": {
+   "name": "ContactOut Limited",
+   "rights_url": "https://contactout.com/optout",
+   "preferred": true,
+   "checked": "2026-12-21",
+   "why": "ContactOut publishes a dedicated profile opt-out form. The registry lists a named individual."
+  },
+  "ca-1320": {
+   "name": "Wiza, Inc.",
+   "rights_url": "https://wiza.co/optout-contact-info",
+   "preferred": true,
+   "checked": "2026-12-21",
+   "why": "Use the dedicated Wiza contact-information form to opt out of its directory. The registry lists a general enquiries mailbox."
+  },
   "ca-1337": {
    "name": "RecruitBot",
    "email": "privacy@recruitbot.com",

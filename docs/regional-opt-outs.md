@@ -16,9 +16,26 @@ Choose a company that already has your details. Start with a message it sent, a 
 
 Para Macau, execute `python fuck_data_brokers.py optout mo --lang pt`. Por defeito, o texto pede que cesse o marketing directo. Acrescente `--kind removal` para pedir também o apagamento, quando aplicável. Em caso de dúvida sobre a lei aplicável, use `optout general --lang pt`. A primeira linha é o assunto. Substitua o texto entre parênteses rectos pelo mínimo de dados que a entidade já conheça. Confirme o canal oficial antes de enviar. O programa não envia o pedido. Evite enviar documentos de identificação, identificadores de dispositivos ou códigos de verificação por correio electrónico.
 
-## Use the tool with a saved profile
+## Make all eligible requests in one go
 
-Use the [main branch](https://github.com/gary23w/f-ck_data_brokers/archive/refs/heads/main.zip) for this feature. Extract it and run these commands from the folder containing `fuck_data_brokers.py`. Select your place of residence in `setup`. It accepts Mainland China (`china`), Hong Kong (`hong_kong`), Macao (`macao`, also Macau) and Taiwan (`taiwan`). Use the corresponding location instead of a saved “Anywhere else” profile. If you have moved, review your old downloads and discard outdated copies yourself.
+[Download the main branch](https://github.com/gary23w/f-ck_data_brokers/archive/refs/heads/main.zip) and extract it. From the folder containing `fuck_data_brokers.py`, run the following command or choose **A** on the first menu page.
+
+```
+python fuck_data_brokers.py optout-all
+```
+
+1. Check the list for where you live. The tool uses your saved profile or asks for your location. Add `--preview` to check without saving. A company in your region might learn your name and email for the first time. To leave one out, run `skip NAME` after setup.
+2. Choose **S** to send the listed first emails and prepare forms, **D** to save drafts and forms, or press **Enter** to cancel. If you have no profile yet, enter your name and email. Only sending needs a connected mailbox or its settings.
+3. For a new HKJunkCall request enter your own +852 number, or for Whoscall your own +886 number. Press Enter to omit just that provider. Keep verification codes to yourself.
+4. Open **forms.html**. Review the instructions and submit forms yourself. Only then mark each submitted form with `sent REF`. Choose browser or phone steps separately. Opening a browser control can change its cookies.
+
+This is a one-time choice. Existing drafts are reused and skipped providers stay out. Only first requests in this review can go out. Your queued replies, reminders and `business` setting stay separate. A scheduled sender leaves these first drafts alone. After interruption, run `optout-all` again for the rest.
+
+With an assistant, use `fdb_optout_all` to preview the same list. Review it with the person and get their approval before passing the review code as `approved` with `action` set to `draft` or `send`. The assistant needs `FDB_SMTP_PASS` to send. Use the command line for OAuth.
+
+## Check sources or choose one provider
+
+Select your place of residence in `setup`. It accepts Mainland China (`china`), Hong Kong (`hong_kong`), Macao (`macao`, also Macau) and Taiwan (`taiwan`). Use the corresponding location instead of a saved “Anywhere else” profile. If you have moved, review your old downloads and discard outdated copies yourself.
 
 ```
 python fuck_data_brokers.py setup
@@ -33,11 +50,11 @@ Choose only a provider you recognise. Work-contact requests start off. For **Lus
 
 In mainland China, `letters --match 企查查` prepares a support request. `forms --match 水滴信用` prepares a local form sheet. In Taiwan, `letters --match 鄧白氏` asks to remove your personal business contact information. In Hong Kong the same provider uses `forms --match 鄧白氏` for marketing list exclusion.
 
-For your own number only, `letters --match HKJunkCall --my-number` in Hong Kong or `letters --match Whoscall --my-number` in Taiwan prompts for the number with +852 or +886. It appears in your draft and local request history. Never enter a verification code. Your scheduled sender can deliver a pending draft. Complete proof and submission yourself on the official service.
+For your own number only, `letters --match HKJunkCall --my-number` in Hong Kong or `letters --match Whoscall --my-number` in Taiwan prompts for the number with +852 or +886. It appears in your draft and local request history. Never enter a verification code. Your scheduled sender can deliver drafts created separately with `letters`. Complete proof and submission yourself on the official service.
 
 `control Vpon` opens the cookie control in Hong Kong, Macao and Taiwan. `control Bridgewell` is available in Taiwan. These links can affect the default browser. Use `find` to copy a link into another browser. `control 360` opens the mainland instructions to call from your own line.
 
-In these four regions, `business on` records the current group of eligible work-contact sellers for future runs. New sellers need a fresh opt-in. If your old setting has no saved list, review it and opt in again. Business directories and Dun & Bradstreet always require a separate selection. Leave `business` off for individual selections. Use `business off` to discard outstanding first drafts for work-contact sellers. After a change of location, old regional requests cannot be sent from a different region. Rerun `setup` and choose again. A 30-day reminder is a follow-up setting. It does not establish a statutory deadline.
+In these four regions, `business on` records the current group of eligible work-contact sellers for future runs. New sellers need a fresh opt-in. If your old setting has no saved list, review it and opt in again. Business directories and Dun & Bradstreet are available through `optout-all` or by name. Leave `business` off for individual selections. Use `business off` to discard outstanding first drafts for work-contact sellers. After a change of location, old regional requests cannot be sent from a different region. Rerun `setup` and choose again. A 30-day reminder is a follow-up setting. It does not establish a statutory deadline.
 
 ## Choose a draft
 

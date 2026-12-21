@@ -110,7 +110,7 @@ def load_brokers(state):
     gone = {key: broker['same_as'] if broker['same_as'] not in excluded else ''
             for key, broker in data['brokers'].items() if broker.get('same_as') and key not in excluded}
     dropped += forget(state, gone)
-    unwanted_business(state)  # a company the list now marks as a seller of work contacts: its unsent first letter goes, unless turned on
+    unwanted_business(state, refresh=True)  # a company the list now marks as a seller of work contacts: its unsent first letter goes, unless turned on
     unwanted_apps(state)  # when avoiding all app-* platforms, any unsent draft or form for one is discarded on refresh
     return {**taken, 'dropped': dropped, 'from': where}
 
@@ -262,8 +262,8 @@ def find_brokers(state, text='', limit=50):
     def unasked(key, broker):
         if broker.get('regional'):
             if broker['mode'] == 'named':
-                return 'only by full name, even with business on'
-            return 'not asked yet' if state.get('business') and key in state.get('regional_work', ()) else 'choose by full name or run business on'
+                return 'use optout-all or choose by full name, even with business on'
+            return 'not asked yet' if state.get('business') and key in state.get('regional_work', ()) else 'use optout-all, choose by full name or run business on'
         return app_status if is_app(key) else TEL_STATUS if key.startswith('tel-') else later if broker.get('business') else 'not asked yet'
 
     found = [{'name': b['name'], 'email': b.get('email', ''), 'website': b.get('website', ''), 'from': b.get('source', ''),
@@ -294,12 +294,13 @@ def business(state, on=None):
     return {'written_to': bool(state.get('business')), 'companies': sum(1 for b in regions.available(state).values() if b.get('business') and b.get('mode') != 'named' and not b.get('same_as')), 'what': regions.TIP if place in regions.PLACES else WORK_CONTACTS}
 
 
-def unwanted_business(state):
+def unwanted_business(state, refresh=False):
     """Unless the person turned work-contact sellers on, a first letter to one that nobody has seen yet is thrown away:
     after "business off", and after a list update marks a company already on their list as one. Returns how many."""
     if state.get('business'):
         return 0
-    gone = [ref for ref, r in state['requests'].items() if state['brokers'].get(r['broker'], {}).get('business') and r['state'] == 'draft' and not r['sent_at']]
+    gone = [ref for ref, r in state['requests'].items() if state['brokers'].get(r['broker'], {}).get('business')
+            and r['state'] == 'draft' and not r['sent_at'] and not (refresh and r.get('regional_batch'))]
     for ref in gone:
         del state['requests'][ref]
     return len(gone)
@@ -317,6 +318,15 @@ def skip_brokers(state, text, undo=False):
         return {'set_aside': records.clear_mail(state, records.follow_up(state, ref, label, 'skip'), sent=False)}
     if not want:
         raise errors.Oops('Say which brokers: a word from their name.')
+    if not request and state.get('profile') and not regions.region(state['profile']):
+        # The preview does not save its roster. Still allow skipping a directory exclusive to a batch.
+        from . import coverage
+        try:
+            for key, row in coverage.reviewed(coverage.market(state['profile'])).items():
+                if row.get('batch_only') and regions.contains(row, want):
+                    state['brokers'].setdefault(key, dict(row))
+        except errors.Oops:
+            pass  # An unrecognised market never disables the normal skip command.
     keys = [request['broker']] if request else [key for key, b in regions.available(state).items() if regions.contains(b, want)]
     skipped = set(state.get('skip', []))
     skipped = skipped - set(keys) if undo else skipped | set(keys)

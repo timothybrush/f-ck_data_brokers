@@ -22,6 +22,8 @@ COMMANDS = [
     ('apps', 'social media, shops and big tech (app-*): view their pages, or turn app-* emails off/on', [('text', dict(nargs='?', default='', help='part of a platform name, or "off" / "on" to toggle avoiding new app-* letters and forms')), ('--off', dict(action='store_true', help='avoid all app-* platforms: never draft new letters or forms for any app-* entry')), ('--on', dict(action='store_true', help='allow app-* platforms when named with --match'))]),
     ('telecom', 'your phone company in the US or Canada: stop it selling, sharing and marketing with your data', [('text', dict(nargs='?', default='', help='your carrier or brand, such as Bell or Visible; leave out to see them all')),
                                                                                                   ('--phone', dict(default=None, help='the phone number you have with it')), ('--drop', dict(action='store_true', help='it is not yours: write nothing new to it'))]),
+    ('optout-all', 'review brokers with documented coverage where you live and send or save together', [
+        ('--preview', dict(action='store_true', help='show destinations and remaining steps without saving or sending'))]),
     ('control', 'open a reviewed browser control or call instructions for your location', [('name', {})]),
     ('find', 'look through the broker list by name', [('text', dict(nargs='?', default=''))]),
     ('list', 'every request on one line, with the broker\'s own number for it', [('text', dict(nargs='?', default='', help='only companies whose name contains this text')), ('--page', dict(type=int, default=1)),
@@ -107,11 +109,11 @@ def run_cli(argv=None):
 
 
 @contextmanager
-def regional_output(state):
+def regional_output(state, force=False):
     """Keep Chinese names intact when a Windows pipe uses a legacy encoding."""
     output = sys.stdout
     encoding = getattr(output, 'encoding', None)
-    if (regions.region(state.get('profile')) and encoding and not output.isatty()
+    if ((force or regions.region(state.get('profile'))) and encoding and not output.isatty()
             and hasattr(output, 'reconfigure') and encoding.lower() not in ('utf-8', 'utf8')):
         with suppress(ValueError):
             output.reconfigure(encoding='utf-8')
@@ -126,6 +128,9 @@ def regional_output(state):
 
 def run_command(args):
     state = storage.load()
+    if args.command == 'optout-all':
+        with regional_output(state, force=True):
+            return commands.attempt(lambda: commands.do_optout_all(state, args.preview))
     if args.command not in ('brokers', 'auto'):  # these two bring the list up to date themselves, and say what came new
         roster.keep_current(state)
     if args.command == 'setup' and args.simplelogin is not None:

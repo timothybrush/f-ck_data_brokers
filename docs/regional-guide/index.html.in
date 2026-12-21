@@ -64,6 +64,9 @@ mark{border-radius:3px;color:inherit;background:#fff0b8;padding:.07em 0}
 .details{margin:22px 0 25px;padding:23px 26px}
 h2{font-size:20px;letter-spacing:-.4px;line-height:1.3}
 #hint{font-size:15px;margin:10px 0 0;color:#364e5d;max-width:98ch}
+#batch{margin-top:15px;padding:14px 16px;background:#edf7f5;border-left:3px solid var(--teal);font-size:15px;overflow-wrap:anywhere}
+#batch p{margin:4px 0 8px}
+#batch code{display:block;font-size:14px}
 #routes{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}
 #routes:not(:empty){margin-top:12px}
 #routes>div{padding:13px 0 12px;border-top:1px solid #dde6e6;}
@@ -102,7 +105,7 @@ footer{font-size:13px;padding:0 0 32px}
 <h2 id="subject"></h2>
 <div class="line bodyhead"><span class="cap" id="bodyLabel"></span><button id="copyBody" class="tiny"></button></div>
 <p id="body"></p></div><div class="note"><strong id="before"></strong><span id="warning"></span></div></article>
-<section class="card details"><h2 id="where"></h2><p id="hint"></p><div id="routes"></div><div class="row" id="sources"></div></section>
+<section class="card details"><h2 id="where"></h2><p id="hint"></p><div id="batch" hidden></div><div id="routes"></div><div class="row" id="sources"></div></section>
 </div></div>
 </main><footer id="foot"></footer><div id="notice" role="status" aria-live="polite"></div>
 <script id="data" type="application/json">@@DATA@@</script>
@@ -168,6 +171,15 @@ function render(focusKind=false) {
   el('body').replaceChildren(...current[1].split(/(\[[^\]]+\])/g).map(part=>part.startsWith('[')?element('mark',part):document.createTextNode(part)));
   show('where',u.where);
   show('hint',u.hints[idx]);
+  const batchText={
+    en:['Review all eligible providers together','In the project folder, run the command below or choose A in the menu. S sends the listed emails, D saves drafts. Submit forms and complete browser or phone steps yourself.'],
+    'zh-Hans':['一次核对本地区所有符合条件的服务商','在项目目录运行下方命令，或在主菜单按 A。按 S 发送列出的邮件，按 D 只保存草稿。请自行提交表单，并完成浏览器或电话操作。'],
+    'zh-Hant':['一次核對本地區所有符合條件的服務商','在專案資料夾執行以下指令，或在主選單按 A。按 S 寄出所列電郵，按 D 只儲存草稿。請自行提交表單，並完成瀏覽器或電話操作。'],
+    pt:['Rever todos os serviços elegíveis de uma só vez','Na pasta do projecto, execute o comando abaixo ou escolha A no menu. S envia as mensagens da lista e D guarda os rascunhos. Submeta os formulários e conclua os passos no navegador ou por telefone.']
+  }[locale];
+  el('batch').hidden=region==='general';
+  el('batch').replaceChildren(element('strong',batchText[0]),element('p',batchText[1]),
+                              element('code','python fuck_data_brokers.py optout-all'));
   const list=routes[region].slice();
   const group=(providers[region] || []).slice().sort((a,b)=>Number(b[2]===kind)-Number(a[2]===kind));
   const labels={en:['Coverage','Instructions'],'zh-Hans':['覆盖依据','操作说明'],'zh-Hant':['涵蓋範圍','操作說明'],pt:['Cobertura','Instruções']}[locale];

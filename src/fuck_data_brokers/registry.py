@@ -261,7 +261,7 @@ def designated(listed):
     return listed[0][1] if listed else ''
 
 
-def usable(brokers):
+def usable(brokers, fixes=None):
     """One entry per company. An address in "dead" (more_brokers.json) cannot receive mail, or answers that it is not read
     for privacy requests: the company keeps the address another registry lists for it, or none, and then its form is the way in.
     A company left with no address takes the one in "found", read on its own pages. A registry address normally wins.
@@ -269,7 +269,8 @@ def usable(brokers):
     replaces the registry route, even if the registry still lists another address.
     A "preferred_page" changes just the form for the named company on its own domain, preserving its email.
     Entries in "left_out" receive no letters or form sheets, including services that need a browser or device ID."""
-    fixes = corrections()
+    if fixes is None:
+        fixes = corrections()
     excluded = left_out(fixes)
     # Filter before choosing addresses. Even a secondary registration can otherwise supply a mailbox.
     brokers = {key: broker for key, broker in brokers.items() if key not in excluded}

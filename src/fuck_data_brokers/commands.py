@@ -10,7 +10,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from . import VERSION, addresses, cloudmail, errors, formcheck, inbound, laws, mailsettings, outbound, pages, person, prompts, records, regions, registry, replies, roster, storage, telecom, tracker
+from . import VERSION, addresses, batch, cloudmail, coverage, errors, formcheck, inbound, laws, mailsettings, outbound, pages, person, prompts, records, regions, registry, replies, roster, storage, telecom, tracker
 
 
 def pick_place(default):
@@ -116,6 +116,8 @@ def do_setup(state, mail=None, remember=False):
     rewritten = tracker.redraft(state)
     if saved['place'] in regions.PLACES:
         print('\n' + regions.TIP)
+    else:
+        print('Use "optout-all --preview" to see brokers with evidence for your location and "optout-all" to review them together.')
     if rewritten:
         print(str(len(rewritten)) + ' letter' + 's' * (len(rewritten) != 1) + ' not sent yet now carry these details.')
     if old['place'] == 'california':
@@ -311,8 +313,141 @@ def mail_password(profile, protocol):
     return mailsettings.password(profile, protocol) or prompts.read_prompt('App password for ' + profile['email'] + ' (not saved): ', secret=True)
 
 
-def do_send(state, limit=20):
+def deliver(state, limit, allow_new, *, first_refs=None):
+    """Use the configured mailbox after the caller has reviewed the exact scope."""
     profile = person.need_profile(state)
+    scope = {} if first_refs is None else {'first_refs': first_refs}
+    if mailsettings.load(profile).get('transport') in cloudmail.PROVIDERS:
+        return tracker.send_all(state, limit, interactive=True, first_letters=allow_new, **scope)
+    if not outbound.smtp_host(profile):
+        host = prompts.ask('Sending (SMTP) server (host or host:port) for ' + addresses.email_domain(profile['email'])
+                           + ', from your provider\'s help pages (Enter if you do not know it)')
+        if host:  # never guessed, kept for this run only
+            mailsettings.endpoint(profile, 'SMTP', env={**os.environ, 'FDB_SMTP_HOST': host})
+            os.environ['FDB_SMTP_HOST'] = host
+    outbound.check_sign_in(profile)
+    password = mail_password(profile, 'SMTP') if outbound.smtp_host(profile) else None
+    if first_refs is not None and not password:
+        raise errors.Oops('Your drafts are saved. Run "optout-all" again when you have your mailbox details.')
+    return tracker.send_all(state, limit, password, first_letters=allow_new, **scope)
+
+
+def review_all(review, preview=False):
+    title = laws.PLACES[review['place']][0]
+    if review['place'] not in regions.PLACES:
+        market = coverage.label(review['market'])
+        if market != title:
+            title += ' / ' + market
+    print('\n' + title + ' - one-time regional opt-out')
+    print('Coverage describes the market, not a match to your record. Use --preview to see sources.')
+    print('First emails, including work contacts (' + str(len(review['letters'])) + ')')
+    for item in review['letters']:
+        note = ' (needs your own number)' if item['number_required'] else ' (saved draft)' if item['ref'] else ''
+        if item['includes_number']:
+            note = ' (saved draft with your number)'
+        print('  ' + item['name'] + ' <' + item['to'] + '>' + note)
+        if preview:
+            print('    ' + item['proof'] + '  ' + item['evidence'])
+    print('Forms you submit yourself (' + str(len(review['forms'])) + ')')
+    for item in review['forms']:
+        print('  ' + item['name'] + (' (already waiting)' if item['ref'] else ''))
+        if preview:
+            print('    ' + item['proof'] + '  ' + item['evidence'])
+    for key, label in [('controls', 'Browser or phone steps you complete yourself'),
+                       ('skipped', 'Skipped by you'), ('unchanged', 'Already handled or unavailable')]:
+        if review[key]:
+            names = [row['name'] for row in review[key]] if key == 'controls' else review[key]
+            print(label + ': ' + ', '.join(names))
+    if len(review['letters']) > 100:
+        print('Large batch. Your mailbox may have a daily limit. You can resume with "optout-all".')
+    if review['letters']:
+        print(tracker.LETTERS_WARNING + ' To exclude a broker, cancel and run "skip NAME" after setup.')
+
+
+def do_optout_all(state, preview=False):
+    fresh = not state.get('profile')
+    if fresh:
+        residence = prompts.ask('Where do you live? Enter your country, US state, Quebec or setup location (list for options)')
+        if residence.lower() == 'list':
+            residence = pick_place('')
+        if coverage.plain(residence) in ('us', 'usa', 'unitedstates', 'unitedstatesofamerica'):
+            state_code = coverage.state_code(prompts.ask('Which US state or DC?'))
+            if not state_code:
+                raise errors.Oops(coverage.CHECK)
+            residence = 'US-' + state_code
+        elif coverage.plain(residence) in ('ca', 'can', 'canada'):
+            quebec = prompts.ask('Do you live in Quebec? (y/n)').lower()
+            if quebec not in ('yes', 'y', 'no', 'n'):
+                raise errors.Oops(coverage.CHECK)
+            residence = 'quebec' if quebec.startswith('y') else 'canada_other'
+        state['profile'] = coverage.choice(residence)
+    profile = state['profile']
+    place = profile['place']
+    if place in ('eu', 'other') and not (profile.get('country') or profile.get('batch_country')):
+        country = prompts.ask('Country for local coverage' + (' (Enter for EEA-wide lists only)' if place == 'eu' else ''))
+        if country:
+            code = coverage.country_names().get(coverage.plain(country))
+            if not code:
+                raise errors.Oops(coverage.CHECK)
+            profile['batch_country'] = code
+    if place == 'us_other' and not (profile.get('region') or profile.get('batch_state')):
+        state_name = prompts.ask('US state for local directories (Enter for nationwide lists only)')
+        if state_name:
+            if not coverage.state_code(state_name):
+                raise errors.Oops(coverage.CHECK)
+            profile['batch_state'] = coverage.state_code(state_name)
+    review = batch.plan(state)
+    review_all(review, preview)
+    if preview:
+        print('Preview only. Nothing saved or sent.')
+        return
+    if not review['letters'] and not any(not item['ref'] for item in review['forms']):
+        print('No new requests or unsent first letters.')
+        if not fresh:
+            print('Remaining steps: ' + pages.write_forms_page(state, place not in regions.PLACES))
+        return
+    if review['letters']:
+        answer = prompts.ask('S to send these emails and prepare forms, D for drafts and forms only, Enter to cancel').lower()
+        send = answer in ('s', 'send')
+        proceed = send or answer in ('d', 'draft', 'drafts')
+    else:
+        send = False
+        proceed = prompts.ask('Prepare the form sheets? (y/N)').lower() in ('y', 'yes')
+    if not proceed:
+        print('Cancelled. Nothing saved or sent.')
+        return
+    if fresh:
+        person.set_profile(state, prompts.ask('Full name'), prompts.ask('Email address'), '', '', '', place)
+        state['profile'].update(profile)
+    number = ''
+    for item in review['letters']:
+        if item['number_required']:
+            prefix = '+852' if review['place'] == 'hong_kong' else '+886'
+            raw = prompts.read_prompt('Your own ' + prefix + ' number for ' + item['name'] +
+                                      ' only, saved in that request (Enter to skip it): ', secret=True).strip()
+            if raw:
+                try:
+                    number = regions.own_number(review['place'], raw)
+                except errors.Oops as problem:
+                    print(problem)
+    result = batch.prepare(state, review, number)
+    if result['deferred']:
+        print('Left out for now: ' + ', '.join(result['deferred']))
+    print('Open for the remaining steps: ' + result['forms_page'])
+    print('Submit each form yourself, then run "sent REF" for that form. No site was opened.')
+    refs = result['first_refs']
+    if not refs:
+        print('No email to send.')
+    elif send:
+        print('Drafts saved before sending: ' + result['send_page'])
+        done = deliver(state, len(refs), True, first_refs=set(refs))
+        print('Email results: ' + ', '.join(done))
+    else:
+        print('Drafts saved. Nothing sent. Run "optout-all" again to send these together.\n  ' + result['send_page'])
+
+
+def do_send(state, limit=20):
+    person.need_profile(state)
     queue = tracker.send_queue(state, limit)
     allow_new = not tracker.needs_letters_warning(state)
     declined_new, held_new = False, False
@@ -328,17 +463,8 @@ def do_send(state, limit=20):
             held_new = True
     if not queue or (not allow_new and not any(item['label'] != 'request' for item in queue)):
         done = []
-    elif mailsettings.load(profile).get('transport') in cloudmail.PROVIDERS:
-        done = tracker.send_all(state, limit, interactive=True, first_letters=allow_new)
     else:
-        if not outbound.smtp_host(person.need_profile(state)):  # a provider it does not know (issue #44): ask, the way it asks for the password
-            host = prompts.ask('Sending (SMTP) server (host or host:port) for ' + addresses.email_domain(state['profile']['email']) + ', from your provider\'s help pages (Enter if you do not know it)')
-            if host:  # never guessed; kept for this run only, so "inbox" in the same session finds it too
-                mailsettings.endpoint(state['profile'], 'SMTP', env={**os.environ, 'FDB_SMTP_HOST': host})
-                os.environ['FDB_SMTP_HOST'] = host
-        outbound.check_sign_in(state['profile'])
-        password = mail_password(state['profile'], 'SMTP') if outbound.smtp_host(state['profile']) else None
-        done = tracker.send_all(state, limit, password, first_letters=allow_new)
+        done = deliver(state, limit, allow_new)
     if done:
         print('Sent: ' + ', '.join(done) + '\nThe clock is running. They hate that.')
     elif declined_new:

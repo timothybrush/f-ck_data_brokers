@@ -2,6 +2,8 @@
 
 🌐 **[Language guides](https://github.com/gary23w/f-ck_data_brokers/wiki/Language-guides)**　[English](#use-it-without-ai) · [简体中文](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Simplified) · [繁體中文](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Traditional) · [Português](https://github.com/gary23w/f-ck_data_brokers/wiki/Portuguese) · [Español](https://github.com/gary23w/f-ck_data_brokers/wiki/Spanish) · [Français](https://github.com/gary23w/f-ck_data_brokers/wiki/French)
 
+**[Opt out of all eligible brokers where you live](#opt-out-of-all-eligible-brokers)** · [Coverage by location](docs/batch-coverage.md) · [Broker-by-broker sources](docs/batch-sources.csv)
+
 [![Tests](https://github.com/gary23w/f-ck_data_brokers/actions/workflows/tests.yml/badge.svg)](https://github.com/gary23w/f-ck_data_brokers/actions/workflows/tests.yml)
 [![Stars](https://img.shields.io/github/stars/gary23w/f-ck_data_brokers?style=flat)](https://github.com/gary23w/f-ck_data_brokers/stargazers)
 [![Forks](https://img.shields.io/github/forks/gary23w/f-ck_data_brokers?style=flat)](https://github.com/gary23w/f-ck_data_brokers/forks)
@@ -254,11 +256,31 @@ A broker that refuses twice gets a final notice with seven days to act. After th
 - Write to a broker twice with the same request.
 - Tell you that you are deleted when all it knows is that a letter was sent.
 
+## Opt out of all eligible brokers
+
+Use the [main branch ZIP](https://github.com/gary23w/f-ck_data_brokers/archive/refs/heads/main.zip) if your installed version does not have the `optout-all` command. Extract it and run the commands from that folder.
+
+Choose **A** on the first menu page or run the following command. It works with every setup location. **Anywhere else** needs a country or territory with documented coverage.
+
+```
+python fuck_data_brokers.py optout-all
+```
+
+**Review once.** The tool shows eligible recipients for your saved location, including work contacts. On a first run it asks where you live, then for your name and email if you go ahead. Coverage does not prove a company has your data. Your request can give it your name and email. Use `optout-all --preview` to see the list without saving anything, or `skip NAME` after setup to exclude a provider.
+
+**Use your actual location.** Enter a country, the full name of a US state, `US-CA` for California or `Quebec`. Type `list` for the setup choices. With a broad European or US profile, you can enter your country or state to include local directories. Leave it blank to include only sources that cover the whole group. For **Anywhere else**, an unknown or missing location stops the batch.
+
+[Check the coverage table](docs/batch-coverage.md) or [look up a broker and its sources](docs/batch-sources.csv). A California, Oregon or Texas registration qualifies a company for that state. A separate source is needed elsewhere. The batch leaves out unverified markets, user-added addresses, account platforms and phone carriers. A broker may still need you to identify a listing or verify an address on its own site.
+
+* **S** sends the listed first emails through your mailbox and prepares the forms. **D** saves drafts and forms only. **Enter** cancels. Existing first drafts are reused. Pending replies and reminders stay in their own queue.
+* A new HKJunkCall or Whoscall request needs your own **+852** or **+886** number respectively. Press Enter to leave that request out. The number stays in that request and its draft.
+* Open the local forms page shown by the command. Complete verification and submit forms yourself. Record each submitted form with `sent REF`. Browser and phone controls have no reference.
+
+You can run the command again after an interruption. It keeps sent history and skips outstanding requests. The batch leaves `business` settings alone and keeps its unsent first letters out of scheduled sends. Your mailbox provider may limit daily sending, especially for states with hundreds of registrations. Resume with `optout-all` to keep delivery limited to this group. The separate `letters`, `auto` and `send` commands still use their existing rules and may include other recipients.
+
 ## Opt out in Chinese, English or Portuguese
 
-Use the [main branch ZIP](https://github.com/gary23w/f-ck_data_brokers/archive/refs/heads/main.zip) if your installed version does not have the `optout` command. Extract it and run the commands from that folder.
-
-**Mainland China, Hong Kong, Macao and Taiwan** each have a [reviewed list with sources for each region](docs/regional-coverage.md). Choose where you live in `setup` and run `find` to see the evidence and instructions. Only choose a provider if you have reason to think it holds your information.
+**Mainland China, Hong Kong, Macao and Taiwan** each have a [reviewed list with sources for each region](docs/regional-coverage.md). These locations use the same one-time command.
 
 | Where you live | Email drafts | Form sheets | Browser or phone controls |
 | --- | ---: | ---: | ---: |
@@ -267,7 +289,7 @@ Use the [main branch ZIP](https://github.com/gary23w/f-ck_data_brokers/archive/r
 | Macao | 3 | 4 | 1 |
 | Taiwan | 5 | 5 | 2 |
 
-Work-contact requests start off. To choose one provider, use its full name.
+To choose just one provider, leave `business` off and use its full name.
 
 ```
 python fuck_data_brokers.py letters --match "Lusha Systems, Inc"
@@ -278,9 +300,9 @@ The first command prepares a Chinese and English email for review. The second pr
 
 Run `python fuck_data_brokers.py find` for the exact command for each local provider. In mainland China, `letters --match 企查查` prepares a support request and `forms --match 水滴信用` prepares the steps for contact verification. For phone-label emails, use `letters --match HKJunkCall --my-number` in Hong Kong or `letters --match Whoscall --my-number` in Taiwan. The tool asks for your own number separately and includes it in the draft.
 
-[See what can be automated](docs/regional-coverage.md#what-the-tool-can-do-for-the-16-previously-manual-services). All 16 services previously listed as self-service require an individual choice. The eight email routes use the normal send queue. Five form sheets need you to submit the request. The remaining three open local browser controls or instructions for calling from the affected line. Opening a cookie control may change that browser’s settings.
+[See what can be automated](docs/regional-coverage.md#what-the-tool-can-do-for-the-16-previously-manual-services). The batch includes eligible services from the 16 previously listed as self-service. Eight accept email requests. Five form sheets need you to submit the request. The remaining three open local browser controls or instructions for calling from the affected line. Opening a cookie control may change that browser’s settings.
 
-`business on` saves only the work-contact providers you enable. Earlier settings without a saved list need a fresh opt-in. Check the list before enabling scheduled requests. Once you create an email draft, a scheduled sender can send it.
+`business on` saves only the work-contact providers you enable. Earlier settings without a saved list need a fresh opt-in. Check the list before enabling scheduled requests. A scheduled sender can deliver drafts created separately with `letters`.
 
 [Download the offline guide and 69 templates](https://raw.githubusercontent.com/wiki/gary23w/f-ck_data_brokers/guides/regional-opt-outs.zip) · [简体中文使用指南](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Simplified) · [繁體中文使用指南](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Traditional)
 
@@ -382,7 +404,7 @@ Pick where you live in setup. The tool uses that choice to select local brokers 
 
 **In Guyana?** The tool uses the broker’s privacy policy. [Act 18 of 2023](https://officialegazette.gov.gy/publications/8c58dcd0-d965-40bc-98dc-d0d965f0bce7) requires a commencement order. We have yet to verify one.
 
-**In the EU, UK or Brazil?** The broker list comes from US registries, because the US is where brokers are made to register. Your law still reaches them: the GDPR covers a company outside the EU that offers services to people in the EU or tracks what they do there (Article 3(2)), the UK GDPR does the same for people in the UK (Article 3(2)), and Brazil's law covers a company that processes the data of people in Brazil (Article 3). Add any broker from your own country with the `add` command.
+**In the EU, UK or Brazil?** Use `optout-all --preview` to see market-specific sources. For an EU profile, enter your country to include local directories. The ordinary broker list also includes US registrations whose coverage outside their state may be unknown.
 
 **In India?** Choose India in setup. The tool asks for deletion and written confirmation now. From [13 May 2027](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2336151), new requests also invoke sections 11 and 12 of the [Digital Personal Data Protection Act](https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf) for data you previously consented to have processed. Processing outside India must be linked to offering goods or services to people in India. Some public data and other processing are exempt. The [Rules](https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf) allow up to 90 days to answer a grievance. The tool's 30-day reminder is just a reminder.
 
@@ -491,11 +513,11 @@ The list comes from official public registries, where companies have to register
 - the [Oregon Division of Financial Regulation](https://dfr.oregon.gov/business/licensing/data-broker-registry)
 - the [Texas Secretary of State](https://texas-sos.appianportalsgov.com/data-broker-registry)
 
-Together that is more than 700 companies. You do not have to live in any of those states to write to them. A company registered in more than one place is written to once.
+The three registries cover more than 700 companies. `optout-all` uses each registration in its own state and combines duplicate entries for the same broker. Separate legal entities may share a mailbox.
 
 You can also [search Vermont’s registry](https://bizfilings.vermont.gov/databrokersearch/Search) by name or record number. The search requires human verification. The bundled list does not yet include a Vermont import. [Vermont’s spreadsheet requirement](https://legislature.vermont.gov/statutes/section/09/062/02446) takes effect on January 1, 2027.
 
-A job in this repository checks California's registry every hour. When a new broker registers there, it is on the list within the hour, and the commit says who it was. Oregon and Texas do not allow programs to fetch their lists, so those are downloaded by hand from the official pages and added with `update-list --from`.
+The batch uses the [shipped sources](docs/batch-coverage.md) so that its review works offline. Oregon and Texas publish lists for manual import with `update-list --from`. The ordinary `brokers` command can also check California for updates.
 
 The tool also fetches California's live registry when you ask for the list. A copy of everything, `brokers.json`, ships with the tool.
 

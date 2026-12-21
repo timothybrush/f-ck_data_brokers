@@ -14,6 +14,9 @@ def refresh_pages(state):
         for name, write in (('send.html', write_send_page), ('forms.html', write_forms_page), ('status.html', write_status_page)):
             if (storage.home() / 'outbox' / name).exists():
                 write(state)
+        for name, write in (('optout-send.html', write_send_page), ('optout-forms.html', write_forms_page)):
+            if (storage.home() / 'outbox' / name).exists():
+                write(state, batch=True)
 
 
 # The copy buttons. Browsers differ: the modern clipboard can be missing or refused, so there is an older method
@@ -30,10 +33,13 @@ def gmail_link(to, subject, body):
     return 'https://mail.google.com/mail/?view=cm&fs=1&to=' + urllib.parse.quote(to) + '&su=' + urllib.parse.quote(subject) + '&body=' + urllib.parse.quote(body)
 
 
-def write_send_page(state):
+def write_send_page(state, batch=False):
     """One page with every unsent email: a button that opens it in your mail program, and copy buttons if that fails.
     Free, works with any mailbox, needs no password and no setup."""
     cards, e, items = [], html.escape, records.unsent(state)
+    if batch:
+        items = [item for item in items if item['label'] == 'request'
+                 and state['requests'][item['ref']].get('batch_market')]
     follow_ups = [item['ref'] for item in items if item['label'] != 'request']
     for item in items:
         to, subject, body = item['to'], item['subject'], item['body']
@@ -56,6 +62,10 @@ def write_send_page(state):
                      '<p>Or copy and paste: <button data-copy="' + e(to) + '">Copy address</button> <button data-copy="' + e(subject) + '">Copy subject</button> '
                      '<button data-copy="' + e(body) + '">Copy letter</button></p><pre>' + e(body) + '</pre></section>')
     heading = 'letter' + 's' * (len(cards) != 1) + ' to send'
+    if batch:
+        return write_page('optout-send.html', 'Regional opt-outs', heading,
+                          'Run <code>optout-all</code> to send these together. If you send one yourself, mark only '
+                          'that letter with <code>sent REF</code>. Replace REF with its reference.', cards)
     if state.get('simplelogin'):
         return write_page('send.html', 'Letters to send', heading, 'SimpleLogin is on. Review these letters, then run <code>send</code>.', cards)
     return write_page('send.html', 'Letters to send', heading, 'Each button opens a ready letter in your own email. Press send, then come back for the next one. '
@@ -69,10 +79,10 @@ PAGE = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="wid
         'border:2px solid #000;background:#fff;color:#000;text-decoration:none;font:inherit;cursor:pointer}.go{background:#000;color:#fff}</style><h1>%d %s</h1><p>%s</p>%s')
 
 
-def write_page(name, title, heading, intro, cards):
+def write_page(name, title, heading, intro, cards, extra=''):
     path = storage.outbox(name)
     with storage.private_output(path) as page:
-        page.write((PAGE % (title, len(cards), heading, intro, ''.join(cards)) + COPY_SCRIPT).encode('utf-8'))
+        page.write((PAGE % (title, len(cards), heading, intro, ''.join(cards) + extra) + COPY_SCRIPT).encode('utf-8'))
     return str(path)
 
 
@@ -138,13 +148,35 @@ FILL_HELP = ('<p><a class="go" href="%s">Fill with my details</a> Drag this butt
              'The bookmark holds your name, email and phone: delete it when you are done if your browser syncs bookmarks.</p>')
 
 
-def write_forms_page(state):
+def regional_controls(state):
+    """Keep browser and telephone actions separate from tracked forms and their count."""
+    profile, e = state['profile'], html.escape
+    if not regions.consistent(profile):
+        return ''
+    language = 'zh-Hans' if profile['place'] == 'china' else 'zh-Hant'
+    links = []
+    for key, row in regions.reviewed(profile['place']).items():
+        if row['mode'] != 'manual' or key in state.get('skip', ()):
+            continue
+        label = 'Open browser control' if row['category'] == 'browser' else 'See instructions for calling'
+        links.append('<section><h2>' + e(row['name']) + '</h2><p>' + e(row['instructions']['en']) + ' '
+                     + e(row['instructions'][language]) + '</p><a href="' + e(row['rights_url'])
+                     + '" target="_blank" rel="noopener noreferrer">' + label + '</a></section>')
+    if not links:
+        return ''
+    return ('<h2>Separate steps you take yourself</h2><p>Opening a browser control can change your cookies. '
+            'These steps have no reference and are never marked sent.</p>' + ''.join(links))
+
+
+def write_forms_page(state, batch=False):
     from . import telecom  # it reads the lists, and storage, which they need, imports this module
     profile, cards, e = person.need_profile(state), [], html.escape
     location_buttons = ''.join('<button data-copy="' + e(profile[key]) + '">Copy ' + label + '</button> '
                                for key, label in (('city', 'locality'), ('region', 'region'), ('country', 'country or territory'))
                                if profile.get(key))
     for request in records.forms_waiting(state):
+        if batch and not request.get('batch_market'):
+            continue
         broker = state['brokers'][request['broker']]
         kind = ' <small>reminder</small>' if request.get('reminded') else ''
         note, hold = formcheck.saved_check(state, request)
@@ -171,11 +203,15 @@ def write_forms_page(state):
                      + guidance + ('<p><b>What it asks:</b> ' + e(note) + '</p>' if note else '') + ('<p><b>It needs:</b> ' + e(needs) + '.</p>' if needs else '') +
                      '<p>Paste as needed: ' + fields + '<button data-copy="' + e(request['body']) + '">Copy request text</button></p>'
                      '<pre>' + e(request['body']) + '</pre></section>')
+    if batch:
+        return write_page('optout-forms.html', 'Regional opt-outs', 'requests for review',
+                          'Review each destination. Complete verification on the official site and submit the form '
+                          'yourself. Use <code>sent REF</code> only after submitting that form.', cards)
     if regions.region(profile):
         return write_page('forms.html', 'Regional requests', 'requests for review',
                           'Check the service and purpose before you enter anything. Complete verification on the provider site. '
                           'Never email identity documents, verification codes or device IDs. '
-                          'Only after submitting a request, run <code>sent REF</code> with its reference.', cards)
+                          'Only after submitting a request, run <code>sent REF</code> with its reference.', cards, regional_controls(state))
     return write_page('forms.html', 'Forms to fill in', ('broker that hides' if len(cards) == 1 else 'brokers that hide') + ' behind a form', (FILL_HELP % e(fill_link(state)) if cards and not regions.region(profile) else '') + 'First confirm the page takes privacy requests. Avoid signup and trial forms. Check each step before entering personal details. '
                       'Choose "delete" and "do not sell or share" where offered. Give them only what is on this page. If you proceed, do their CAPTCHA and submit the request yourself. '
                       'If a form demands a photo of your ID, close the tab '
