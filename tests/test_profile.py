@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import commands, errors, laws, mcp_server, person, storage, templates, tracker
+from fuck_data_brokers import commands, errors, laws, mcp_server, person, regions, storage, templates, tracker
 
 from .support import FdbCase
 
@@ -100,8 +100,9 @@ class ProfileTests(FdbCase):
             self.assertTrue(all('https://' in step for step in steps), place)
             self.assertEqual(bool(steps), place in laws.US_PLACES or place in (
                 'canada_other', 'quebec', 'eu', 'uk', 'australia', 'new_zealand', 'india', 'turkey',
-                'south_korea', 'singapore', 'hong_kong', 'taiwan', 'philippines', 'spain', 'austria'), place)
-        self.assertEqual(len(seen), len(person.MORE))
+                'south_korea', 'singapore', 'hong_kong', 'taiwan', 'china', 'macao', 'philippines', 'spain', 'austria'), place)
+        direct = {b['rights_url'] for place in regions.PLACES for b in regions.manual(place)}
+        self.assertEqual(len(seen), len(person.MORE) + len(direct))
         self.assertTrue(all(place in laws.PLACES for places, _ in person.MORE for place in places))
         person.set_profile(self.state, 'Sample Person', 'sample@example.com', 'Town', '', '', 'uk')
         self.assertTrue(all('Do Not Call' not in step and 'credit' not in step.lower() for step in person.more(self.state)))

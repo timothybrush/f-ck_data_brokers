@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Opt-out letters | Fuck Data Brokers</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#13283b;--muted:#4f6475;--paper:#f4f6f6;--line:#d7e1e4;--teal:#11635e;--gold:#ffcf51;--sub:#f0f8f6}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.55 "Segoe UI","Microsoft YaHei","Microsoft JhengHei",Arial,sans-serif}
+header{background:var(--ink);color:#fff}
+main,.top,footer{width:min(1140px,91%);margin:auto}
+.row,.top,.toolbar,.line{display:flex;align-items:center;gap:12px}
+.top,.line,.toolbar{justify-content:space-between}
+.top{min-height:74px}
+.brand{font:bold 17px "Segoe UI",sans-serif;letter-spacing:-.45px}
+svg{width:18px;height:18px;flex-shrink:0;vertical-align:middle;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+.logo{width:35px;height:35px;stroke-width:2.5;color:var(--gold)}
+.lock{font-size:13px;color:#bfdfd6;gap:6px;margin-right:9px}
+.lock svg{width:15px}
+button,select{font:inherit;color:inherit;cursor:pointer}
+select{padding:10px 12px;border:1px solid #bfcdd3;background:white;border-radius:7px;min-width:0;width:100%;height:46px}
+.top select{color:#fff;background:#223d52;border:1px solid #4b6273;height:38px;font-size:14px;width:auto;padding:2px 8px}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #238391;outline-offset:3px}
+.top select:focus-visible{outline-color:var(--gold)}
+h1,h2,p{margin:0}
+.intro{padding:34px 0 26px}
+h1{font-size:clamp(31px,4vw,46px);letter-spacing:-1.45px;line-height:1.14;margin-bottom:10px}
+.intro p,.aside-note,footer,.small{color:var(--muted)}
+.layout{display:grid;grid-template-columns:312px minmax(0,1fr);gap:24px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 5px #10273804}
+aside{padding:21px}
+label,.legend,.cap{display:block;font-weight:700;font-size:14px;line-height:1.4}
+label span{display:block;margin-bottom:7px}
+label+label,.legend{margin-top:20px}
+select{font-size:15px;font-weight:500}
+#kinds{margin-top:7px;display:grid;gap:5px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);padding:8px 13px;background:#fff;border-radius:7px;font-size:14px;min-height:40px;font-weight:600}
+button:hover{background:#f2f6f6;border-color:#93a9b0}
+#kinds button{width:100%;background:transparent;border-color:transparent;padding:9px 10px;min-height:40px;justify-content:flex-start;line-height:1.35;font-weight:500;text-align:left;gap:11px}
+#kinds button::before{content:'';flex:0 0 13px;height:13px;border-radius:50%;border:1px solid #89a0aa;background:white}
+#kinds button:hover{background:#f1f5f5}
+#kinds [aria-pressed="true"]{background:var(--sub);border-color:#b4dad2;color:#095650;font-weight:650}
+#kinds [aria-pressed="true"]::before{background:var(--teal);border:1px solid var(--teal);box-shadow:inset 0 0 0 3px white}
+.layout>div{min-width:0}
+.toolbar{padding:15px 25px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tag{color:var(--teal);font-weight:650;font-size:15px}
+.tag::before{content:'';display:inline-block;vertical-align:1px;height:8px;width:8px;background:#208078;border-radius:50%;margin-right:8px}
+.actions{gap:8px}
+.primary{background:var(--gold);border-color:var(--gold)}
+.primary:hover{background:#f8be29;border-color:#e8b434}
+.paper{padding:22px 28px 26px;overflow-wrap:anywhere}
+.cap{color:var(--muted);font-size:12px;letter-spacing:1.15px;text-transform:uppercase}
+#subject{font-size:21px;font-weight:650;line-height:1.45}
+.line{margin-bottom:7px;min-height:25px}
+.bodyhead{padding-top:17px;margin-top:18px;border-top:1px solid var(--line)}
+.tiny{min-height:30px;min-width:34px;gap:4px;color:var(--teal);padding:4px 6px;border-color:transparent}
+#body{white-space:pre-wrap;line-height:1.77;letter-spacing:.01em;word-break:normal}
+mark{border-radius:3px;color:inherit;background:#fff0b8;padding:.07em 0}
+.note{padding:18px 27px;background:#fff9e7;border-top:1px solid #eddfb3;border-radius:0 0 13px 13px;font-size:14px;color:#52472b}
+.note strong{color:#41330c;display:block;margin-bottom:3px}
+.aside-note{padding-top:15px;border-top:1px solid var(--line);margin-top:14px;font-size:14px}
+.details{margin:22px 0 25px;padding:23px 26px}
+h2{font-size:20px;letter-spacing:-.4px;line-height:1.3}
+#hint{font-size:15px;margin:10px 0 0;color:#364e5d;max-width:98ch}
+#routes{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}
+#routes:not(:empty){margin-top:12px}
+#routes>div{padding:13px 0 12px;border-top:1px solid #dde6e6;}
+#routes p{font-size:14px;margin-top:3px;line-height:1.5}
+a{color:#075c60;font-weight:650;text-decoration:underline;text-decoration-color:#93bebc;text-underline-offset:3px;font-size:15px}
+a:hover{color:#083d43;text-decoration-color:currentColor}
+a::after{content:' ↗';font-size:.8em}
+#sources{flex-wrap:wrap;gap:8px 18px}
+#sources:not(:empty){border-top:1px solid var(--line);padding-top:16px}
+#sources a{font-size:14px}
+footer{font-size:13px;padding:0 0 32px}
+#notice{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);color:white;background:var(--ink);border-radius:10px;font-weight:600;box-shadow:0 3px 8px #13283b18}
+#notice:not(:empty){padding:10px 20px}
+@media(max-width:910px){.layout{grid-template-columns:250px minmax(0,1fr);gap:14px}aside{padding:17px}.paper,.note,.toolbar{padding:17px 20px}.toolbar{gap:10px}.actions{gap:5px}.primary,.actions button{padding:8px 11px}}
+@media(max-width:740px){
+.top{min-height:61px;gap:6px}.brand{font-size:14px;gap:8px}.logo{width:28px;height:28px}.lock{display:none}.top select{font-size:13px;max-width:111px}.intro{padding:23px 0 18px}.intro p{font-size:15px}.layout{display:block}aside{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}label{min-width:0}label select{font-size:14px;padding:7px}label+label,.legend{margin:0}.legend,#kinds,.aside-note{grid-column:1/-1}.legend{margin-top:6px}#kinds{margin:0;grid-template-columns:1fr 1fr;gap:5px}#kinds button{font-size:13px;padding:8px;gap:8px;border-color:var(--line)}.aside-note{margin-top:0;padding-top:10px;font-size:13px}#routes{display:block}.details{padding:19px}.paper,.note,.toolbar{padding:15px 17px}.tag{font-size:14px}#subject{font-size:19px}#body{line-height:1.7}.actions button{padding:7px 9px;font-size:13px}.actions button svg{width:16px}.tiny{min-height:37px;min-width:40px}}
+@media(max-width:370px){.brand{font-size:12px}aside{padding:12px}.layout{font-size:15px}#kinds button{font-size:12px}h1{font-size:28px}.actions{width:100%}.actions button{flex:auto}}
+@media print{header,aside,.intro,.actions,button,.details,footer,#notice{display:none!important}body{background:white}.layout{display:block}main{width:100%}.card{border:0;box-shadow:none}}
+</style>
+<header><div class="top">
+<div class="row brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 6h20M6 13h9m4 0h7M6 20h4m5 0h11M6 27h20" /><path d="M27 3 5 30" stroke="#13283b" stroke-width="6"/><path d="M26 2 5 30" stroke="#fff" /></svg>F*CK DATA BROKERS</div>
+<div class="row"><div class="row lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><span id="offline"></span></div><select id="ui" aria-label="Interface language / 界面语言 / 介面語言 / Língua"><option value="en">English</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option><option value="pt">Português</option></select></div></div></header>
+<main><noscript>Open the plain text files in the ZIP if JavaScript is off. 请使用压缩包内的纯文本。請使用壓縮檔內的純文字。 Use os textos do ficheiro ZIP.</noscript>
+<div class="intro"><h1 id="title"></h1><p id="description"></p></div>
+<div class="layout">
+<aside class="card">
+<label><span id="heading"></span><select id="region"></select></label>
+<label><span id="language"></span><select id="lang"></select></label>
+<div class="legend" id="kind"></div><div role="group" id="kinds" aria-labelledby="kind"></div>
+<p id="info" class="aside-note"></p></aside>
+<div>
+<article class="card">
+<div class="toolbar"><div class="tag" id="tag"></div><div class="row actions"><button id="save"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span id="saveText"></span></button><button id="copy" class="primary"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></svg><span id="copyText"></span></button></div></div>
+<div class="paper">
+<div class="line"><span class="cap" id="subLabel"></span><button id="copySubject" class="tiny"></button></div>
+<h2 id="subject"></h2>
+<div class="line bodyhead"><span class="cap" id="bodyLabel"></span><button id="copyBody" class="tiny"></button></div>
+<p id="body"></p></div><div class="note"><strong id="before"></strong><span id="warning"></span></div></article>
+<section class="card details"><h2 id="where"></h2><p id="hint"></p><div id="routes"></div><div class="row" id="sources"></div></section>
+</div></div>
+</main><footer id="foot"></footer><div id="notice" role="status" aria-live="polite"></div>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const {texts, ui, links, routes, sources, providers, commands} = JSON.parse(el('data').textContent);
+const languages = {'zh-Hans':'简体中文','zh-Hant':'繁體中文',en:'English',pt:'Português'};
+const places = ['cn','hk','mo','tw','general'];
+const types = ['marketing','removal','profile','followup','verify','listing','device'];
+const names = ['en','zh-Hans','zh-Hant','pt'];
+let region = 'cn', lang = 'zh-Hans', kind = 'marketing', current, noticeTimer;
+function element(name,text,cls) {
+  const node = document.createElement(name);
+  node.textContent = text;
+  if(cls) node.className=cls;
+  return node;
+}
+function show(id, text){el(id).textContent=text;}
+function pick(id,choices,selected){
+  const sel=el(id);
+  sel.replaceChildren(...choices.map(([id,label])=>new Option(label,id)));
+  sel.value = selected;
+}
+function link(id,title){
+  const a=element('a',title);
+  a.href=links[id]; a.target='_blank'; a.rel='noreferrer noopener';
+  return a;
+}
+function render(focusKind=false) {
+  const locale=el('ui').value, u=ui[locale], idx=places.indexOf(region);
+  document.documentElement.lang=locale;
+  document.title=u.title+' | Fuck Data Brokers';
+  ['title','description','offline','heading','language','kind','before','warning','foot'].forEach(id=>show(id,u[id]));
+  pick('region',places.map((id,i)=>[id,u.regions[i]]),region);
+  const variants = texts[region];
+  pick('lang',Object.keys(variants).map(id=>[id,languages[id]]),lang);
+  const available=variants[lang];
+  if(!available[kind]) kind='marketing';
+  current=available[kind];
+  const buttons=types.filter(type=>available[type]).map(type=>{
+    const b=element('button',u.labels[types.indexOf(type)]);
+    b.setAttribute('aria-pressed',String(kind===type));
+    b.addEventListener('click',()=>{kind=type;render(true)});
+    return b;
+  });
+  el('kinds').replaceChildren(...buttons);
+  if(focusKind) buttons.find(b=>b.getAttribute('aria-pressed')==='true').focus({preventScroll:true});
+  show('info',u.info[types.indexOf(kind)]);
+  show('tag',u.regions[idx]);
+  show('subLabel',u.subject);
+  show('bodyLabel',u.body);
+  show('copyText',u.copy);
+  show('saveText',u.save);
+  const copyIcon=el('copy').firstElementChild;
+  for (const [id,key] of [['copySubject','subject'],['copyBody','body']]){
+    el(id).replaceChildren(copyIcon.cloneNode(true));
+    el(id).title = u.copyOne+' · '+u[key];
+    el(id).setAttribute('aria-label',el(id).title);
+  }
+  show('subject',current[0]);
+  el('subject').lang=lang; el('body').lang=lang;
+  el('body').replaceChildren(...current[1].split(/(\[[^\]]+\])/g).map(part=>part.startsWith('[')?element('mark',part):document.createTextNode(part)));
+  show('where',u.where);
+  show('hint',u.hints[idx]);
+  const list=routes[region].slice();
+  const group=(providers[region] || []).slice().sort((a,b)=>Number(b[2]===kind)-Number(a[2]===kind));
+  const labels={en:['Coverage','Instructions'],'zh-Hans':['覆盖依据','操作说明'],'zh-Hant':['涵蓋範圍','操作說明'],pt:['Cobertura','Instruções']}[locale];
+  const cards=group.map(([id,title,category,copy])=>{
+    const div=document.createElement('div');
+    div.append(link(id,title),element('p',copy[locale],'small'));
+    const example=element('p','','small');
+    example.style.overflowWrap='anywhere';
+    example.append(element('code','python fuck_data_brokers.py '+commands[id]));
+    div.append(example);
+    const more=element('p','','small');
+    more.append(link(id+'-coverage',labels[0]));
+    if(links[id+'-instructions']) more.append(' · ',link(id+'-instructions',labels[1]));
+    div.append(more);
+    return div;
+  });
+  el('routes').replaceChildren(...cards,...list.map(([id,title,...copy])=>{
+    const div=document.createElement('div');
+    div.append(link(id,title),element('p',copy[names.indexOf(locale)],'small'));
+    return div;
+  }));
+  const refs=sources[region].slice();
+  el('sources').replaceChildren(...(refs.length?[element('strong',u.source,'cap'),...refs.map(([id,title])=>link(id,title))]:[]));
+  show('notice','');
+}
+function notify(text) {
+  clearTimeout(noticeTimer);
+  show('notice',text);
+  noticeTimer=setTimeout(()=>show('notice',''),2300);
+}
+async function copyText(text) {
+  const u=ui[el('ui').value];
+  try { await navigator.clipboard.writeText(text); notify(u.copied); }
+  catch {
+    const area=document.createElement('textarea'), prev=document.activeElement;
+    area.readOnly=true; area.value=text; area.style.cssText='position:fixed;top:0;left:-10000px';
+    document.body.append(area);
+    try {area.select();notify(document.execCommand('copy')?u.copied:u.fail);}
+    catch {notify(u.fail);}
+    finally {area.remove(); prev.focus({preventScroll:true});}
+  }
+}
+el('ui').onchange=()=>render();
+el('region').onchange=()=>{
+  region=el('region').value;
+  lang=Object.keys(texts[region])[0];
+  render();
+};
+el('lang').onchange=()=>{lang=el('lang').value;render();};
+el('copySubject').onclick=()=>copyText(current[0]);
+el('copyBody').onclick=()=>copyText(current[1]);
+el('copy').onclick=()=>copyText(current.join('\n\n'));
+el('save').onclick=()=>{
+  const resource=URL.createObjectURL(new Blob([current.join('\n\n')+'\n'],{type:'text/plain;charset=utf-8'}));
+  const a=document.createElement('a');
+  a.href=resource;a.download=[region,lang,kind].join('-')+'.txt';
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(resource),3000);
+};
+render();
+</script></html>

@@ -2,13 +2,17 @@
 
 import re
 
-from . import errors, laws
+from . import errors, laws, regions
 
 
 def set_profile(state, name, email, city, region, country, place, email2='', reply_only=False, alias_domain=''):
     """reply_only: `email` is a mailbox made only for these requests, so no broker can hold it. Letters then give
     brokers only the addresses in `email2` to find you by, and ask them not to add the new address to your records.
     alias_domain: your own catch-all domain; each broker is then written from an address of its own there."""
+    place = regions.alias(str(place)) or place
+    location = regions.alias(str(country))
+    if location and location != place:
+        raise errors.Oops(regions.CHECK + ' Country or territory matches ' + laws.PLACES[location][0] + '.')
     name = ' '.join(name.split()) if isinstance(name, str) else ''
     email, reply_only, alias_domain = str(email).strip(), reply_only is True, str(alias_domain or '').strip().lower().lstrip('@')
     others = [address.strip() for address in str(email2 or '').split(',') if address.strip()]  # brokers may hold several
@@ -19,6 +23,10 @@ def set_profile(state, name, email, city, region, country, place, email2='', rep
               (not alias_domain or re.fullmatch(r'([a-z0-9-]+\.)+[a-z]{2,}', alias_domain), 'That does not look like a domain, such as optout.example.com.')]
     if not all(fine for fine, _ in checks):
         raise errors.Oops(next(why for fine, why in checks if not fine))
+    previous = state.get('profile') or {}
+    if previous.get('place') != place and (place in regions.PLACES or regions.region(previous)):
+        state.pop('regional_work', None)
+        state['business'] = False  # no carry-over of a broad work-contact choice to a new region
     state['profile'] = {'name': name, 'email': email, **({'email2': email2} if email2 else {}), **({'alias_domain': alias_domain} if alias_domain else {}), 'city': ' '.join(str(city).split()), 'region': ' '.join(str(region).split()), 'country': ' '.join(str(country).split()), 'place': place, **({'reply_only': True} if reply_only else {})}
     return state['profile']
 
@@ -85,6 +93,8 @@ MORE = [(('california',), DROP_TIP),  # more than brokers: each step is free, an
         (('new_zealand',), 'Got a phishing email or text, or another online scam? Report it to the National Cyber Security Centre, online or by phone. https://www.ncsc.govt.nz/report/'),
         (('south_korea',), 'For a dispute over your personal information, you can apply to the Personal Information Dispute Mediation Committee online or in writing. The PIPC explains the process at https://pipc.go.kr/eng/user/lgp/ntp/dpm/introduction.do'),
         (('singapore',), 'Choose which telemarketing calls, texts and faxes to block for your Singapore number on the Do Not Call Registry. You can register for each separately at https://www.dnc.gov.sg/consumer/register'),
+        (('china',), 'Use optout cn to object to marketing. For an app collecting personal information improperly, check the reporting options at https://12321.cn/user'),
+        (('macao',), 'Use optout mo --lang pt or optout mo for a marketing objection. For complaints see the Personal Data Protection Bureau at https://www.dspdp.gov.mo/en/complaints.html'),
         (('hong_kong',), 'Hong Kong has separate do-not-call registers for commercial faxes, short messages and pre-recorded telephone messages. See https://www.ofca.gov.hk/en/consumer_focus/guide/others/uemo/dnc_public/public_info_dnc/index.html'),
         (('taiwan',), 'You can check your personal credit score in Chinese through the Joint Credit Information Center. The first score-only inquiry each calendar year is free. See https://www.jcic.org.tw/main_en/docDetail.aspx?docid=142&pid=393&uid=398'),
         (('philippines',), 'The NPC page on data subject rights explains access, rectification, objection and erasure or blocking, and links the complaint form. https://privacy.gov.ph/data-subject-rights/'),
@@ -101,7 +111,12 @@ MORE = [(('california',), DROP_TIP),  # more than brokers: each step is free, an
 def more(state):
     from . import registry
     place = need_profile(state)['place']
-    return [text for places, text in MORE if place in places] + registry.identifier_steps(place)
+    if regions.region(state['profile']) and not regions.consistent(state['profile']):
+        return [regions.CHECK]
+    steps = [text for places, text in MORE if place in places]
+    if place in regions.PLACES:
+        return steps + [b['name'] + ' — ' + b['instructions']['en'] + ' ' + b['rights_url'] for b in regions.manual(place)]
+    return steps + registry.identifier_steps(place)
 
 
 def need_profile(state):

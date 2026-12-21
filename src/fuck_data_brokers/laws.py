@@ -1,6 +1,6 @@
 """The law: which law a letter quotes for where you live, how long a broker gets, and where to complain."""
 
-from . import clock
+from . import clock, optouts, regions
 
 
 # Where you live decides which law your letter quotes.
@@ -76,6 +76,8 @@ PLACES = {
     'suriname': ('Suriname', 'policy'),
     'paraguay': ('Paraguay', 'ley_7593'),
     'philippines': ('Philippines', 'ph_dpa'),
+    'china': ('Mainland China', 'cn_pipl'),
+    'macao': ('Macao', 'mo_pdpa'),
     'other': ('Anywhere else', 'policy'),
 }
 US_PLACES = ('california', 'colorado', 'connecticut', 'delaware', 'indiana', 'iowa', 'kentucky', 'maryland', 'minnesota', 'montana', 'nebraska', 'new_hampshire', 'new_jersey', 'oregon', 'rhode_island', 'tennessee', 'texas', 'utah', 'virginia', 'us_other')  # every US choice: an entry for "another US state" names them all, and the US tips show for each
@@ -119,6 +121,7 @@ US_PLACES = ('california', 'colorado', 'connecticut', 'delaware', 'indiana', 'io
 DEADLINE_DAYS = {'ccpa': 45, 'njdpa': 45, 'vcdpa': 45, 'mncdpa': 45, 'ndpa': 45, 'nh_507h': 45, 'ocpa': 45, 'dpdpa': 45, 'mcdpa': 45, 'icdpa': 90, 'tx_541': 45, 'ucpa': 45, 'in_cdp': 45, 'ky_cdpa': 45, 'modpa': 45, 'ri_dtppa': 45, 'cpa': 45, 'ctdpa': 45, 'tipa': 45, 'us_other': 45, 'pipeda': 30, 'quebec': 30, 'gdpr': 30, 'es_gdpr': 30, 'uk_gdpr': 30, 'lgpd': 30, 'au_privacy': 30, 'nz_privacy': 35, 'fadp': 30, 'lfpdppp': 30, 'popia': 30, 'appi': 30,
                  'ley_19628': 30, 'ley_25326': 30, 'ley_1581': 30, 'lopdp_ec': 30, 'ley_29733': 30, 'ley_18331': 30, 'il_privacy': 30, 'dpdp': 30, 'kvkk': 30,
                  'kr_pipa': 30,
+                 'cn_pipl': 30, 'mo_pdpa': 30,  # reminders, not statutory response periods
                  'ph_dpa': 45,
                  'sg_pdpa': 30,
                  'hk_pdpo': 30,
@@ -141,6 +144,8 @@ DEADLINE_DAYS = {'ccpa': 45, 'njdpa': 45, 'vcdpa': 45, 'mncdpa': 45, 'ndpa': 45,
                  'bs_dpa': 40, 'ley_7593': 30, 'policy': 30}
 
 LAW_NAME = {
+    'cn_pipl': 'Mainland China PIPL marketing objection and removal request',
+    'mo_pdpa': 'Macao personal data and direct marketing objection',
     'ccpa': 'California Consumer Privacy Act deletion and opt-out request',
     'njdpa': 'New Jersey Data Privacy Act deletion and opt-out request (N.J.S.A. 56:8-166.10)',
     'vcdpa': 'Virginia Consumer Data Protection Act deletion and opt-out request (Code of Virginia section 59.1-577)',
@@ -208,6 +213,8 @@ LAW_NAME = {
 }
 
 LAW_TEXT = {
+    'cn_pipl': '\n\n'.join(optouts.REQUESTS['cn']['en']),
+    'mo_pdpa': '\n\n'.join(optouts.REQUESTS['mo']['en']),
     'ccpa': 'Under the California Consumer Privacy Act, Cal. Civ. Code section 1798.105, I request that you delete all personal information you hold about me and direct your service providers and contractors to do the same. Under section 1798.120 I also direct you not to sell or share my personal information. Please confirm within the time the law allows, and state the categories of information deleted or the specific reason any part of this request is declined.',
     'njdpa': 'I am a resident of New Jersey and a "consumer" under New Jersey\'s P.L.2023, c.266 (N.J.S.A. 56:8-166.4 et seq.), the New Jersey Data Privacy Act. Under N.J.S.A. 56:8-166.10(a)(3) I request that you delete personal data concerning me. Under N.J.S.A. 56:8-166.10(a)(5) I opt out of the processing of my personal data for the purposes of targeted advertising, the sale of personal data, and profiling in furtherance of decisions that produce legal or similarly significant effects concerning me. Under N.J.S.A. 56:8-166.10(a)(1) I also ask you to confirm whether you process my personal data. '
              'N.J.S.A. 56:8-166.7(a) requires you to respond within 45 days of receiving this request, and 56:8-166.7(d) requires that response free of charge. If you decline to act on any part of it, 56:8-166.7(c) requires you to tell me, not later than 45 days after receipt, the justification for declining and how to appeal. Under 56:8-166.7(e) a controller is not required to authenticate an opt-out request, so whatever else you decide, stop selling my personal data and processing it for targeted advertising and profiling now. A controller that obtained my data from a source other than me complies with this deletion request, under 56:8-166.10(b), either by deleting it or by retaining only a record of this request and the minimum data necessary to keep my personal data deleted, and using that record for nothing else. The Act applies to a controller that processes the personal data of at least 25,000 consumers and derives revenue from the sale of personal data (56:8-166.5(b)).',
@@ -300,6 +307,10 @@ DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['gdpr']
 
 # Where to complain when a broker refuses. Read from each regulator's own pages.
 REGULATOR = {
+    'cn_pipl': ('the competent personal information protection authority in mainland China',
+                'Keep your request and any refusal. Check which authority handles this activity under Article 65 of the PIPL.'),
+    'mo_pdpa': ('the Personal Data Protection Bureau of Macao (DSPDP)',
+                'Keep the objection and response. Check the complaint routes at https://www.dspdp.gov.mo/en/complaints.html.'),
     'ccpa': ('the California Privacy Protection Agency', 'File at https://cppa.ca.gov/webapplications/complaint (anyone may complain; you do not need to live in California). The Attorney General also takes complaints: https://oag.ca.gov/contact/consumer-complaint-against-business-or-company'),
     'pipeda': ('the Office of the Privacy Commissioner of Canada', 'File at https://www.priv.gc.ca/en/report-a-concern/file-a-formal-privacy-complaint/file-a-complaint-about-a-business/ . They expect you to have tried the company first (you have). Complain within six months of the refusal. If the company is in Alberta or British Columbia and your information never left that province, the province\'s own Act applies instead and its commissioner takes the complaint once you have complained to the company: https://oipc.ab.ca/privacy-correction-complaint/ or https://www.oipc.bc.ca/forms/individuals/complaint-and-request-for-review/'),
     'quebec': ('the Commission d\'accès à l\'information du Québec', 'For a refused or unanswered section 28 or 28.1 request, submit an application for examination of a disagreement (sections 42 and 43) within 30 days of the refusal or deadline using https://www.cai.gouv.qc.ca/uploads/pdfs/CAI_FO_Rev_Examen_Mesentente.pdf and email it with your request and any reply to cai.communications@cai.gouv.qc.ca . To report unlawful data practices generally, use https://plainte.cai.gouv.qc.ca/ .'),
@@ -382,8 +393,12 @@ REGULATOR = {
 NOTICE_DAYS = 7
 
 
-def covers(place, entry):
+def covers(place, entry, key=''):
     """An EU-wide listing includes each EU setup choice. A country-only listing stays local."""
+    if place in regions.PLACES:
+        return regions.matches(place, key, entry)
+    if key.startswith('step-') or entry.get('regional'):
+        return False
     only = entry.get('only', PLACES)
     return place in only or (place in ('spain', 'austria') and 'eu' in only)
 

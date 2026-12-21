@@ -12,7 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import VERSION, addresses, clock, errors, records
+from . import VERSION, addresses, clock, errors, records, regions
 
 
 # Companies that run privacy request forms for many brokers. A link in a broker's reply is kept, and a form page is
@@ -434,6 +434,10 @@ def check_form(url, broker, read=None):
 def request_form(state, request):
     """The form for this request: the one their reply named, or their privacy page."""
     broker = state['brokers'][request['broker']]
+    if not regions.allowed(state, request):
+        return ''
+    if broker.get('regional'):
+        return broker['rights_url']
     return deletion_page(request.get('form_url') or addresses.form_url(broker), broker)
 
 
@@ -453,6 +457,9 @@ def form_check(state, ref, url=''):
     if not request:
         raise errors.Oops('No request with reference ' + str(ref) + '.')
     broker = state['brokers'][request['broker']]
+    regions.require(state, request)
+    if broker.get('regional') and url and url != broker['rights_url']:
+        raise errors.Oops(regions.BLOCKED)
     given = str(url or '').strip()  # a Google Form the person gives is read for them; reading it does not make it the broker's
     url = given or request_form(state, request)
     if not url:

@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import person, registry, roster, storage, tracker
+from fuck_data_brokers import person, regions, registry, roster, storage, tracker
 
 
 REGISTRY = (
@@ -49,6 +49,8 @@ class FdbCase(unittest.TestCase):
 
     def sent_request(self, place='california'):
         self.person(place)
+        if place in regions.PLACES:
+            roster.business(self.state, True)
         request = tracker.prepare(self.state, 1)[0]
         tracker.mark_sent(self.state, [request['ref']])
         return request

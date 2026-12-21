@@ -4,7 +4,7 @@ import html
 import json
 import urllib.parse
 
-from . import formcheck, person, records, storage
+from . import formcheck, person, records, regions, storage
 
 
 def refresh_pages(state):
@@ -154,15 +154,29 @@ def write_forms_page(state):
                          '" target="_blank" rel="noopener noreferrer">Inspect the page</a></p></section>')
             continue
         needs = telecom.form_needs(request['broker'])
+        guidance = ''
+        if broker.get('regional'):
+            language = 'zh-Hans' if profile['place'] == 'china' else 'zh-Hant'
+            guidance = ('<p>' + e(broker['instructions']['en']) + ' ' + e(broker['instructions'][language]) + '</p>'
+                        '<p><a href="' + e(broker['contact_source']) + '" target="_blank" rel="noopener noreferrer">Provider instructions</a></p>')
         phone = (state.get('telecom') or {}).get(request['broker'], {}).get('phone', '')
+        if regions.private_form(broker):
+            fields = 'Only paste text if the site has a request box. Enter your own contact or device details on the official page. '
+        else:
+            fields = ('<button data-copy="' + e(profile['name']) + '">Copy name</button> '
+                      + ''.join('<button data-copy="' + e(address) + '">Copy ' + 'other ' * bool(n) + 'email</button> ' for n, address in enumerate(person.lookup_emails(profile)))
+                      + ('' if broker.get('regional') else location_buttons) + ('<button data-copy="' + e(phone) + '">Copy phone</button> ' if phone else ''))
         cards.append('<section><h2>' + e(broker['name']) + ' <small>' + e(request['ref']) + '</small>' + kind + '</h2>'
                      '<p><a class="go" href="' + e(formcheck.request_form(state, request)) + '" target="_blank" rel="noopener noreferrer">Open their form</a></p>'
-                     + ('<p><b>What it asks:</b> ' + e(note) + '</p>' if note else '') + ('<p><b>It needs:</b> ' + e(needs) + '.</p>' if needs else '') +
-                     '<p>Paste as needed: <button data-copy="' + e(profile['name']) + '">Copy name</button> '
-                     + ''.join('<button data-copy="' + e(address) + '">Copy ' + 'other ' * bool(n) + 'email</button> ' for n, address in enumerate(person.lookup_emails(profile)))
-                     + location_buttons + ('<button data-copy="' + e(phone) + '">Copy phone</button> ' if phone else '') + '<button data-copy="' + e(request['body']) + '">Copy request text</button></p>'
+                     + guidance + ('<p><b>What it asks:</b> ' + e(note) + '</p>' if note else '') + ('<p><b>It needs:</b> ' + e(needs) + '.</p>' if needs else '') +
+                     '<p>Paste as needed: ' + fields + '<button data-copy="' + e(request['body']) + '">Copy request text</button></p>'
                      '<pre>' + e(request['body']) + '</pre></section>')
-    return write_page('forms.html', 'Forms to fill in', ('broker that hides' if len(cards) == 1 else 'brokers that hide') + ' behind a form', FILL_HELP % e(fill_link(state)) * bool(cards) + 'First confirm the page takes privacy requests. Avoid signup and trial forms. Check each step before entering personal details. '
+    if regions.region(profile):
+        return write_page('forms.html', 'Regional requests', 'requests for review',
+                          'Check the service and purpose before you enter anything. Complete verification on the provider site. '
+                          'Never email identity documents, verification codes or device IDs. '
+                          'Only after submitting a request, run <code>sent REF</code> with its reference.', cards)
+    return write_page('forms.html', 'Forms to fill in', ('broker that hides' if len(cards) == 1 else 'brokers that hide') + ' behind a form', (FILL_HELP % e(fill_link(state)) if cards and not regions.region(profile) else '') + 'First confirm the page takes privacy requests. Avoid signup and trial forms. Check each step before entering personal details. '
                       'Choose "delete" and "do not sell or share" where offered. Give them only what is on this page. If you proceed, do their CAPTCHA and submit the request yourself. '
                       'If a form demands a photo of your ID, close the tab '
                       'and run <code>noid</code> with that reference: the request carries on without the form. '

@@ -1,0 +1,353 @@
+{
+  "ui": {
+    "en": {
+      "title": "Write an opt-out request",
+      "description": "Pick the rule that fits your situation, then choose the recipient’s language. If you’re unsure, use the general request.",
+      "regions": [
+        "Mainland China",
+        "Hong Kong",
+        "Macao",
+        "Taiwan",
+        "General · no law cited"
+      ],
+      "heading": "Which rules apply?",
+      "language": "Letter language",
+      "kind": "What do you need?",
+      "labels": [
+        "Stop marketing",
+        "Stop marketing and request removal",
+        "Remove a work profile",
+        "Follow up on a request",
+        "Ask for another way to verify",
+        "Remove a listed phone or email",
+        "Opt out of app profiling"
+      ],
+      "info": [
+        "Keeps your account and service active. Use an existing contact detail so the recipient can find the right record.",
+        "Makes two separate requests. Confirm what was removed even if the company agrees to stop marketing.",
+        "Ask for removal from the public page, paid search results, data exports and APIs. Review the provider’s own form below.",
+        "Reply in the original thread. A receipt only shows that your request got there.",
+        "Ask to verify through an existing account. Complete checks on the provider’s official service.",
+        "Use this for your own contact on a company listing. Leave the official business registration unchanged.",
+        "Ask the app or its provider for the official control. Keep device IDs out of email."
+      ],
+      "offline": "Offline",
+      "subject": "Subject",
+      "body": "Message",
+      "copy": "Copy all",
+      "copied": "Copied",
+      "save": "Save .txt",
+      "before": "Before sending",
+      "warning": "Replace the highlighted text in your own copy. Use only what the verified recipient already knows. Never forward an ID scan or a verification code. This page sends and stores nothing.",
+      "where": "Where to act",
+      "source": "Sources",
+      "foot": "Drafts for review · 21 Dec 2026 · Official links open online",
+      "fail": "Select the text and copy it manually.",
+      "hints": [
+        "The law can apply to processing in mainland China and certain services or behaviour analysis aimed at people there. Deletion depends on the circumstances. A public listing and its original record may need separate requests.",
+        "Ask the organisation to stop direct marketing and further transfers for it, and to notify previous recipients in writing. Removal of a listing is separate.",
+        "Object to commercial prospecting free of charge. When processing breaks the law, request erasure, blocking or correction as appropriate.",
+        "Private organisations must stop marketing immediately on objection. The 30-day decision period applies to Article 11 requests. A necessary extension of up to 30 days requires written reasons.",
+        "Use this when only the recipient’s language is clear. No law or deadline is asserted. Find the privacy channel on the organisation’s own website or in its app."
+      ],
+      "copyOne": "Copy"
+    },
+    "zh-Hans": {
+      "title": "撰写个人信息保护请求",
+      "description": "先选择适用地区，再选择收件方使用的语言。如不确定适用哪部法律，请使用通用版本。",
+      "regions": [
+        "中国大陆",
+        "香港",
+        "澳门",
+        "台湾",
+        "通用版本 · 不引用法律"
+      ],
+      "heading": "适用地区",
+      "language": "信件语言",
+      "kind": "请选择请求内容",
+      "labels": [
+        "拒绝营销",
+        "拒绝营销并申请删除信息",
+        "移除职业档案",
+        "查询办理进度",
+        "申请其他身份核验方式",
+        "移除页面上的电话或邮箱",
+        "退出应用内的设备画像"
+      ],
+      "info": [
+        "保留账号和服务。请用对方已有的一项联系方式核对记录。",
+        "这是两项请求。即使对方已停止营销，也请确认具体删除了哪些信息。",
+        "请分别确认公开页面、付费搜索结果、导出数据和接口中的信息已移除。请查看下方官方表格。",
+        "请在原对话中回复。收到申请不代表已经办结。",
+        "请优先使用原账号核验，仅在官方渠道完成验证。",
+        "仅限本人在企业页面上的联系方式，不涉及变更企业登记。",
+        "请向应用运营者或服务商查询官方退出入口。请勿在邮件中发送设备标识符。"
+      ],
+      "offline": "离线使用",
+      "subject": "主题",
+      "body": "正文",
+      "copy": "复制全文",
+      "copied": "已复制",
+      "save": "保存 .txt",
+      "before": "发送前",
+      "warning": "复制后请替换高亮内容。先核实收件方，仅填入对方已有的必要信息。请勿转发身份证照片或验证码。本页不会发送或保存任何个人信息。",
+      "where": "办理渠道",
+      "source": "依据与说明",
+      "foot": "参考草稿 · 2026年12月21日 · 官方链接需联网打开",
+      "fail": "请选中文字并手动复制。",
+      "hints": [
+        "适用于境内处理个人信息的活动，也可能适用于面向境内个人提供服务或分析其行为的部分境外活动。删除须符合相应条件。名录和原始来源可能需要分别处理。",
+        "可以要求停止直接促销、停止为此向他人提供信息，并书面通知先前的接收者停止使用。移除名录信息是单独的请求。",
+        "可免费反对为直接促销等商业目的处理资料。若处理不符合法律规定，可按情况要求删除、封存或更正。",
+        "向非公务机关表示拒绝后，行销应立即停止。第11条请求的决定期限为30日，必要时可延长最多30日，并须书面告知理由。",
+        "适用于仅确定收件方语言的情况，不主张特定法律或期限。请在该机构的官方网站或应用内确认隐私联络渠道。"
+      ],
+      "copyOne": "复制"
+    },
+    "zh-Hant": {
+      "title": "撰寫個人資料保護要求",
+      "description": "先選擇適用地區，再選擇收件方使用的語言。如未能確定適用的法律，請使用通用版本。",
+      "regions": [
+        "中國大陸",
+        "香港",
+        "澳門",
+        "臺灣",
+        "通用版本 · 不引用法律"
+      ],
+      "heading": "適用地區",
+      "language": "信件語言",
+      "kind": "選擇要求內容",
+      "labels": [
+        "拒絕直接促銷",
+        "拒絕行銷並要求移除資料",
+        "移除職業檔案",
+        "查詢辦理進度",
+        "要求其他身分驗證方式",
+        "移除網頁上的電話或電子郵件地址",
+        "退出應用程式的裝置分析"
+      ],
+      "info": [
+        "保留帳戶和服務。請用對方已有的一項聯絡資料核對紀錄。",
+        "這是兩項要求。即使對方已停止行銷，仍請確認刪除了哪些資料。",
+        "請分別確認公開頁面、付費搜尋結果、匯出資料及介面中的資料已移除。請參閱下方官方表格。",
+        "請在原有對話中回覆。收到申請並不代表已經辦妥。",
+        "請優先使用原有帳戶核實身分，並透過官方渠道完成驗證。",
+        "只適用於本人在企業頁面上的聯絡資料，不涉及更改企業登記。",
+        "請向應用程式營運者或服務商查詢官方退出方式。請勿透過電郵傳送裝置識別碼。"
+      ],
+      "offline": "離線使用",
+      "subject": "主旨",
+      "body": "內文",
+      "copy": "複製全文",
+      "copied": "已複製",
+      "save": "儲存 .txt",
+      "before": "寄出前",
+      "warning": "複製後請替換標示的內容。先確認收件方身分，只提供對方已有的必要資料。請勿轉寄身分證件影本或驗證碼。本頁不會傳送或儲存個人資料。",
+      "where": "辦理途徑",
+      "source": "依據與說明",
+      "foot": "參考草稿 · 2026年12月21日 · 開啟官方連結時需連線",
+      "fail": "請選取文字後手動複製。",
+      "hints": [
+        "適用於境內處理個人資料的活動，也可能適用於向境內人士提供服務或分析其行為的部分境外活動。刪除須符合相關條件。名錄及原始來源可能需要分別處理。",
+        "可要求停止直接促銷、停止為此向他人提供資料，並書面通知過往的接收者停止使用。移除名錄資料屬另一項要求。",
+        "可免費反對為直接促銷或其他形式的商業考察而處理資料。如處理不符合法律規定，可按情況要求刪除、封存或更正。",
+        "向非公務機關表示拒絕後，行銷應立即停止。第11條請求的准駁期限為30日，必要時得延長至多30日，並須以書面通知理由。",
+        "適用於僅確定收件方語言的情況，不主張特定法律或期限。請透過該機構官方網站或應用程式查詢聯絡方式。"
+      ],
+      "copyOne": "複製"
+    },
+    "pt": {
+      "title": "Preparar um pedido de oposição",
+      "description": "Escolha o regime aplicável e a língua do destinatário. Em caso de dúvida, use o pedido geral.",
+      "regions": [
+        "China continental",
+        "Hong Kong",
+        "Macau",
+        "Taiwan",
+        "Geral · sem citar a lei"
+      ],
+      "heading": "Regime aplicável",
+      "language": "Língua da carta",
+      "kind": "O que pretende fazer?",
+      "labels": [
+        "Recusar marketing directo",
+        "Recusar marketing e pedir apagamento",
+        "Retirar um perfil profissional",
+        "Consultar o estado do pedido",
+        "Pedir outra forma de identificação",
+        "Retirar um telefone ou endereço electrónico",
+        "Recusar a criação de perfis na aplicação"
+      ],
+      "info": [
+        "Mantém a conta e os serviços activos. Use um contacto já conhecido da entidade.",
+        "São dois pedidos. Confirme quais os dados apagados, mesmo que o marketing tenha cessado.",
+        "Peça a retirada da página pública, das pesquisas de clientes, das exportações e das API. Consulte o formulário oficial abaixo.",
+        "Responda na mesma conversa. A confirmação da recepção não prova a conclusão.",
+        "Prefira a conta existente e faça a verificação pelos canais oficiais.",
+        "Apenas para o seu contacto numa ficha de empresa. O registo comercial mantém-se.",
+        "Peça ao fornecedor o procedimento oficial. Não envie identificadores de dispositivos por correio electrónico."
+      ],
+      "offline": "Uso local",
+      "subject": "Assunto",
+      "body": "Mensagem",
+      "copy": "Copiar tudo",
+      "copied": "Copiado",
+      "save": "Guardar .txt",
+      "before": "Antes de enviar",
+      "warning": "Substitua na sua cópia o texto destacado. Confirme o destinatário e use apenas os dados necessários que já conheça. Não reencaminhe documentos de identificação ou códigos de verificação. Esta página não envia nem guarda dados.",
+      "where": "Canais disponíveis",
+      "source": "Fontes",
+      "foot": "Minutas para revisão · 21 dez 2026 · As ligações oficiais requerem Internet",
+      "fail": "Seleccione o texto e copie-o manualmente.",
+      "hints": [
+        "A lei pode abranger o tratamento na China continental e certos serviços ou análises do comportamento de pessoas aí presentes. O apagamento depende das circunstâncias. A fonte e o directório podem exigir pedidos distintos.",
+        "Pode pedir que cessem o marketing directo e a comunicação de dados para esse fim, e que os destinatários anteriores sejam avisados por escrito. A retirada de uma ficha é um pedido separado.",
+        "A oposição ao marketing directo e à prospecção comercial é gratuita. Se o tratamento infringir a lei, peça o apagamento, bloqueio ou rectificação, consoante o caso.",
+        "Uma entidade privada deve cessar de imediato o marketing após a oposição. O prazo de 30 dias para a decisão respeita ao artigo 11.º. Se necessário, pode ser prorrogado até 30 dias com justificação escrita.",
+        "Use esta versão se apenas souber a língua do destinatário. Não invoca uma lei ou um prazo. Confirme o canal de privacidade no sítio ou na aplicação oficial da entidade."
+      ],
+      "copyOne": "Copiar"
+    }
+  },
+  "routes": {
+    "cn": [
+      [
+        "baidu",
+        "百度 · Baidu Search",
+        "Choose 举报反馈 on the result. The original page needs a separate request.",
+        "在搜索结果中点击「举报反馈」。原网页请另行联系处理。",
+        "在搜尋結果中選擇「举报反馈」。另行聯絡原始網站。",
+        "Escolha 举报反馈 no resultado. Contacte em separado o sítio de origem."
+      ],
+      [
+        "report",
+        "12321",
+        "Report suspected misuse in an app, SDK or website. Mobile verification is required.",
+        "投诉应用、SDK 或网站涉嫌违规处理信息，需手机验证。",
+        "投訴應用程式、SDK 或網站涉嫌違規處理資料，需手機驗證。",
+        "Queixas sobre aplicações, SDK ou sítios. Requer confirmação por telemóvel."
+      ]
+    ],
+    "hk": [
+      [
+        "hkt",
+        "HKT",
+        "Customers can use section X to reach the Group Data Protection Officer.",
+        "客户可按第十节联系集团资料保护主任。",
+        "客戶可按第十節聯絡集團資料保障主任。",
+        "Os clientes podem contactar o encarregado da protecção de dados na secção X."
+      ],
+      [
+        "ofca",
+        "OFCA",
+        "Call 1835000 for faxes, SMS or recorded calls. Allow ten working days. Live calls and consent exceptions remain.",
+        "从相关号码拨打 1835000，涵盖传真、短信或录音电话。十个工作日后生效，真人通话和已同意的情况除外。",
+        "由相關號碼致電 1835000，涵蓋傳真、短訊或預錄電話。十個工作日後生效，真人通話和已同意的情況除外。",
+        "Ligue 1835000 para faxes, SMS ou chamadas gravadas. Prazo de dez dias úteis. Exclui chamadas pessoais e casos com consentimento."
+      ],
+      [
+        "hko",
+        "PCPD",
+        "Keep the objection and details of any later direct marketing for a complaint.",
+        "保留拒收记录和之后的促销证据，以便投诉。",
+        "保留拒收紀錄和其後的直銷證據，以便投訴。",
+        "Guarde a oposição e os contactos posteriores para uma eventual queixa."
+      ]
+    ],
+    "mo": [
+      [
+        "monic",
+        "MONIC · .mo",
+        "In My Contacts → Visibility, hide your domain contact email behind a web form.",
+        "在「我的联系人」的资料屏蔽选项中隐藏域名联系人邮箱，改用网页表格。",
+        "在「我的聯絡人」的資料屏蔽選項中隱藏域名聯絡電郵，改用網頁表格。",
+        "Em My Contacts → Visibility, oculte o endereço electrónico do contacto do domínio. Passa a aparecer um formulário."
+      ],
+      [
+        "moc",
+        "DSPDP · 澳門個人資料保護局",
+        "Review the Bureau’s complaint procedure and identity requirements before submitting evidence.",
+        "提交证据前请查看个人资料保护局的投诉步骤和身份要求。",
+        "提交證據前請查閱個人資料保護局的投訴步驟及身分要求。",
+        "Verifique as instruções da Direcção dos Serviços da Protecção de Dados Pessoais e os requisitos de identificação antes de apresentar provas."
+      ]
+    ],
+    "tw": [
+      [
+        "cht",
+        "中華電信 · Chunghwa Telecom",
+        "Use the service centre locator and ask for the customer personal data request form.",
+        "可查询服务中心并索取客户个人资料申请表。",
+        "可使用門市查詢功能，向服務中心索取客戶個人資料申請暨處理回覆單。",
+        "Localize um centro de serviço e peça o formulário de dados pessoais do cliente."
+      ]
+    ],
+    "general": []
+  },
+  "sources": {
+    "cn": [
+      [
+        "pipl",
+        "个人信息保护法"
+      ],
+      [
+        "reg",
+        "网络数据安全管理条例 §23"
+      ],
+      [
+        "com",
+        "消费者权益保护法实施条例 §24"
+      ]
+    ],
+    "hk": [
+      [
+        "hk",
+        "PCPD §§35G, 35L"
+      ],
+      [
+        "hkzh",
+        "拒收直銷訊息"
+      ]
+    ],
+    "mo": [
+      [
+        "mo2",
+        "第8/2005號法律"
+      ],
+      [
+        "mo",
+        "Lei n.º 8/2005"
+      ]
+    ],
+    "tw": [
+      [
+        "tw",
+        "個人資料保護法 §§3, 11, 13, 20"
+      ],
+      [
+        "twc",
+        "法規與解釋"
+      ]
+    ],
+    "general": []
+  },
+  "links": {
+    "baidu": "https://service.baidu.com/personalinformation",
+    "pipl": "https://www.cac.gov.cn/2021-08/20/c_1631050028355286.htm",
+    "reg": "https://www.cac.gov.cn/2024-09/30/c_1729384452307680.htm",
+    "com": "https://app.www.gov.cn/govdata/gov/202403/19/513111/article.html",
+    "report": "https://12321.cn/user",
+    "hk": "https://www.pcpd.org.hk/english/publications/files/GN_DM_e.pdf",
+    "hko": "https://www.pcpd.org.hk/english/news_events/media_statements/files/opt_out_e.pdf",
+    "hkzh": "https://www.pcpd.org.hk/tc_chi/news_events/media_statements/files/opt_out_c.pdf",
+    "ofca": "https://www.ofca.gov.hk/en/consumer_focus/guide/others/uemo/unsubscribe/index.html",
+    "hkt": "https://www.hkt.com/en/privacy-statement/for-customers/",
+    "mo": "https://www.al.gov.mo/file/colect/col_lei-08/po/3a.htm",
+    "mo2": "https://images.bo.dsaj.gov.mo/bo/i/2005/34/LEI-8-2005.pdf",
+    "moc": "https://www.dspdp.gov.mo/en/complaints.html",
+    "monic": "https://monic.mo/html/notice/2019/improvement_whois_function_0612_eng.html",
+    "tw": "https://law.pdpc.gov.tw/LawContent.aspx?id=FL010627&media=print",
+    "twc": "https://www.pdpc.gov.tw/News_Html/100/",
+    "cht": "https://123.cht.com.tw/"
+  }
+}

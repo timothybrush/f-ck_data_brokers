@@ -4,10 +4,13 @@ import json
 import os
 import sys
 
-from . import VERSION, cloudmail, errors, formcheck, inbound, laws, mailsettings, pages, person, records, registry, replies, roster, storage, telecom, tracker
+from . import VERSION, cloudmail, errors, formcheck, inbound, laws, mailsettings, optouts, pages, person, records, regions, registry, replies, roster, storage, telecom, tracker
 
 
 TOOLS = [
+    ('fdb_optout', 'Show one blank opt-out for the person to review. No profile, tracking or delivery.',
+     {'region': 'cn, hk, mo, tw or general', 'lang': 'Optional zh-Hans, zh-Hant, en or pt where supported',
+      'kind': 'marketing (default), removal, profile, followup, verify, or cn only: listing, device'}, ['region']),
     ('fdb_status', 'Where things stand: who the person is, how many brokers are known, how many letters are out and what came back.', {}, []),
     ('fdb_setup', 'Save who the person is. Ask for their name, email and legal jurisdiction. Offer the optional fields; never guess any value. place is one of: ' + ', '.join(laws.PLACES) + '.',
      {'name': 'Full legal name', 'email': 'Their own email address; brokers reply here, and letters are sent from it', 'email2': 'Optional other emails brokers may also hold, separated by commas; leave out if none', 'reply_only': '"yes" only if email is a new address made just for privacy requests, which no broker can hold; email2 is then the address brokers know, and letters give only that one to find the person by. Ask the person; never guess', 'city': 'Optional city, town, village or other locality', 'alias_domain': 'Leave out. A catch-all domain of the person\'s own is set only by the person, with "setup"; it is kept as they set it', 'region': 'Optional county, state, province or other local equivalent, if applicable', 'country': 'Optional country or territory', 'place': 'Legal jurisdiction used for the request'},
@@ -20,7 +23,7 @@ TOOLS = [
      'When several wait for one request, the error lists them: ask the person which one to leave out and pass REF:LABEL.', {'text': 'Part of a broker name, or a request reference (REF:LABEL for one of several emails waiting for it)', 'undo': '"yes" to stop skipping them'}, ['text']),
     ('fdb_write_letters', 'Write deletion and opt-out letters for brokers not yet asked. Returns each letter and its draft file. Sends nothing. Letters include the name and email address, plus any second email, locality, region and country or territory supplied. '
      'Some companies may not hold the person yet, and the letter gives them the person\'s name and email: show them that warning before sending. If they already agreed before writing, pass accept_warning "yes".',
-     {'limit': 'How many (default 20)', 'match': 'Only brokers whose name contains this text', 'accept_warning': '"yes" only if the person already agreed that some companies may not hold them and the letter gives them their name and email'}, []),
+     {'limit': 'How many (default 20)', 'match': 'Only brokers whose name contains this text. Regional named routes require the full name.', 'my_number': 'Only for HKJunkCall or Whoscall. Use only a number the person explicitly supplied as their own for this request, with +852 or +886. Never a code or an address-book entry.', 'accept_warning': '"yes" only if the person already agreed that some companies may not hold them and the letter gives them their name and email'}, []),
     ('fdb_forms', 'Lists pages for brokers that require a form. Confirm the page takes privacy requests. Do not fill unidentified forms or trial signups. If enter is present, use only those values while the person watches. Check for extra requirements at each step. Never upload an identity document. The person completes any CAPTCHA and submits the request. Only after submission call fdb_mark_sent.', {'limit': 'How many (default 10)', 'match': 'Only brokers whose name contains this text'}, []),
     ('fdb_check_form', 'Before the person fills a broker\'s form: read the form page and say what it asks for, compared with what their letter already gave (name, email, city, region, country). '
      'The tool fetches the page itself, with no cookies and nothing about the person, and only from the broker\'s own website or a known privacy form service; you need not open it. It fills in and submits nothing. '
@@ -65,11 +68,22 @@ def how_many(args, default):
 
 
 def call_tool(name, args):
+    if name == 'fdb_optout':
+        return run_tool(name, args)
     with storage.one_at_a_time():  # a scheduled "auto" and an AI at work never save over each other
         return run_tool(name, args)
 
 
 def run_tool(name, args):
+    if name == 'fdb_optout':
+        code = str(args.get('region', ''))
+        if code not in optouts.REQUESTS:
+            raise errors.Oops('Choose cn, hk, mo, tw or general.')
+        try:
+            subject, body = optouts.template(code, args.get('lang'), args.get('kind', 'marketing'))
+        except ValueError as exc:
+            raise errors.Oops(str(exc)) from None
+        return {'subject': subject, 'body': body}
     state = storage.load()
     reads = name == 'fdb_routine' and str(args.get('read_inbox', '')).strip().lower() in ('yes', 'true', '1')
     if (reads or name in ('fdb_send', 'fdb_check_inbox')) and mailsettings.load().get('transport') in cloudmail.PROVIDERS:
@@ -132,12 +146,14 @@ def run_tool(name, args):
         out = dict(person.set_profile(state, args.get('name', ''), args.get('email', ''), args.get('city', ''), args.get('region', ''), args.get('country', ''), args.get('place', ''), args.get('email2', ''),
                                     str(args.get('reply_only', '')).strip().lower() in ('yes', 'true', '1'), own))
         out['rewritten'] = tracker.redraft(state)  # letters not sent yet, written again with these details
+        if out['place'] in regions.PLACES:
+            out['tell_the_person'] = regions.TIP
         if out['place'] == 'california':
             out['tell_the_person'] = person.DROP_TIP
     elif name == 'fdb_write_letters':
         if str(args.get('accept_warning', '')).strip().lower() in ('yes', 'true', '1'):
             tracker.accept_letters_warning(state)
-        made = tracker.prepare(state, how_many(args, 20), args.get('match', ''))
+        made = tracker.prepare(state, how_many(args, 20), args.get('match', ''), my_number=args.get('my_number'))
         out = {'written': len(made), 'letters': [{'ref': r['ref'], 'to': state['brokers'][r['broker']]['email'], 'broker': state['brokers'][r['broker']]['name'], 'subject': r['subject'], 'draft': r['draft']} for r in made],
                'send_page': pages.write_send_page(state),
                'next': 'The person opens send_page in a browser and clicks one button per letter (free, no setup), then you call fdb_mark_sent. Or use fdb_send if an app password is set.'}
@@ -154,14 +170,22 @@ def run_tool(name, args):
         forms = []
         for r in records.forms_waiting(state):
             item = {'ref': r['ref'], 'broker': state['brokers'][r['broker']]['name'], 'form_page': formcheck.request_form(state, r)}
+            broker = state['brokers'][r['broker']]
+            if broker.get('regional'):
+                item.update(instructions=broker['instructions'], contact_source=broker['contact_source'], evidence=broker['evidence'])
             note, hold = formcheck.saved_check(state, r)
             if note:
                 item['what_it_asks'] = note
-            if not hold:
+            if not hold and regions.private_form(broker):
+                item['enter'] = {'request_text': r['body']}
+                item['verification'] = 'The person enters the affected contact details and any verification on the service themselves.'
+            elif not hold:
                 item['enter'] = {'name': profile['name'], **{'email' + str(n + 1) * bool(n): address for n, address in enumerate(person.lookup_emails(profile))},
-                                 **{key: profile[key] for key in ('city', 'region', 'country') if key in profile}, 'request_text': r['body']}
+                                 **{key: profile[key] for key in ('city', 'region', 'country') if key in profile and not regions.region(profile)}, 'request_text': r['body']}
             forms.append(item)
         out = {'forms': forms, 'page_for_the_person': pages.write_forms_page(state)}
+        if regions.consistent(profile):
+            out['self_service'] = regions.manual(profile['place'], args.get('match', ''))
     elif name == 'fdb_check_inbox':
         if not os.environ.get('FDB_SMTP_PASS'):
             raise errors.Oops('Reading the mailbox from here needs FDB_SMTP_PASS set to an app password, which only the person can create. Without it, ask them to paste each reply and use fdb_read_reply.')

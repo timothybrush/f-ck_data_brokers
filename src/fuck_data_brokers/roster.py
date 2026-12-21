@@ -1,14 +1,15 @@
 """Your copy of the broker list: who is on it, who you skip, and what changed since your copy was made."""
 
+import copy
 import json
 import secrets
 
-from . import addresses, clock, errors, laws, outbound, person, records, registry, templates
+from . import addresses, clock, errors, laws, outbound, person, records, regions, registry, templates
 
 
 def import_registry(state, text=None):
     """With text: read one California registry file (used by the tests). Without: fetch every source."""
-    if text is None:
+    if text is None or regions.region(state.get('profile')):
         return load_brokers(state)
     found = registry.read_registry(text)
     if len(found) < 20:
@@ -18,11 +19,14 @@ def import_registry(state, text=None):
 
 
 def take(state, found):
+    if regions.region(state.get('profile')):
+        return load_regional(state)
     added = sum(1 for key in found if key not in state['brokers'])
     old_addresses = {key: broker.get('email') for key, broker in state['brokers'].items()}
     old_subjects = {key: broker.get('request_subject') for key, broker in state['brokers'].items()}
     for key, broker in found.items():
-        state['brokers'][key] = {**state['brokers'].get(key, {}), **broker}
+        existing = state['brokers'].get(key, {})
+        state['brokers'][key] = dict(broker) if existing.get('regional') else {**existing, **broker}
         state['brokers'][key].pop('left_out', None)
         if 'request_subject' not in broker:
             state['brokers'][key].pop('request_subject', None)
@@ -33,6 +37,8 @@ def take(state, found):
     # A company the list now reaches only through its own page gets each first letter still waiting for it as a form sheet,
     # so no letter is left addressed to nobody.
     for request in state['requests'].values():
+        if not regions.allowed(state, request):
+            continue
         broker = found.get(request['broker'])
         old = old_addresses.get(request['broker'])
         if (broker and broker['email'] and old in dead and old != broker['email'] and request['state'] in ('sent', 'acknowledged')
@@ -71,9 +77,25 @@ def take(state, found):
     return {'in_registry': len(found), 'new': added, 'with_email': sum(1 for b in found.values() if b['email'])}
 
 
+def load_regional(state):
+    """Use the shipped snapshot independently of the worldwide registry and cached addresses."""
+    place = state['profile']['place']
+    found = {k: copy.deepcopy(b) for k, b in regions.reviewed(place).items() if b['mode'] != 'manual'}
+    # Reconfirm an older blanket choice before enlarging its scope on upgrade.
+    if state.get('business') and 'regional_work' not in state:
+        state['business'] = False
+    added = sum(key not in state['brokers'] for key in found)
+    state['brokers'].update(found)
+    state['lists'] = 'regional:' + place  # leaving the region requires an ordinary refresh
+    return {'in_registry': len(found), 'new': added, 'with_email': sum(bool(b['email']) for b in found.values()),
+            'dropped': 0, 'from': 'reviewed regional coverage' if place in regions.PLACES else regions.CHECK}
+
+
 def load_brokers(state):
     """Get the broker list: live from every registry, with the copy shipped with this tool standing in for any
     registry that cannot be reached."""
+    if regions.region(state.get('profile')):
+        return load_regional(state)
     # Apply local exclusions first. Even if a refresh fails, the old queue must respect the new list.
     excluded = registry.left_out(registry.corrections())
     dropped = forget(state, dict.fromkeys(excluded, ''))
@@ -97,7 +119,9 @@ def keep_current(state):
     """Issue 104: your copy of the list is what letters are written from and sent to, and only "brokers" and "auto" used
     to bring it up to date. Someone who updated the tool and went on with "letters" and "send" kept writing to addresses
     the new lists had found dead. Now the copy is brought up to date first, whenever outdated() says so."""
-    if outdated(state):
+    if regions.region(state.get('profile')):
+        load_regional(state)
+    elif outdated(state):
         try:
             load_brokers(state)
         except Exception:  # the copy you have still works, and the next run tries again
@@ -145,6 +169,8 @@ def add_broker(state, name, email, website='', by_assistant=False):
     """A company on no list. One an AI assistant adds is `unseen`: its letter carries your name, email and city to an address
     nobody has checked, so the tool never sends it on its own. It waits on your send page, where you see the address and
     press send yourself; adding the same address yourself ("add") says you have seen it."""
+    if regions.region(state.get('profile')):
+        raise errors.Oops(regions.BLOCKED)
     name, email = ' '.join(addresses.printable(name).split())[:200], addresses.clean_email(email)
     if not name or not email:
         raise errors.Oops('A broker needs a name and a privacy email address.')
@@ -190,7 +216,7 @@ def app_policy(state, avoid=None):
     if avoid is not None:
         state['avoid_apps'] = bool(avoid)
     removed = unwanted_apps(state) if avoid is True else 0
-    brokers = state.get('brokers') or {}
+    brokers = regions.available(state)
     platforms = sum(1 for k, b in brokers.items() if is_app(k) and not b.get('same_as'))
     with_email = sum(1 for k, b in brokers.items() if is_app(k) and not b.get('same_as') and b.get('email'))
     return {
@@ -213,7 +239,7 @@ def apps(state, text=''):
                         else 'letters --match "' + b['name'] + '"' if b.get('email') else 'they publish no privacy email; use their page'),
              'their_privacy_page': addresses.form_url(b),
              'download_your_data_first': b.get('export_url', ''), 'close_your_account_yourself': b.get('delete_url', '')}
-            for key, b in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()) if is_app(key) and str(text).strip().lower() in b['name'].lower()]
+            for key, b in sorted(regions.available(state).items(), key=lambda item: item[1]['name'].lower()) if is_app(key) and str(text).strip().lower() in b['name'].lower()]
 
 
 TEL_STATUS = 'phone company (tel-*); written to only once it is yours: telecom NAME'
@@ -233,10 +259,22 @@ def find_brokers(state, text='', limit=50):
     letters = {}  # issue 115: the reference a reply needs, when the broker rewrote the subject line
     for r in sorted(state['requests'].values(), key=lambda r: r.get('sent_at') or 0):
         letters.setdefault(r['broker'], []).append({'ref': r['ref'], 'state': r['state'], 'sent': clock.day(r['sent_at']) if r.get('sent_at') else '', 'theirs': r.get('their_ref', '')})
+    def unasked(key, broker):
+        if broker.get('regional'):
+            if broker['mode'] == 'named':
+                return 'only by full name, even with business on'
+            return 'not asked yet' if state.get('business') and key in state.get('regional_work', ()) else 'choose by full name or run business on'
+        return app_status if is_app(key) else TEL_STATUS if key.startswith('tel-') else later if broker.get('business') else 'not asked yet'
+
     found = [{'name': b['name'], 'email': b.get('email', ''), 'website': b.get('website', ''), 'from': b.get('source', ''),
-              'status': 'skipped by you' if key in skipped else asked.get(key, app_status if is_app(key) else TEL_STATUS if key.startswith('tel-') else later if b.get('business') else 'not asked yet'), 'requests': letters.get(key, [])}
-             for key, b in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()) if want in b['name'].lower()]
-    return {'matching': len(found), 'brokers': found[:limit]}
+              **({k: b[k] for k in ('rights_url', 'evidence', 'contact_source', 'checked', 'mode', 'category', 'instructions', 'alias') if k in b} if b.get('regional') else {}),
+              'status': 'skipped by you' if key in skipped else asked.get(key, unasked(key, b)), 'requests': letters.get(key, [])}
+             for key, b in sorted(regions.available(state).items(), key=lambda item: item[1]['name'].lower()) if regions.contains(b, want)]
+    result = {'matching': len(found), 'brokers': found[:limit]}
+    place = (state.get('profile') or {}).get('place')
+    if place in regions.PLACES:
+        result['self_service'] = regions.manual(place, want)[:limit] if regions.consistent(state['profile']) else []
+    return result
 
 
 WORK_CONTACTS = ('Some companies sell the contact details of people at work: name, job, work email and phone, to sales teams. '
@@ -246,11 +284,14 @@ WORK_CONTACTS = ('Some companies sell the contact details of people at work: nam
 def business(state, on=None):
     """Companies that sell work contacts (issue #94): say where things stand, or turn letters to them on or off.
     Turned off, a first letter written for one of them and not yet sent is thrown away, as skip does; one that went out carries on."""
+    place = (state.get('profile') or {}).get('place')
     if on is not None:
         state['business'] = bool(on)
+        if place in regions.PLACES:
+            state['regional_work'] = [k for k, b in regions.reviewed(place).items() if on and b['mode'] == 'work']
     if on is False:
         unwanted_business(state)
-    return {'written_to': bool(state.get('business')), 'companies': sum(1 for b in state['brokers'].values() if b.get('business') and not b.get('same_as')), 'what': WORK_CONTACTS}
+    return {'written_to': bool(state.get('business')), 'companies': sum(1 for b in regions.available(state).values() if b.get('business') and b.get('mode') != 'named' and not b.get('same_as')), 'what': regions.TIP if place in regions.PLACES else WORK_CONTACTS}
 
 
 def unwanted_business(state):
@@ -276,7 +317,7 @@ def skip_brokers(state, text, undo=False):
         return {'set_aside': records.clear_mail(state, records.follow_up(state, ref, label, 'skip'), sent=False)}
     if not want:
         raise errors.Oops('Say which brokers: a word from their name.')
-    keys = [request['broker']] if request else [key for key, b in state['brokers'].items() if want in b['name'].lower()]
+    keys = [request['broker']] if request else [key for key, b in regions.available(state).items() if regions.contains(b, want)]
     skipped = set(state.get('skip', []))
     skipped = skipped - set(keys) if undo else skipped | set(keys)
     state['skip'] = sorted(skipped)

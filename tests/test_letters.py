@@ -278,6 +278,7 @@ class LetterTests(FdbCase):
         ]
         for place, phrases, contact, site in cases:
             with self.subTest(place=place):
+                self.state['requests'].clear()  # two locations can share the same reviewed broker
                 request = self.sent_request(place)
                 law = request['law']
                 form = templates.form_text(self.state['profile'], law, request['ref'])

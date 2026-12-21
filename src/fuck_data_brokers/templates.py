@@ -1,6 +1,6 @@
 """The letters: first requests, reminders, answers to excuses and the final notice."""
 
-from . import clock, errors, laws, person
+from . import clock, errors, laws, optouts, person, regions
 
 
 def details(profile):
@@ -30,9 +30,96 @@ TEL_FORM = ('Opt me out of the sale and sharing of my personal information and o
 APP_ALL = 'This request covers everything: any account registered to the email address below, everything in it, and any other personal information you hold about me. I understand that this closes the account and cannot be undone. If you need me to confirm it from inside the account, tell me how.'
 
 
+def regional_body(profile, law, ref, broker=None):
+    """Select the minimum relevant details for this service, never optional location fields."""
+    code = regions.PLACES[profile['place']]
+    language = next(iter(optouts.REQUESTS[code]))
+    local = optouts.TAIWAN_PROFILE if code == 'tw' else optouts.PROFILE[language]
+    lookup = ', '.join(person.lookup_emails(profile))
+    kind = (broker or {}).get('category')
+    if kind == 'device':
+        return '\n\n'.join([
+            '本人希望退出贵方的终端设备数据分析和个性化营销，撤回对这些用途的同意。请停止为此收集和使用本人设备数据。'
+            '如需识别设备，请提供官方安全核验入口或应用内操作步骤。此邮箱仅用于回复，请勿将其与设备关联。请勿注销账号。',
+            'I withdraw consent to device analytics and personalised marketing. Please stop collecting and using my device data for these purposes. '
+            'If you need to identify a device, please provide secure verification or in-app steps. Use this mailbox for replies only. Leave my account open.',
+            'Reference ' + ref,
+        ])
+    if kind == 'number':
+        number = profile.get('regional_number', '')
+        if code == 'cn':
+            return '\n\n'.join([
+                '请核查我在本表中提交的本人号码及其标记。如标记有误，请更正或移除该标记。请告知核查结果。',
+                'Please review the label on my own number entered on this form. Please correct or remove any inaccurate label and confirm the result.',
+                'Reference ' + ref,
+            ])
+        return '\n\n'.join(filter(None, [
+            '請覆核下列本人使用的電話號碼。請移除公開顯示的個人資料及不正確的標記。如須核實號碼持有人身分，請提供安全的驗證方式。' if number else
+            '請覆核原申請中本人電話號碼的標記，並提供安全的身分核實方式。',
+            number,
+            'Please review my own number, remove publicly displayed personal details and correct any inaccurate label. '
+            'Please tell me how to verify ownership securely. Use my email only to respond.',
+            'Reference ' + ref,
+        ]))
+    if kind == 'verification':
+        return '\n\n'.join([
+            '请从我选定的企业页面移除误用的本人联系方式。我会在贵方网站核验该联系方式。',
+            'Please remove my contact details from the incorrect company listings I select after verifying the contact on your site.',
+            'Reference ' + ref,
+        ])
+    if kind == 'directory':
+        local_request = ('请从我所指的名录页面移除我的个人联系方式，并停止将其用于营销。' if code == 'cn' else
+                         '請從指定的名錄頁面移除我的個人聯絡資料，並停止用於推廣。')
+        return '\n\n'.join([local_request, 'Please remove my personal contact details from the listing I identify and stop using them for marketing.',
+                            'Reference ' + ref])
+    if kind == 'contacts':
+        return '\n\n'.join(filter(None, [
+            '依貴公司臺灣隱私權聲明「合作廠商行銷」一節，請將本人的個人商業聯繫資料從商業聯繫資料庫移除，並確認結果。本申請不涉及公司資料或信用紀錄。',
+            lookup, 'Please remove my personal business contact details from your Taiwan business contact database and confirm removal. '
+            'Leave company information and credit records unchanged.',
+            person.reply_only_note(profile), profile['name'], 'Reference ' + ref,
+        ]))
+    if kind == 'listing':
+        return '\n\n'.join(filter(None, [
+            '请仅为核查本次申请使用以下邮箱：' + lookup + '。如贵方在企业名录、人员档案或销售线索中提供了我的联系方式，请停止展示和提供，并防止再次收录。'
+            '如需其他信息，请先告知核验方式。本人不要求更改企业登记、他人资料或注销账号。',
+            'If my contact details appear in a company listing, personal profile or sales lead, please suppress them and prevent re-listing. '
+            'Use the email details above only to locate my record. Leave the official register, other people’s records and my account intact.',
+            person.reply_only_note(profile), profile['name'], 'Reference ' + ref,
+        ]))
+    if broker and broker.get('category') == 'marketing':
+        request = ('请将我的个人联系方式从贵方对外提供的企业营销名单中移除。本申请仅涉及营销名单，无需更改信用、合规或登记记录。' if code == 'cn' else
+                   '請將我的個人聯絡資料從貴機構提供予客戶的商業促銷名單中移除。本要求只涉及促銷名單，毋須更改信貸、合規或登記紀錄。')
+        return '\n\n'.join(filter(None, [
+            request, lookup,
+            'Please exclude my business contact details from all lists licensed for B2B marketing. '
+            'Please confirm suppression. I am not disputing any credit, compliance or registration record.',
+            person.reply_only_note(profile), profile['name'], 'Reference ' + ref,
+        ]))
+    return '\n\n'.join(filter(None, [
+        *optouts.REQUESTS[code][language], optouts.filled(local[1], lookup),
+        laws.request_text(law), optouts.filled(optouts.PROFILE['en'][1], lookup),
+        person.reply_only_note(profile), profile['name'], 'Reference ' + ref,
+    ]))
+
+
+def local_reply(profile, request, kind):
+    code = regions.PLACES[profile['place']]
+    _, body = optouts.template(code, kind=kind)
+    return optouts.filled(body, clock.day(request['sent_at']) + ' (' + request['ref'] + ')')
+
+
 def first_letter(profile, broker, law, ref, everything=None):
     """`everything` is None for a broker, True or False for a platform (all of it, or leave the account alone), and 'tel'
     for your own phone company."""
+    if profile.get('place') in regions.PLACES:
+        titles = {'listing': '申请屏蔽本人联系方式', 'device': '申请退出终端设备数据分析', 'number': '申請覆核本人號碼標記',
+                  'contacts': '申請移除個人商業聯繫資料'}
+        if broker.get('category') in titles:
+            return titles[broker['category']] + ' / Privacy Request [' + ref + ']', regional_body(profile, law, ref, broker)
+        kind = 'marketing' if broker.get('category') == 'marketing' else 'profile'
+        title, _ = optouts.template(regions.PLACES[profile['place']], kind=kind)
+        return title + ' / Privacy Request [' + ref + ']', regional_body(profile, law, ref, broker)
     subject = (broker.get('request_subject') or laws.LAW_NAME[law] + ' from ' + profile['name']) + ' [' + ref + ']'
     body = '\n\n'.join([
         'To the privacy contact at ' + broker['name'] + ',',
@@ -54,7 +141,19 @@ def tel_keep(broker):
 
 
 def reminder_letter(profile, broker, law, request):
+    local = []
+    if profile.get('place') in regions.PLACES:
+        if broker.get('mode') == 'named':
+            local = ['请确认原申请的处理进度。如不能办理，请说明原因。' if profile['place'] == 'china' else
+                     '請確認原有要求的處理進度。如未能辦理，請說明原因。']
+        else:
+            local = [local_reply(profile, request, 'followup')]
+    if broker.get('regional') and broker.get('category') in ('device', 'number', 'verification'):
+        return 'Re: ' + request['subject'], '\n\n'.join(local + [
+            'Please confirm the status of my original request ' + request['ref'] + '. If any verification is outstanding, '
+            'please explain how to complete it securely.'])
     return 'Re: ' + request['subject'], '\n\n'.join([
+        *local,
         'To the privacy contact at ' + broker['name'] + ',',
         'I sent you a privacy request on ' + clock.day(request['sent_at']) + ' (reference ' + request['ref'] + '). That was ' + str(max(1, (clock.now() - request['sent_at']) // clock.DAY)) + ' days ago' + (' and I have no answer.' if request['state'] == 'sent' else ', and you have not confirmed that it was carried out.'),
         'Please act on it now and confirm the action taken and the date, or state the specific reason any part is declined. If you hold no record matching the details in that request, a reply saying so settles it.',
@@ -75,9 +174,15 @@ CCPA_OPT_OUT = 'California\'s regulations (11 CCR section 7026) do not allow a b
 
 def answer_letter(profile, broker, law, request, kind):
     parts = ['To the privacy contact at ' + broker['name'] + ',', '', 'This concerns my privacy request ' + request['ref'] + ' of ' + clock.day(request['sent_at']) + '.', '', ANSWERS[kind]]
+    if broker.get('regional') and broker.get('mode') == 'named' and kind in ('wants_id', 'refused'):
+        parts[-1] = ('Please review only the contact details and purpose specified in my original request. '
+                     'Please explain any refusal or offer a way to verify the request without sending an identity document.')
+    if profile.get('place') in regions.PLACES and kind == 'wants_id':
+        parts = [local_reply(profile, request, 'verify'), ''] + parts
     if law == 'ccpa' and kind in ('wants_id', 'refused'):
         parts += ['', CCPA_OPT_OUT]
-    return 'Re: ' + request['subject'], '\n'.join(parts + ['', profile['name']])
+    signature = [] if broker.get('regional') and broker.get('category') in ('device', 'number', 'verification') else ['', profile['name']]
+    return 'Re: ' + request['subject'], '\n'.join(parts + signature)
 
 
 def partial_letter(profile, broker, request, kind, missing):
@@ -109,6 +214,8 @@ def final_notice(profile, broker, law, request):
 
 
 def form_text(profile, law, ref, key=''):
+    if profile.get('place') in regions.PLACES:
+        return regional_body(profile, law, ref, regions.reviewed(profile['place']).get(key))
     if key == 'more-serasa':
         return ('Sign in and use section 2 of the preferences page. Choose “Quero interromper” to stop '
                 'sharing and processing for targeted offers, then confirm. “Quero retomar” restarts it. '
