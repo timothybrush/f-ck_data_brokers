@@ -405,6 +405,54 @@ class ReplyTests(FdbCase):
                      'For future requests, privacy requests must be submitted through our portal.'):
             self.assertEqual(replies.classify('We have received your request. ' + note), 'received', note)
 
+    def test_confirmation_reminders_need_a_destination_for_the_confirmation(self):
+        # Issues 199 and 251. A link to the privacy policy after a question is not a confirmation link.
+        reminder = ('We have not yet received your confirmation. Please confirm within the next 4 days: '
+                    'https://example.com/confirm If we cannot verify your request, we will still stop selling your data.')
+        request = self.sent_request()
+        result = replies.read_reply(self.state, request['ref'], reminder, automatic=True)
+        self.assertEqual((result['kind'], result['answer'], request['state']), ('click_link', None, 'sent'))
+        self.assertEqual(replies.classify('Please verify your request within 24 hours: <https://example.com/check>'), 'click_link')
+        self.assertEqual(replies.classify('Please confirm your postal address by reply, see our policy at https://example.com.'), 'wants_details')
+        self.assertEqual(replies.classify('Please verify your identity by uploading your passport at https://example.com.'), 'wants_id')
+        self.assertNotEqual(replies.classify('Please confirm by replying to this message.'), 'click_link')
+
+    def test_an_identity_form_is_for_the_person_to_fill_in(self):
+        text = ('To protect your information, we need to verify your identity before processing your request. '
+                'You can verify your identity by filling out the form located at https://example.com/request-for-removal-form/. '
+                'We will respond pursuant to applicable law.')
+        self.assertEqual(replies.classify(text), 'use_form')
+        self.assertEqual(replies.classify('Please verify your identity by filling out the form at https://example.com.'), 'use_form')
+        self.assertEqual(replies.classify('You can verify your identity at our privacy portal.'), 'use_form')
+        self.assertEqual(replies.classify(text + ' Please provide a copy of your passport.'), 'wants_id')
+        self.assertEqual(replies.classify('We were unable to verify your identity through our portal.'), 'refused')
+        for note in ('We will verify your identity using the form you already submitted.',
+                     'We have verified your identity.', 'You do not need to verify your identity by filling out a form.'):
+            self.assertEqual(replies.classify('We have received your request. ' + note), 'received', note)
+
+    def test_an_optional_marketing_link_does_not_answer_a_request_for_details(self):
+        request = 'Please provide the information below that applies to you. '
+        jobs = ('Job applicants: If you have applied for a position with us, please provide the e-mail address associated '
+                'with your application. You may also view or edit information at https://jobs.example.com. ')
+        option = 'If you only wish to unsubscribe from marketing e-mails, you may also use this link: https://example.com/unsubscribe.'
+        self.assertEqual(replies.classify(request + jobs + option), 'wants_details')
+        self.assertEqual(replies.classify('Thank you for contacting us. ' + option), 'received')
+        self.assertEqual(replies.classify(option + ' Click this link to verify your request.'), 'click_link')
+        self.assertEqual(replies.classify(request + 'You may also use this link to confirm your request.'), 'click_link')
+
+    def test_a_broker_that_explained_its_request_gets_an_alternative(self):
+        request = self.sent_request()
+        for text in ('We require a full mailing address. Since our service involves direct mail marketing, we need the '
+                     'mailing address associated with any correspondence to appropriately suppress future communication.',
+                     'We were not able to find any data associated with the email address you provided. If you wish, we can '
+                     'conduct an additional review. However, we will need your mobile phone number.'):
+            result = replies.read_reply(self.state, request['ref'], text)
+            self.assertEqual(result['kind'], 'wants_details')
+            self.assertIn('a way to proceed without it', result['answer']['body'])
+            self.assertIn('no matching record', result['answer']['body'])
+            self.assertNotIn('which single further detail', result['answer']['body'])
+            self.assertEqual(request['state'], 'answered')
+
     def test_a_pointer_to_a_page_stops_where_a_demand_or_a_receipt_starts(self):
         # A receipt that names a form or a portal is still a receipt, and a demand that also points to a page still asks.
         for text, kind in {

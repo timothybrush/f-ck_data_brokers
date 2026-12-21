@@ -95,6 +95,9 @@ REPLY_RULES = [
                       r'|\b(?:need|have) to (?:gather|collect|obtain) (?:a few |some )?(?:extra|additional|more|further) details\b|\bplease (?:respond|reply) with the (?:following )?(?:information|details)\b'
                       # Issue 199: "please provide the information below that applies to your relationship with [company]".
                       r'|\bplease (?:provide|send|give)(?: us)? the (?:following (?:information|details)|(?:information|details) below)\b'),
+    # A deadline followed by the confirmation URL, even without the word "link" (#199, #251).
+    # A URL elsewhere in the sentence may just point to a privacy policy.
+    ('click_link', r'\bplease (?:confirm|verify)(?: your request)? within (?:the next )?\d{1,3} (?:minutes?|hours?|days?) *: *<?https?://'),
     # A scoped search or one still in progress cannot settle the whole request.
     ('no_record', r'\b(?:we )?do not hold (?:you|your personal data) on our database(?= *(?:[.!?;]|$))'
                   r'|\b(?:do|does) not (?:have|hold) any (?:matching (?:records?|data|information)|personal (?:records?|data|information) (?:about|on|for|relating to) you)(?= *(?:[.!?;]|$))'
@@ -200,6 +203,9 @@ REPLY_RULES = [
                 r'|\bour (?:formal |final )?refusal\b(?! to (?:sell|share|rent|trade|disclose))'
                 r'|\brefusal of (?:your|the|this) (?:[\w-]+ ){0,2}?(?:requests?|submissions?|applications?)\b'),
     ('suppressed', SUPPRESSION),
+    # The person has a step left, unlike "we will verify your identity using the form you sent".
+    ('use_form', r'\b(?:please|you (?:can|must|need to|have to)) (?:verify|confirm) your identity '
+                 r'(?:by (?:filling (?:out|in)|completing|submitting)|at|through|via|using) (?:a |the |our |this )?(?:privacy |verification )?(?:form|portal)\b'),
     ('received', r'^(?:just )?confirming that we got your (?:privacy |deletion )?request\b'
                  r'|\byour (?:privacy |deletion )?requests? will be reviewed and processed separately\b'),
     ('received', r'\b(?:received|receipt of|acknowledge|thank you for (?:contacting|your)|ticket|case (?:number|id)|(?:will|\'ll) (?:respond|review|process|get back|delete|remove|erase)|will be (?:deleted|removed|erased|suppressed|processed|completed)|(?:aim|try|strive) to (?:respond|reply|get back)|request has been (?:successfully )?(?:submitted|logged|created))\b'
@@ -226,7 +232,7 @@ MEANING = {
     'no_record': 'They say they hold nothing on you. Fine. One down.',
     'click_link': 'They want you to click a link to confirm. This tool never clicks links for you. Look at where the link goes: if it is on the broker\'s own website, click it yourself. If it goes anywhere else, ignore it. Decide soon: these links expire, some within the hour, and a request nobody confirms is usually cancelled.',
     'wants_id': 'They want your ID. A company that sells personal data wants more personal data. No.',
-    'use_form': 'They want you to use their web form. You already asked in writing; they just prefer a form with a CAPTCHA.',
+    'use_form': 'They want you to use a form or portal. Check what it asks for before you share anything else.',
     'wants_details': 'They want more details about you before they will delete the details they have about you.',
     'refused': 'They refused. Answer once; if they refuse again, send the final notice.',
     'received': 'An automatic "we got it". Means nothing yet. The clock keeps running.',
@@ -391,8 +397,11 @@ IF_WE_NEED += (r'|\b(?:if|should) you (?:nevertheless |still |do )?(?:have (?:an
                + r'|\bif you (?:have |had )?(?:made|submitted|sent|are making) (?:a |an )?requests? (?:to (?:disclose|know|access|receive|obtain)|for (?:access|disclosure|a copy))\b' + TO_THE_END
                + r'|\b(?:in (?:some|certain|rare|limited) (?:cases|circumstances|instances)|where (?:necessary|needed|appropriate|required)|if (?:necessary|needed)|when (?:necessary|needed)|occasionally|sometimes),? '
                r'(?:[\w-]+ ){0,2}?(?:may|might|could) (?:also )?(?:need|require|request|ask(?: you)? for)\b' + TO_THE_END)
+# An optional marketing unsubscribe link is separate from the privacy request. Leave any actual confirmation intact.
+UNSUBSCRIBE_OPTION = (r'\bif you (?:only )?(?:wish|want) to unsubscribe from (?:our )?marketing e-?mails?,? '
+                      r'you (?:may|can) (?:also )?use (?:this|the) (?:following )?link\b')
 SET_ASIDE = {'done': NOT_SAID + '|' + NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + ONLY_IF_HELD + '|' + WILL_TELL, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN,
-             'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME}
+             'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME, 'click_link': UNSUBSCRIBE_OPTION}
 SET_ASIDE['suppressed'] = SET_ASIDE['done'] + r'|\bwhether\b[^.!?;]*'
 # What rules a reading out wherever it is said in the reply. Both close a request, and a wrong close costs far more than a
 # reply left for you to read, so either one gives way to a denial or a hedge anywhere in it.
@@ -805,7 +814,8 @@ def read_reply(state, ref, text, automatic=False):
                 request.pop('form_check', None)
             request['form_url'] = link
         result['form'] = formcheck.request_form(state, request)
-        result['meaning'] += ' It is on your forms page now: run "forms". If it fails, run "formproblem ' + ref + ' broken".'
+        result['meaning'] += (' It is on your forms page now: run "forms". If it asks for ID, you can decline with "noid '
+                              + ref + '". If it fails, run "formproblem ' + ref + ' broken".')
         set_aside = formcheck.strangers_forms(text, broker) if kind == 'use_form' else []
         if set_aside:
             result['meaning'] += (' Their reply also links a Google Form (' + ', '.join(set_aside) + '). Anyone can make one and it is not the form their record names, '

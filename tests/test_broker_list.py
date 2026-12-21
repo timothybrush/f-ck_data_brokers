@@ -115,13 +115,15 @@ class BrokerListTests(FdbCase):
             self.assertRegex(entry['evidence'], r'^https://', entry['name'] + ' says where it was read')
             self.assertTrue(set(entry.get('only', [])) <= set(laws.PLACES), entry['name'])
             if 'eu' in entry.get('only', []):
-                self.assertIn('spain', entry['only'], entry['name'] + ': a broker that holds people of the EU is written to from Spain too')
+                for place in ('spain', 'austria'):
+                    self.assertTrue(laws.covers(place, entry), entry['name'])
+                    self.assertNotIn(place, entry['only'], 'EU-wide entries need only the shared choice')
             if 'us_other' in entry.get('only', []):
                 self.assertLessEqual(set(laws.US_PLACES), set(entry['only']), entry['name'] + ': a broker for "another US state" is written to from every US place')
             self.assertIn(entry.get('business', True), (True,), entry['name'] + ': "business" is true or absent')
         found = registry.read_more()
         self.assertEqual(len(found), len(shipped))
-        local = {key for key, broker in found.items() if broker.get('only') == ['eu', 'spain'] and broker['email'] and not broker.get('business')}  # work-contact sellers wait for "business on"
+        local = {key for key, broker in found.items() if broker.get('only') == ['eu'] and broker['email'] and not broker.get('business')}  # work-contact sellers wait for "business on"
         self.assertTrue(local)
         self.person('california')
         roster.take(self.state, found)
@@ -167,16 +169,32 @@ class BrokerListTests(FdbCase):
         looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
         self.assertFalse([name for name in looked_at if name.startswith('Thryv Australia')], 'checked, then added: not both')
 
-    def test_spain_includes_eu_brokers_without_expanding_other_eu_requests(self):
-        for place, expected in (('spain', {'both', 'local'}), ('eu', {'both'})):
+    def test_eu_choices_share_brokers_but_keep_local_entries_separate(self):
+        for place, expected in (('spain', {'eu', 'es'}), ('austria', {'eu', 'at'}), ('eu', {'eu'}), ('switzerland', set())):
             with self.subTest(place=place):
                 state = storage.load()
                 person.set_profile(state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', '', '', place)
-                state['brokers'] = {
-                    'both': {'name': 'Shared', 'email': 'shared@example.com', 'only': ['eu', 'spain']},
-                    'local': {'name': 'Local', 'email': 'local@example.com', 'only': ['spain']},
-                }
+                for key, scope in (('eu', 'eu'), ('es', 'spain'), ('at', 'austria')):
+                    state['brokers'][key] = {'name': key, 'email': key + '@example.com', 'only': [scope]}
+                    state['brokers'][key + '-form'] = {'name': key + ' form', 'email': '', 'only': [scope], 'rights_url': 'https://example.com/' + key}
                 self.assertEqual({r['broker'] for r in tracker.prepare(state)}, expected)
+                self.assertEqual({r['broker'] for r in tracker.prepare_forms(state)}, {key + '-form' for key in expected})
+
+    def test_changing_eu_country_keeps_shared_drafts_and_drops_local_ones(self):
+        person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', '', '', '', 'spain')
+        self.state['brokers'] = {
+            'shared': {'name': 'Shared', 'email': '', 'only': ['eu'], 'rights_url': 'https://example.com/form'},
+            'old': {'name': 'Cached', 'email': 'old@example.com', 'only': ['eu', 'spain']},
+            'local': {'name': 'Local', 'email': 'local@example.com', 'only': ['spain']},
+        }
+        tracker.prepare(self.state)
+        form = tracker.prepare_forms(self.state)[0]
+        person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', '', '', '', 'austria')
+        tracker.redraft(self.state)
+        self.assertCountEqual([(r['broker'], r['law']) for r in self.state['requests'].values()], [('shared', 'at_gdpr'), ('old', 'at_gdpr')])
+        roster.take(self.state, {'shared': {'name': 'Shared', 'email': 'shared@example.com', 'only': ['eu']}})
+        self.assertNotIn('via', form)
+        self.assertEqual({m['to'] for m in records.unsent(self.state)}, {'shared@example.com', 'old@example.com'})
 
     def test_spanish_sellers_from_issue_169(self):
         registry.MORE_LIST = self.more
@@ -191,9 +209,9 @@ class BrokerListTests(FdbCase):
                    ('more-brekiadata-s-l', 'brekiadata.com'), ('more-infoempresa-europa-s-l', 'infoempresa.com'))  # sole traders and executives
         for (key, domain), business in [(pair, False) for pair in people] + [(pair, True) for pair in at_work]:
             self.assertEqual(found[key], bundled[key], key)
-            self.assertEqual((found[key]['email'].partition('@')[2], found[key]['only'], found[key].get('business', False)), (domain, ['eu', 'spain'], business), key)
+            self.assertEqual((found[key]['email'].partition('@')[2], found[key]['only'], found[key].get('business', False)), (domain, ['eu'], business), key)
         self.assertEqual(found['more-zinkdirect-s-l'], bundled['more-zinkdirect-s-l'])
-        self.assertEqual(found['more-zinkdirect-s-l']['only'], ['argentina', 'chile', 'eu', 'mexico', 'spain'], 'its lists cover Spain and the Latin American countries it names')
+        self.assertEqual(found['more-zinkdirect-s-l']['only'], ['argentina', 'chile', 'eu', 'mexico'], 'its lists cover Spain and the Latin American countries it names')
         self.assertEqual(found['more-infoempresa-europa-s-l']['request_subject'], 'Protección de Datos')
         looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
         self.assertNotIn('Iberinform Internacional', looked_at, 'checked, then added: not both')
@@ -250,7 +268,7 @@ class BrokerListTests(FdbCase):
                 ('AddressPoint AB', 'Dun & Bradstreet Czech', 'Dun & Bradstreet Slovakia', 'Infoservice i Kalmar', 'SUPEReROI', 'TSmedia'))}
         self.assertEqual(len(keys), 5)
         for key in keys:
-            self.assertEqual(listed[key]['only'], ['eu', 'spain'])  # and from Spain, which shares the GDPR
+            self.assertEqual(listed[key]['only'], ['eu'])
             self.assertEqual(bundled[key], listed[key])
         self.person('california')
         roster.take(self.state, {key: listed[key] for key in keys})
@@ -904,6 +922,25 @@ class BrokerListTests(FdbCase):
                 self.assertTrue(fix.get('email') or addresses.web_address(fix.get('rights_url')), key + ' gives an address or a page')
             for key, fix in shipped.get('same', {}).items():
                 self.assertIn(fix['as'], bundled, key)
+
+    def test_recruitbot_uses_its_published_privacy_mailbox_and_removal_form(self):
+        registry.MORE_LIST = self.more
+        raw = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        entries = {key: raw[key] for key in ('ca-1337', 'tx-20260057')}
+        ready = registry.usable(entries)
+        self.assertEqual(list(ready), ['ca-1337'])
+        broker = ready['ca-1337']
+        self.assertEqual(broker['email'], entries['tx-20260057']['email'])
+        self.assertEqual(addresses.email_domain(broker['email']), 'recruitbot.com')
+        self.assertEqual(addresses.form_url(broker), 'https://recruitbot.com/request-for-removal-form/')
+        # Changing a working mailbox must not resend an existing request.
+        person.set_profile(self.state, 'Avery Exampleton', 'avery@example.org', '', '', '', 'other')
+        roster.take(self.state, {'ca-1337': entries['ca-1337']})
+        letter = tracker.prepare(self.state, 1)[0]
+        tracker.mark_sent(self.state, [letter['ref']])
+        roster.take(self.state, ready)
+        self.assertEqual((letter['state'], records.unsent(self.state)), ('sent', []))
+        self.assertEqual(self.state['brokers']['ca-1337']['email'], broker['email'])
 
     def test_33across_keeps_one_listing_and_its_mailbox_with_the_deletion_form(self):
         registry.MORE_LIST = self.more

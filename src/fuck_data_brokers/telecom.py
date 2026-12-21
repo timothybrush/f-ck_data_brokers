@@ -63,7 +63,7 @@ def clean_phone(text):
 def here(state):
     """The carriers on the list for where you live, each with what the telecom list says about it."""
     place, entries = person.need_profile(state)['place'], {key_of(c['name']): c for c in shipped().get('carriers', [])}
-    return {key: entries.get(key, {}) for key, b in state['brokers'].items() if is_tel(key) and not b.get('same_as') and place in b.get('only', laws.PLACES)}
+    return {key: entries.get(key, {}) for key, b in state['brokers'].items() if is_tel(key) and not b.get('same_as') and laws.covers(place, b)}
 
 
 def find(state, text):

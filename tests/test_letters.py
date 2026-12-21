@@ -324,6 +324,28 @@ class LetterTests(FdbCase):
         self.assertIn('sedeaepd.gob.es/sede-electronica/home', laws.REGULATOR['es_gdpr'][1])
         self.assertIn('aepd.es/preguntas-frecuentes/', laws.REGULATOR['es_gdpr'][1])
 
+    def test_austria_keeps_the_gdpr_letter_and_names_the_dsb(self):
+        request = self.sent_request('austria')
+        self.assertEqual(request['law'], 'at_gdpr')
+        self.assertIn(laws.LAW_TEXT['gdpr'], request['body'])
+        self.assertIn(laws.LAW_TEXT['gdpr'], templates.form_text(self.state['profile'], request['law'], request['ref']))
+        self.assertEqual(laws.DEADLINE_DAYS['at_gdpr'], 30)
+        steps = ' '.join(person.more(self.state))
+        for words in ('Robinsonliste', 'https://www.wko.at/robinsonliste', 'personally addressed', 'based in Austria', 'unaddressed', 'shares'):
+            self.assertIn(words, steps)
+        self.assertNotIn('Lista Robinson', steps)
+        ref = request['ref']
+        for _ in range(2):
+            answer = replies.read_reply(self.state, ref, 'Your request has been denied.')['answer']
+            tracker.mark_sent(self.state, [ref])
+        self.assertIn('Österreichische Datenschutzbehörde', answer['body'])
+        request['notice_due'] = 1
+        complaint, = tracker.chase(self.state)['complaints']
+        self.assertIn('DSB', complaint['regulator'])
+        for words in ('in German', 'your own name', 'your request and any reply', 'one year', 'three years', 'https://dsb.gv.at/'):
+            self.assertIn(words, complaint['how'])
+        self.assertEqual(self.state['mail'], [])
+
     def test_western_balkans_ukraine_and_moldova_requests(self):
         cases = [
             ('albania', 'Article 19(2)', 'Article 15(2)', 'idp.al'),

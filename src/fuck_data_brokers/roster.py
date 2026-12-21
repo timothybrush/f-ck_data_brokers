@@ -57,7 +57,7 @@ def take(state, found):
                 # explicitly sent someone to a form after a letter, and a submitted form needs no second copy.
                 if (request['sent_at'] or old_addresses.get(request['broker']) != '' or request['broker'] in state.get('skip', ())
                         or is_app(request['broker']) or (broker.get('business') and not state.get('business'))
-                        or profile['place'] not in broker.get('only', laws.PLACES)):
+                        or not laws.covers(profile['place'], broker)):
                     continue
                 subject, body = templates.first_letter(profile, broker, request['law'], request['ref'])
                 request['draft'] = outbound.write_draft(profile, broker['email'], subject, body, request['ref'], 'request')

@@ -33,7 +33,7 @@ def prepare(state, limit=20, match='', forms=False, everything=False, confirm=No
             break
         if key in asked or key in skipped or broker.get('same_as') or broker.get('left_out'):
             continue
-        if keys is not None and key not in keys or want not in broker['name'].lower() or not app_ok(state, key, want) or not telecom.tel_ok(state, key) or profile['place'] not in broker.get('only', laws.PLACES) or not business_ok(state, broker, want) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
+        if keys is not None and key not in keys or want not in broker['name'].lower() or not app_ok(state, key, want) or not telecom.tel_ok(state, key) or not laws.covers(profile['place'], broker) or not business_ok(state, broker, want) or (broker.get('email') or not addresses.form_url(broker) if forms else not broker.get('email')):
             continue
         if not made and confirm is not None and not confirm():
             break
@@ -94,7 +94,7 @@ def redraft(state):
         if roster.apps_avoided(state) and roster.is_app(request['broker']):
             del state['requests'][ref]
             continue
-        if profile['place'] not in broker.get('only', laws.PLACES):
+        if not laws.covers(profile['place'], broker):
             if not request['sent_at']:  # never reached them: thrown away, as forget() does. One that went out keeps its record.
                 del state['requests'][ref]
             continue

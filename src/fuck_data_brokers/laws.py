@@ -29,6 +29,7 @@ PLACES = {
     'canada_other': ('Canada, outside Quebec', 'pipeda'),
     'eu': ('European Union, Norway, Iceland or Liechtenstein', 'gdpr'),  # the GDPR applies in all of the EEA
     'spain': ('Spain', 'es_gdpr'),
+    'austria': ('Austria', 'at_gdpr'),
     'uk': ('United Kingdom', 'uk_gdpr'),
     'brazil': ('Brazil', 'lgpd'),
     'australia': ('Australia', 'au_privacy'),
@@ -110,7 +111,7 @@ US_PLACES = ('california', 'colorado', 'connecticut', 'delaware', 'indiana', 'io
 # Taiwan: Article 13 gives 30 days for a decision on an Article 11 request, extendable by 30 with written reasons.
 # South Korea, Singapore and Hong Kong: 30 days is a reminder interval only.
 # Philippines: NPC Advisory No. 2021-01 section 5(E) allows 30 working days to comply, extendable by 15 working days for a complex request with notice; the tool waits 45 days.
-# Spain uses the same 30-day reminder as the rest of the EU. Article 12(3) counts a calendar month.
+# Spain and Austria use the EU reminder interval. Article 12(3) counts a calendar month.
 # Costa Rica: five business days to decide under Article 7. The tool waits 30 days before reminding.
 # Barbados: 21 days to stop direct marketing (section 17). The Bahamas: 40 days under section 11.
 # The Bahamas still lists the 2025 replacement as not in force. Check https://laws.bahamas.gov.bs/cms/legislation/acts_only/not-in-force.html before changing the letter.
@@ -292,13 +293,25 @@ LAW_TEXT = {
     'policy': 'Under your privacy policy and any privacy law that applies where I live, I request that you delete the personal information you hold about me, stop publishing it, and confirm the action taken or the reason it is declined.',
 }
 
-# Where to complain when a broker refuses. Read from each regulator's own pages, November 2026.
+# Austria has its own complaint route. Keep the existing English GDPR wording and reminder interval.
+LAW_NAME['at_gdpr'] = LAW_NAME['gdpr']
+LAW_TEXT['at_gdpr'] = LAW_TEXT['gdpr']
+DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['gdpr']
+
+# Where to complain when a broker refuses. Read from each regulator's own pages.
 REGULATOR = {
     'ccpa': ('the California Privacy Protection Agency', 'File at https://cppa.ca.gov/webapplications/complaint (anyone may complain; you do not need to live in California). The Attorney General also takes complaints: https://oag.ca.gov/contact/consumer-complaint-against-business-or-company'),
     'pipeda': ('the Office of the Privacy Commissioner of Canada', 'File at https://www.priv.gc.ca/en/report-a-concern/file-a-formal-privacy-complaint/file-a-complaint-about-a-business/ . They expect you to have tried the company first (you have). Complain within six months of the refusal. If the company is in Alberta or British Columbia and your information never left that province, the province\'s own Act applies instead and its commissioner takes the complaint once you have complained to the company: https://oipc.ab.ca/privacy-correction-complaint/ or https://www.oipc.bc.ca/forms/individuals/complaint-and-request-for-review/'),
     'quebec': ('the Commission d\'accès à l\'information du Québec', 'For a refused or unanswered section 28 or 28.1 request, submit an application for examination of a disagreement (sections 42 and 43) within 30 days of the refusal or deadline using https://www.cai.gouv.qc.ca/uploads/pdfs/CAI_FO_Rev_Examen_Mesentente.pdf and email it with your request and any reply to cai.communications@cai.gouv.qc.ca . To report unlawful data practices generally, use https://plainte.cai.gouv.qc.ca/ .'),
     'uk_gdpr': ('the Information Commission\'s Office (ICO)', 'The ICO asks for a copy of the data protection complaint you made to the company, so first email the company a short message headed "Data protection complaint" that says what it did wrong and what you want; under section 164A of the Data Protection Act 2018 it has 30 days to acknowledge it and must respond without undue delay. Then file at https://ico.org.uk/make-a-complaint/data-protection-complaints/ , ideally within three months of the company\'s response, and attach your original request, your complaint and its replies.'),
     'gdpr': ('your national data protection authority', 'GDPR Article 77 gives you the right to complain to the data protection authority of the country where you live or work. Every authority and its contact details are listed at https://www.edpb.europa.eu/about-edpb/about-edpb/members_en'),
+    'at_gdpr': ('the Österreichische Datenschutzbehörde (DSB)',
+                'Under GDPR Article 77 and section 24 of the Austrian DSG, file in German under your own name. '
+                'Identify the company and its address, explain what happened and when, identify the right involved and ask the DSB to find a violation. '
+                'Attach your request and any reply. File within one year of learning of the event and no later than three years after it happened. '
+                'Complaints are normally free. The DSB can decline cases unrelated to data protection or charge up to EUR 400. '
+                'Use the general complaint form, post or email. See https://dsb.gv.at/eingabe-an-die-dsb/beschwerde for the requirements '
+                'and https://dsb.gv.at/eingabe-an-die-dsb/formulare for the forms.'),
     'es_gdpr': ('the Agencia Española de Protección de Datos (AEPD)', 'GDPR Article 77 gives you the right to lodge a complaint. The AEPD says you can complain about a rights request if you asked the company first and its reply was unsatisfactory or it missed the deadline. Include your request and any reply. File online at https://sedeaepd.gob.es/sede-electronica/home or read the AEPD guidance at https://www.aepd.es/preguntas-frecuentes/13-reclamaciones-ante-aepd-y-ante-otros-organismos-competentes/FAQ-1303-puedo-interponer-una-reclamacion-respecto-al-ejercicio-de-los-derechos-de-proteccion-de-datos'),
     'lgpd': ('the Agência Nacional de Proteção de Dados (ANPD)', 'Read https://www.gov.br/anpd/pt-br/canais_atendimento/cidadao-titular-de-dados/denuncia-peticao-de-titular-referente-lgpd . A petition has to name you and include proof that you asked the company first; your letter is that proof. It is filed with a gov.br login. The ANPD says it usually does not reply to each person.'),
     'au_privacy': ('the Office of the Australian Information Commissioner (OAIC)', 'Complain to the company first (your letter is that complaint) and give it 30 days to respond. Then lodge a written complaint at https://www.oaic.gov.au/privacy/privacy-complaints/lodge-a-privacy-complaint-with-us . Name the company, say what happened and when, attach your request and their replies, and say what outcome you want. If the online form does not work, email the downloadable form to oaicintake@oaic.gov.au .'),
@@ -367,6 +380,12 @@ REGULATOR = {
 }
 
 NOTICE_DAYS = 7
+
+
+def covers(place, entry):
+    """An EU-wide listing includes each EU setup choice. A country-only listing stays local."""
+    only = entry.get('only', PLACES)
+    return place in only or (place in ('spain', 'austria') and 'eu' in only)
 
 
 def applicable(law):

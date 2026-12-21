@@ -92,6 +92,27 @@ class InboxTests(FdbCase):
                                           request['ref'], 'domain', raw)
             self.assertEqual((result['kind'], request['state']), (outcome, outcome))
 
+    def test_identity_form_needs_a_matching_sender_and_request(self):
+        request = self.sent_request()
+        ref = request['ref']
+        sender = self.state['brokers'][request['broker']]['email']
+        subject = 'Re: ' + request['subject']
+        body = ('You can verify your identity by filling out the form located at https://broker1.example.com/removal/. '
+                'We will respond pursuant to applicable law.')
+
+        def read(address, title):
+            raw = self.raw_mail(address, title, body, headers={'Auto-Submitted': 'auto-generated'})
+            return inbound.read_message(self.state, self.state['profile'], self.state['requests'], set(), set(), ref, 'domain', raw)
+
+        self.assertEqual(read('privacy@unrelated.example.com', subject)['kind'], 'stranger')
+        self.assertEqual(read(sender, 'Verify your identity')['kind'], 'unconfirmed')
+        self.assertEqual(request['state'], 'sent')
+        result = read(sender, subject)
+        self.assertEqual((result['kind'], request['state'], result['answer']), ('use_form', 'form', None))
+        self.assertEqual(request['form_url'], 'https://broker1.example.com/removal/')
+        self.assertIn('noid ' + ref, result['meaning'])
+        self.assertFalse(self.state['mail'])
+
     def test_replies_a_mail_rule_filed_in_another_folder_are_read_and_a_missing_folder_is_named(self):
         request = self.sent_request('california')
         broker = self.state['brokers'][request['broker']]

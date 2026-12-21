@@ -27,6 +27,8 @@ dynamic = ["version", "readme"]
 fuck-data-brokers = "fuck_data_brokers.cli:main"
 
 [project.urls]
+Homepage = "https://databrokers.dev/"
+Documentation = "https://databrokers.dev/"
 Source = "https://github.com/gary23w/f-ck_data_brokers"
 Issues = "https://github.com/gary23w/f-ck_data_brokers/issues"
 Policy = "https://github.com/gary23w/f-ck_data_brokers/blob/main/policy.md"

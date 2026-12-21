@@ -243,7 +243,7 @@ def identifier_steps(place):
     for entry in corrections().get('left_out', {}).values():
         step = entry.get('identifier_step')
         page = addresses.web_address(entry.get('rights_url'))
-        if step and page.startswith('https://') and place in entry.get('only', laws.PLACES):
+        if step and page.startswith('https://') and laws.covers(place, entry):
             steps.append(entry['name'] + ' — ' + step + ' ' + page)
     return steps
 
