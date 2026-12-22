@@ -245,7 +245,39 @@ def apps(state, text=''):
 TEL_STATUS = 'phone company (tel-*); written to only once it is yours: telecom NAME'
 
 
-def find_brokers(state, text='', limit=50):
+def registered_keys(state):
+    """The companies on a government registry of data brokers. One registered in several places, or under a second entry, counts once."""
+    return {key for k, b in state['brokers'].items() if str(b.get('source', '')).endswith(' registry') for key in (k, b.get('same_as')) if key}
+
+
+def chosen_by_name(key, broker, want, keys=None):
+    """With only registered brokers wanted, a company you name in full still gets its letter, and so does the phone company you said is yours."""
+    return want == broker['name'].lower() or (key.startswith('tel-') and keys is not None)
+
+
+def registered(state, on=None):
+    """Say whether only brokers on a government registry are written to, or turn that on or off. Turned on, a first letter or
+    form sheet for any other broker that has not gone out is thrown away, as skip does; one that went out carries on.
+    Phone companies and app-* platforms are there because you named them, so theirs stay."""
+    if on is not None:
+        state['registered'] = bool(on)
+    known, removed = registered_keys(state), 0
+    if on is True:
+        gone = [ref for ref, r in state['requests'].items() if r['broker'] not in known and not is_app(r['broker']) and not r['broker'].startswith('tel-')
+                and not r.get('sent_at') and r['state'] in ('draft', 'form', 'form_blocked')]
+        removed = len(gone)
+        for ref in gone:
+            del state['requests'][ref]
+    companies = [k for k, b in regions.available(state).items() if not b.get('same_as') and not b.get('left_out')]
+    return {'registered_only': bool(state.get('registered')), 'registered': sum(1 for k in companies if k in known), 'brokers': len(companies),
+            'removed_drafts': removed, 'what': REGISTERED}
+
+
+REGISTERED = ('Some states make data brokers sign a public registry. The rest of the list is there because somebody reported them, with evidence. '
+              'You can write to all of them, or only to the ones on a registry.')
+
+
+def find_brokers(state, text='', limit=50, registered=False):
     """Look through the list by name, so you can see who is on it before you write to anyone."""
     skipped, want = set(state.get('skip', [])), str(text).strip().lower()
     went = lambda r: r['state'] != 'draft' or bool(r['sent_at'])
@@ -256,6 +288,7 @@ def find_brokers(state, text='', limit=50):
     asked.update({key: 'off the list, no further requests' for key, broker in state['brokers'].items() if broker.get('left_out')})
     later = 'not asked yet' if state.get('business') else 'sells work contacts; written to only after "business on"'
     app_status = 'platform (app-*); excluded while app emails are off' if apps_avoided(state) else 'platform (app-*); written to only when named with --match'
+    known, only = registered_keys(state), bool(state.get('registered'))
     letters = {}  # issue 115: the reference a reply needs, when the broker rewrote the subject line
     for r in sorted(state['requests'].values(), key=lambda r: r.get('sent_at') or 0):
         letters.setdefault(r['broker'], []).append({'ref': r['ref'], 'state': r['state'], 'sent': clock.day(r['sent_at']) if r.get('sent_at') else '', 'theirs': r.get('their_ref', '')})
@@ -264,12 +297,14 @@ def find_brokers(state, text='', limit=50):
             if broker['mode'] == 'named':
                 return 'use optout-all or choose by full name, even with business on'
             return 'not asked yet' if state.get('business') and key in state.get('regional_work', ()) else 'use optout-all, choose by full name or run business on'
+        if only and key not in known and not is_app(key) and not key.startswith('tel-'):
+            return 'not on a registry; written to only by its full name, or after "registered off"'
         return app_status if is_app(key) else TEL_STATUS if key.startswith('tel-') else later if broker.get('business') else 'not asked yet'
 
-    found = [{'name': b['name'], 'email': b.get('email', ''), 'website': b.get('website', ''), 'from': b.get('source', ''),
+    found = [{'name': b['name'], 'email': b.get('email', ''), 'website': b.get('website', ''), 'from': b.get('source', ''), 'registered': key in known,
               **({k: b[k] for k in ('rights_url', 'evidence', 'contact_source', 'checked', 'mode', 'category', 'instructions', 'alias') if k in b} if b.get('regional') else {}),
               'status': 'skipped by you' if key in skipped else asked.get(key, unasked(key, b)), 'requests': letters.get(key, [])}
-             for key, b in sorted(regions.available(state).items(), key=lambda item: item[1]['name'].lower()) if regions.contains(b, want)]
+             for key, b in sorted(regions.available(state).items(), key=lambda item: item[1]['name'].lower()) if regions.contains(b, want) and (not registered or key in known)]
     result = {'matching': len(found), 'brokers': found[:limit]}
     place = (state.get('profile') or {}).get('place')
     if place in regions.PLACES:
