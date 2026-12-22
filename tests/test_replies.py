@@ -1440,6 +1440,36 @@ class ReplyTests(FdbCase):
         self.assertEqual(replies.share(self.state), [])
         self.assertEqual(records.unsent(self.state), [])
 
+    def test_an_erasure_the_company_states_and_a_ticket_receipt_from_issue_199(self):
+        # "[Company] has now erased this data from its systems" read as unclear, and as "use our form" when an opt-out page
+        # for the device data an email cannot reach came after it. A help desk's "we will begin this process and let you
+        # know as soon as it has been completed" read as unclear. The company is made up.
+        erased = 'We can confirm that Example Ads has now erased this data from its systems.'
+        device = (' To opt out of the use of this data or request its deletion, please visit and follow instructions on our User '
+                  'Rights and Opt-Out Page.')
+        begun = 'Thank you for submitting! We will begin this process and let you know as soon as it has been completed'
+        for text, kind in {
+            erased: 'done',
+            erased + device: 'done',
+            'Thank you for your request. ' + erased + device: 'done',
+            'Example Ads has already removed all of your personal information.': 'done',
+            begun: 'received',
+            begun + '.': 'received',
+            # A demand beside the receipt still wins.
+            begun + '. Please click the link below to verify your email.': 'click_link',
+            begun + '. Please use our web form.': 'use_form',
+            begun + '. Please provide your date of birth.': 'wants_details',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        for text in ('You have removed this data from your profile.', 'Example Ads may have erased this data.',
+                     'Example Ads will have erased this data by Friday.', 'Example Ads should have deleted the data.',
+                     'Example Ads has removed your request from the queue.', 'If Example Ads has erased this data, we will tell you.',
+                     'We cannot confirm that Example Ads has erased this data.', erased + ' No data was deleted from our backups.',
+                     'Has Example Ads deleted your data?', begun):
+            self.assertNotEqual(replies.classify(text), 'done', text)
+        for text in ('We will begin the process once you verify your identity.', 'Once we receive your answer, we will begin this process.'):
+            self.assertNotEqual(replies.classify(text), 'received', text)
+
     def test_processed_closes_nothing_that_still_asks_or_depends_on_what_they_hold(self):
         # "Processed" and "completed" name no deletion. They were read before any demand, so a reply that went on to ask
         # for an ID, a click or more details closed the request, and so did one that was processed only "if we hold" data.

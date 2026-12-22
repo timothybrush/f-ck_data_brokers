@@ -65,6 +65,12 @@ FORM_REDIRECT = (
     r'|(?:^|(?<=[.!?] ))to be removed from our commercial dataset,? please visit\b'
     r'|^(?:please )?visit our privacy choices portal[.!]?$'
 )
+# Issue 199: "[Company] has now erased this data from its systems" says the deletion with the company as its subject, which
+# read as unclear, and then as "use our form" when an opt-out page for device data followed. Only data, and only said as
+# done: "you have removed", "may have deleted", "will have erased" and "has removed your request" say no deletion happened.
+ERASED_BY_NAME = (r'(?<!\byou )(?<!\bmay )(?<!\bmight )(?<!\bcould )(?<!\bshould )(?<!\bwould )(?<!\bwill )(?<!\bmust )'
+                  r'\b(?:has|have) (?:now |since |already )?(?:deleted|removed|erased) (?:all (?:of )?)?(?:this|that|these|those|the|your|such)'
+                  r'(?: personal)? (?:data|information|records?|details)\b')
 # Having data at all, not keeping or using it: see the rule for issue 199 below.
 OWNS = r'(?:owns?|controls?|(?:has|have) access to|possess(?:es)?)'
 
@@ -76,7 +82,7 @@ KEPT = r'(?:stored|held|processed|used|kept|retained|maintained)'
 REPLY_RULES = [
     ('bounced', r'\b(?:undeliverable|delivery (?:status notification|has failed|failed|incomplete)|could ?n[o\']t be delivered|undelivered mail returned|failed permanently|host or domain name not found|address (?:not found|couldn\'?t be found)|mailbox (?:unavailable|not found|is full)|user unknown|no such (?:user|recipient|address)|recipient address rejected|mailer-daemon)\b'),
     # A deletion they state. "Processed" and "completed" say less and are read further down, after the demands.
-    ('done', r'\b(?:has|have) (?:now |since |already )?been (?:deleted|removed|erased)\b|\b(?:we have|we\'ve) (?:now |since |already )?(?:deleted|removed|erased)\b|\bwe (?:deleted|removed|erased)\b|\b(?:was|were) (?:deleted|removed|erased)\b|\bsuccessfully (?:deleted|removed)\b|\byour (?:personal )?(?:information|data|records?) (?:has|have) been (?:successfully )?expunged\b'),
+    ('done', r'\b(?:has|have) (?:now |since |already )?been (?:deleted|removed|erased)\b|\b(?:we have|we\'ve) (?:now |since |already )?(?:deleted|removed|erased)\b|\bwe (?:deleted|removed|erased)\b|\b(?:was|were) (?:deleted|removed|erased)\b|\bsuccessfully (?:deleted|removed)\b|\byour (?:personal )?(?:information|data|records?) (?:has|have) been (?:successfully )?expunged\b|' + ERASED_BY_NAME),
     ('use_form', r'\bto submit (?:a |your )?(?:data )?(?:deletion|privacy|removal) request,? (?:please )?click (?:on )?the following link\b'),
     ('click_link', r'\b(?:click|follow|open|use) (?:on )?(?:the|this) (?:following )?(?:link|button)\b|\bverification (?:link|code)\b|\b(?:verify|confirm) your e-?mail\b|\b(?:verify|confirm)\b[^.!?]{0,60}\b(?:link|button)\b'),
     ('wants_id', r'\b(?:government[- ]issued|photo id|driver\'?s licen[cs]e|passport|identity document|proof of identity|copy of (?:your )?id|notari[sz]ed|power of attorney)\b'),
@@ -220,6 +226,12 @@ REPLY_RULES = [
                  r'|\byour (?:privacy |deletion )?requests? will be reviewed and processed separately\b'),
     ('received', r'\b(?:received|receipt of|acknowledge|thank you for (?:contacting|your)|ticket|case (?:number|id)|(?:will|\'ll) (?:respond|review|process|get back|delete|remove|erase)|will be (?:deleted|removed|erased|suppressed|processed|completed)|(?:aim|try|strive) to (?:respond|reply|get back)|request has been (?:successfully )?(?:submitted|logged|created))\b'
                  r'|\b(?:not (?:been )?(?:completed|processed|finished) yet|(?:stays?|remains?) open|on file|in progress|pending|under review|being (?:processed|reviewed)|will (?:email|contact|notify|update|reach out to) you|will be in touch)\b'),
+    # Issue 199: a help desk's agent wrote "Thank you for submitting! We will begin this process and let you know as soon as
+    # it has been completed", which read as unclear: no receipt word above is in it. A receipt is read only when nothing
+    # above matched, so a demand, a refusal or a deletion beside these words still decides the reply. "We will begin the
+    # process once you verify your identity" waits for the person, not for them, so it is no receipt.
+    ('received', r'(?:^|[.!?;])(?![^.!?;]*\b(?:once|after|when|until|unless|if|upon|as soon as) (?:you|your|we (?:have )?(?:receive|hear|get|verif|confirm)))'
+                 r'[^.!?;]*\bwe (?:will|\'ll) (?:begin|start) (?:this|the|your) (?:\w+ )?(?:process|request)\b'),
     # Checked last, so each reads only a reply nothing above could: a receipt, a demand or a refusal beside it still wins.
     # Issue 136: a list of the request types they processed that names the deletion. A list naming only "do not sell" is
     # set aside for "done" (SALE_ONLY), so it does not reach this.
@@ -731,6 +743,36 @@ def left_out(profile, theirs, original):
     return [a for a in given if a not in named]
 
 
+# Issue 258: "we found no data associated with your email address" answers for one address. The letter also gave a full name
+# and maybe other addresses, and an address used only for privacy requests is in nobody's records, so a search by it finds
+# nothing whatever they hold. Read a sentence at a time: "contact us using the email address below" is not about a search.
+ONE_EMAIL = (r'\b(?:(?:associated|linked|connected|tied|related|relating|registered) (?:with|to)|match(?:es|ing)?|under|for|with|using|by|via|against) '
+             r'(?:only )?(?:your|this|that|the) (?:provided |given |supplied )?e-?mail(?: address\b|\b(?! address))')
+A_SEARCH = r'\b(?:no|not|nothing|none|unable|search(?:ed)?|checked|looked)\b|n[\'’]t\b'
+TO_REACH_THEM = r'\b(?:contact|reply|respond|write|reach|questions?|thank(?:s| you))\b'
+# A reply that speaks of a name, or of everything the letter gave, looked further than one address.
+LOOKED_FURTHER = (r'\bnames?\b|\bidentifiers?\b|\b(?:details|information|data) (?:that )?(?:you(?:[\'’]ve| have)? )?(?:provided|gave|supplied|submitted|shared|included)\b'
+                  r'|\b(?:details|information) (?:in|from) your (?:request|letter|e-?mail|message)\b')
+
+
+def one_email_only(profile, theirs, original):
+    """The addresses to ask about again when "nothing held" rests on a search by one email address and the letter gave
+    others. Empty when they looked further, or when the only address they were given is the one they searched."""
+    listed = {line.split(': ', 1)[1].lower() for line in original.splitlines()
+              if line.strip().startswith(('Email address: ', 'Other email address: '))}
+    given = [a for a in person.lookup_emails(profile) if a.lower() in listed]
+    if not given or (len(given) < 2 and not profile.get('reply_only')):
+        return []
+    flat = re.sub(QUOTED_SENDER + '|' + SENT_TO, ' ', ' '.join(str(theirs).split()), flags=re.I).lower()
+    if any(names_address(flat, a) for a in given) or re.search(LOOKED_FURTHER, flat) or re.search(ALL_ADDRESSES, flat):
+        return []
+    # The address the letter came from, written out, says the same as "your email address".
+    flat = re.sub(r'(?:(?:your|this|that|the) e-?mail(?: address)?:? )?[<\[("]?(?<![\w.+-])' + re.escape(profile['email'].lower()) + r'(?![\w-]|\.[\w-])[>\])"]?', 'your email address', flat)
+    searched = any(re.search(ONE_EMAIL, piece) and re.search(A_SEARCH, piece) and not re.search(TO_REACH_THEM, piece)
+                   for piece in re.split(r'[.!?;]', flat))
+    return given if searched else []
+
+
 def read_reply(state, ref, text, automatic=False):
     """Record a broker's reply and say what to do. Returns the answer to send, if there is one."""
     profile = person.need_profile(state)
@@ -846,19 +888,24 @@ def read_reply(state, ref, text, automatic=False):
                                   'so I left it off your forms page. If you know it is theirs, run "checkform ' + ref + ' ' + set_aside[0] + '" to see what it asks first.')
     elif kind in ('done', 'no_record', 'bounced'):
         # A receipt often repeats just the sender. Only an actual outcome can be partial.
-        missing = (left_out(person.for_broker(profile, broker), theirs, request['body'])
+        mine = person.for_broker(profile, broker)
+        by_email = one_email_only(mine, theirs, request['body']) if kind == 'no_record' else []
+        missing = (left_out(mine, theirs, request['body']) or by_email
                    if kind in SETTLED and request['state'] not in SETTLED and request.get('sent_at')
                    and broker.get('email') and request.get('via') != 'form'
                    and not (broker.get('regional') and broker.get('category') in ('device', 'number'))
                    and 'partial' not in request['answers'] else [])
         if missing:
-            subject, body = templates.partial_letter(profile, broker, request, kind, missing)
+            subject, body = (templates.search_again_letter(mine, broker, request, missing) if by_email else
+                             templates.partial_letter(profile, broker, request, kind, missing))
             request['answers'].append('partial')
             request.update(state='answered', partial_body=body)
-            result['meaning'] += ' They named only some of the addresses. One follow-up asks about the rest.'
+            result['meaning'] = ('They looked for you by one email address only, so this does not say they hold nothing on you. '
+                                 'One follow-up asks them to search your name and the addresses in your letter.' + noted if by_email else
+                                 result['meaning'] + ' They named only some of the addresses. One follow-up asks about the rest.')
             draft = records.queue(state, profile, broker, ref, 'answer-partial', subject, body)
             result['answer'] = {'to': broker['email'], 'subject': subject, 'body': body, 'draft': draft, 'kind': 'partial'}
-            records.log(request, 'Asked about the remaining email addresses.')
+            records.log(request, 'Asked them to search by name and every address.' if by_email else 'Asked about the remaining email addresses.')
         else:
             request['state'] = kind
     elif kind == 'suppressed' and request['state'] not in SETTLED:
