@@ -252,17 +252,30 @@ class BrokerListTests(FdbCase):
             self.assertEqual((addresses.email_domain(found[key]['website'].replace('https://', 'x@').replace('www.', '')), found[key]['only'], found[key].get('business', False)), (domain, ['india'], True), key)
         self.assertEqual(found['more-leadsetu']['email'].partition('@')[0], 'contact', 'the grievance address its own pages give')
         self.assertEqual(found['more-datavanta']['email'], '', 'datavanta.in takes no mail, so its form is the route')
-        nepal = found['more-techsalerator']
-        self.assertEqual(nepal, bundled['more-techsalerator'])
-        self.assertEqual((nepal['email'].partition('@')[2], nepal['only'], nepal.get('business', False)), ('techsalerator.com', ['nepal'], False))
-        self.assertEqual(nepal['rights_url'], 'https://techsalerator.com/dont-sell-my-data')
+        techsalerator = found['more-techsalerator']
+        self.assertEqual(techsalerator, bundled['more-techsalerator'])
+        self.assertEqual((techsalerator['email'].partition('@')[2], techsalerator['only'], techsalerator.get('business', False)), ('techsalerator.com', ['bhutan', 'nepal'], False))
+        self.assertEqual(techsalerator['rights_url'], 'https://techsalerator.com/dont-sell-my-data')
         for key in ('more-b2b-datamart', 'more-datavanta', 'more-india-biz-data', 'more-leadsetu'):
             self.assertIn(key, coverage.reviewed('IN'), key)
         self.assertIn('more-techsalerator', coverage.reviewed('NP'))
+        self.assertIn('more-techsalerator', coverage.reviewed('BT'))
         looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
         for name in ('Sulekha', 'IndiaMART', 'CIB Nepal', 'Nepal Yellow Pages', 'NepalYP (Nepal Business Directory)', 'BizDire Nepal', 'NepaIndex', 'Birauta.com'):
             self.assertIn(name, looked_at)
         self.assertNotIn('Techsalerator', looked_at, 'checked, then added: not both')
+
+    def test_bhutan_seller(self):
+        registry.MORE_LIST = self.more
+        bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        found = registry.read_more()
+        key = 'more-latest-mailing-database'
+        self.assertEqual(found[key], bundled[key])
+        self.assertEqual((found[key]['email'].partition('@')[2], found[key]['email'].partition('@')[0], found[key]['only'], found[key].get('business', False)),
+                         ('latestdatabase.com', 'remove', ['bhutan'], False), 'it sells consumer records for Bhutan too, so it is not left off as a work-contact seller')
+        self.assertEqual(found[key]['rights_url'], 'https://www.latestdatabase.com/opt-out')
+        self.assertIn(key, coverage.reviewed('BT'))
+        self.assertNotIn(key, coverage.reviewed('NP'))
 
     def test_publicrecords_takes_email_and_keeps_its_listing_removal_form(self):
         registry.MORE_LIST = self.more

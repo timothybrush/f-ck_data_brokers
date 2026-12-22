@@ -255,6 +255,7 @@
     "bahamas": "BS",
     "barbados": "BB",
     "belize": "BZ",
+    "bhutan": "BT",
     "bosnia_herzegovina": "BA",
     "brazil": "BR",
     "chile": "CL",
@@ -2797,6 +2798,17 @@
         }
       ]
     },
+    "more-latest-mailing-database": {
+      "name": "Latest Mailing Database",
+      "sources": [
+        {
+          "markets": [
+            "BT"
+          ],
+          "url": "https://www.latestdatabase.com/bhutan-email-lists"
+        }
+      ]
+    },
     "more-lead-lists-jbcc-enterprises-pty": {
       "name": "Lead Lists (JBCC Enterprises Pty Ltd)",
       "sources": [
@@ -4037,6 +4049,12 @@
             "NP"
           ],
           "url": "https://techsalerator.com/data/people-and-consumer-contact-data-in-nepal"
+        },
+        {
+          "markets": [
+            "BT"
+          ],
+          "url": "https://techsalerator.com/data/people-and-consumer-contact-data-in-bhutan"
         }
       ]
     },

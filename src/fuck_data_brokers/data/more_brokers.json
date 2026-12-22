@@ -1235,7 +1235,19 @@
    "rights_url": "https://techsalerator.com/dont-sell-my-data",
    "evidence": "https://techsalerator.com/data/people-and-consumer-contact-data-in-nepal",
    "only": [
+    "bhutan",
     "nepal"
+   ],
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Latest Mailing Database",
+   "email": "remove@latestdatabase.com",
+   "website": "https://www.latestdatabase.com",
+   "rights_url": "https://www.latestdatabase.com/opt-out",
+   "evidence": "https://www.latestdatabase.com/bhutan-email-lists",
+   "only": [
+    "bhutan"
    ],
    "checked": "2026-12-22"
   },

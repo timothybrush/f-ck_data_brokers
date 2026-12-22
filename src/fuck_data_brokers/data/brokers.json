@@ -6562,6 +6562,16 @@
    "source": "reported, with evidence",
    "website": "https://latchmedia.co.uk"
   },
+  "more-latest-mailing-database": {
+   "email": "remove@latestdatabase.com",
+   "name": "Latest Mailing Database",
+   "only": [
+    "bhutan"
+   ],
+   "rights_url": "https://www.latestdatabase.com/opt-out",
+   "source": "reported, with evidence",
+   "website": "https://www.latestdatabase.com"
+  },
   "more-lead-lists-jbcc-enterprises-pty": {
    "email": "suppressions@leadlists.com.au",
    "name": "Lead Lists (JBCC Enterprises Pty Ltd)",
@@ -7580,6 +7590,7 @@
    "email": "info@techsalerator.com",
    "name": "Techsalerator",
    "only": [
+    "bhutan",
     "nepal"
    ],
    "rights_url": "https://techsalerator.com/dont-sell-my-data",
