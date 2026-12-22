@@ -4525,6 +4525,14 @@
   "consumer.documents@lexisnexisrisk.com": "Checked 2026-12-20. LexisNexis Risk Solutions lists online, postal and phone requests on its consumer privacy page. The three registries list this documents mailbox. Use the published privacy choices in \"found\"."
  },
  "found": {
+  "ca-1501": {
+   "name": "Agile Education Marketing, LLC",
+   "email": "personal_data_opt_out@agile-ed.com",
+   "rights_url": "https://personalinforequest.agile-ed.com/",
+   "preferred": true,
+   "checked": "2026-12-22",
+   "why": "California lists this opt-out mailbox; Oregon lists personalinforequests@agile-ed.com, which PR #267 reports as out of date. https://agile-ed.com/privacy-choices/ names no mailbox and links this opt-out form, which also requires a home mailing address."
+  },
   "ca-1151": {
    "name": "Speedeon Data LLC",
    "rights_url": "https://optout.speedeondata.com/",

@@ -961,6 +961,16 @@ class BrokerListTests(FdbCase):
             for key, fix in shipped.get('same', {}).items():
                 self.assertIn(fix['as'], bundled, key)
 
+    def test_agile_education_is_written_to_at_its_opt_out_mailbox(self):
+        """PR #267: Oregon's address would win otherwise, and a refresh of the list would bring it back."""
+        registry.MORE_LIST = self.more
+        raw = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        entries = {key: raw[key] for key in ('ca-1501', 'or-data-00432')}
+        ready = registry.usable(entries)
+        self.assertEqual(list(ready), ['ca-1501'])
+        self.assertEqual(ready['ca-1501']['email'], raw['ca-1501']['email'])
+        self.assertEqual(addresses.form_url(ready['ca-1501']), 'https://personalinforequest.agile-ed.com/')
+
     def test_recruitbot_uses_its_published_privacy_mailbox_and_removal_form(self):
         registry.MORE_LIST = self.more
         raw = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']

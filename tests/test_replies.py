@@ -1218,6 +1218,21 @@ class ReplyTests(FdbCase):
         self.assertNotIn('click it yourself', expired['meaning'])
         self.assertFalse(records.unsent(self.state))
 
+    def test_an_offer_to_search_another_email_does_not_hide_that_nothing_is_held(self):
+        """PR #267: the link is only for giving them another address, so the reply still answers the request."""
+        found = 'No records matching your request exist in our database. '
+        for offer in ('If you wish to provide a work email, respond to this email or use the link below.',
+                      'If you would like to provide another email address, please click the following link.'):
+            self.assertEqual(replies.classify(found + offer), 'no_record', offer)
+        for demand in ('Please verify your email using the link below to continue.',
+                       'To complete your request, click the link below.',
+                       'If you wish to provide a work email, click the link below to confirm your request.',
+                       'If you wish to provide a work email to complete your request, use the link below.',
+                       'If you wish to provide a work email, use the link below. Then click the link we send you.',
+                       'If you wish to provide a work email, use the link below. You must also verify your email.'):
+            self.assertEqual(replies.classify(found + demand), 'click_link', demand)
+        self.assertNotIn(replies.classify('If you wish to provide a work email, use the link below.'), ('no_record', 'done'))
+
     def test_a_second_use_our_form_reply_after_the_form_went_in_changes_nothing(self):
         request = self.sent_request('california')
         ref = request['ref']
