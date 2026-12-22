@@ -269,6 +269,14 @@ class LetterTests(FdbCase):
         for words in ('13 May 2027', 'section 13(3)', 'rule 14(3)', 'ninety days', 'Data Protection Board of India', 'dpbi.gov.in'):
             self.assertIn(words, advice)
 
+    def test_nepal_uses_a_policy_request_and_claims_no_statutory_erasure_right(self):
+        self.assertEqual(laws.PLACES['nepal'], ('Nepal', 'policy'))
+        request = self.sent_request('nepal')
+        self.assertIn('Under your privacy policy and any privacy law that applies where I live', request['body'])
+        self.assertNotIn('Individual Privacy Act', request['body'])
+        self.assertNotIn('section 12', request['body'])
+        self.assertEqual(laws.REGULATOR['policy'][0], '')
+
     def test_asia_pacific_requests_use_the_local_rights_and_complaint_routes(self):
         cases = [
             ('south_korea', ('Article 35', 'Article 36(1)', 'erase it', 'recover or revive', 'specified as an item to be collected', 'Article 37(1)', 'withdraw', 'without delay', 'exception'), 'KISA', 'pipc.go.kr'),

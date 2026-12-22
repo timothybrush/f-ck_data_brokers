@@ -46,6 +46,7 @@ PLACES = {
     'uruguay': ('Uruguay', 'ley_18331'),
     'israel': ('Israel', 'il_privacy'),
     'india': ('India', 'dpdp'),
+    'nepal': ('Nepal', 'policy'),  # Individual Privacy Act 2075 gives no general access or erasure right
     'turkey': ('Türkiye', 'kvkk'),
     'south_korea': ('South Korea', 'kr_pipa'),
     'singapore': ('Singapore', 'sg_pdpa'),

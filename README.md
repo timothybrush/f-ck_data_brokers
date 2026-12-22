@@ -10,7 +10,7 @@
 [![License](https://img.shields.io/github/license/gary23w/f-ck_data_brokers)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/gary23w/f-ck_data_brokers)](https://github.com/gary23w/f-ck_data_brokers/commits/main)
 
-[Official website](https://databrokers.dev/)
+[Official website](https://databrokers.dev/) [Databrokers Myth Debunked](https://databrokers.dev/#myth)
 
 [![Join the Agent Garrett Discord](https://img.shields.io/badge/Discord-Join%20Agent%20Garrett-5865F2?logo=discord&logoColor=white)](https://agent.garrettstimpson.ca/discord)
 
@@ -124,7 +124,7 @@ Run `python fuck_data_brokers.py setup --mail graph` with the client ID of your 
 
 Run `send` or `inbox` and follow the [Microsoft device sign-in](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code) prompt. The primary signed-in mailbox must match your first address in setup. Use `setup --mail graph --remember` to request offline access and keep a refresh token in your system password manager. For unattended runs you can also supply a current `FDB_GRAPH_ACCESS_TOKEN`. No mailbox password is needed.
 
-API inbox checks cover the Inbox folder and use read-only operations. The same sender and request checks apply as with IMAP. A provider accepting a message starts the reminder clock. It does not prove delivery. If the connection fails during submission, check Sent before retrying. OAuth is available from the CLI only.
+API inbox checks cover the Inbox and spam or junk folders and use read-only operations. The same sender and request checks apply as with IMAP. A provider accepting a message starts the reminder clock. It does not prove delivery. If the connection fails during submission, check Sent before retrying. OAuth is available from the CLI only.
 
 ### Gmail with Google sign-in
 
@@ -367,6 +367,7 @@ Pick where you live in setup. The tool uses that choice to select local brokers 
 | Uruguay | Law 18,331, Articles 15 and 21 | Unidad Reguladora y de Control de Datos Personales |
 | Israel | Protection of Privacy Law, sections 13 and 17F | Privacy Protection Authority |
 | India | Your broker's privacy policy until 13 May 2027, then the DPDP Act where it applies | The company's grievance officer first, then the Data Protection Board of India for covered grievances from that date |
+| Nepal | The broker's own privacy policy | No route configured in this tool |
 | Türkiye | [Law No. 6698](https://www.kvkk.gov.tr/Icerik/6649/Personal-Data-Protection-Law), Articles 7, 11 and 13 | Personal Data Protection Board |
 | South Korea | [Personal Information Protection Act](https://elaw.klri.re.kr/eng_mobile/viewer.do?hseq=62389&key=15&type=sogan), Articles 35, 36 and 37 | KISA Privacy Call Center |
 | Singapore | [Personal Data Protection Act 2012](https://sso.agc.gov.sg/Act/PDPA2012?WholeDoc=1), sections 16 and 25 | Personal Data Protection Commission |
@@ -407,6 +408,8 @@ Pick where you live in setup. The tool uses that choice to select local brokers 
 **In the EU, UK or Brazil?** Use `optout-all --preview` to see market-specific sources. For an EU profile, enter your country to include local directories. The ordinary broker list also includes US registrations whose coverage outside their state may be unknown.
 
 **In India?** Choose India in setup. The tool asks for deletion and written confirmation now. From [13 May 2027](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2336151), new requests also invoke sections 11 and 12 of the [Digital Personal Data Protection Act](https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf) for data you previously consented to have processed. Processing outside India must be linked to offering goods or services to people in India. Some public data and other processing are exempt. The [Rules](https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf) allow up to 90 days to answer a grievance. The tool's 30-day reminder is just a reminder.
+
+**In Nepal?** Choose Nepal in setup. The tool asks for deletion under the broker's own privacy policy. The [Individual Privacy Act, 2075 (2018)](https://lawcommission.gov.np/content/12261/12261-the-privacy-act-2075/) and its Rules restrict the collection, use and disclosure of personal information and limit data collected with consent to the purpose it was collected for. The Act gives no general right to access or erase personal data, and Nepal has no data protection authority. Section 28's correction right applies only to information held by a public body, not a private company. Section 26 bars a company from using or giving out personal information it holds without consent, with exceptions such as information already published. The government prosecutes that offence, not you (section 29(3)); section 31 lets a person harmed by it ask the District Court for compensation. Ignoring or refusing a deletion request is not itself an offence under the Act. The Information Technology and Cyber Security Bill, 2082 lapsed in September 2025. The letter is a request, not a demand under a statutory erasure right. Add any Nepali broker with the `add` command.
 
 **In Australia?** Australian law has no general right to have your data deleted yet. The letter uses what the law does give you: Australian Privacy Principle 7.6 lets you tell a company to stop sending you direct marketing, to stop using or disclosing your details to help others market to you, and to name where it got them; it must do so free and within a reasonable period, which the regulator generally treats as 30 days. The letter also withdraws your consent, and asks the broker to destroy or de-identify what it no longer needs, which APP 11.2 requires. Most businesses with turnover of $3 million or less are outside the Privacy Act, but not one that trades in personal information without consent (section 6D(4)). A company outside Australia is covered only if it carries on business in Australia (section 5B), and many brokers on the US registries do not; for those the letter is a request, not a demand. Add any Australian broker with the `add` command.
 
