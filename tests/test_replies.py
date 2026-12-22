@@ -1233,6 +1233,42 @@ class ReplyTests(FdbCase):
         self.assertIn('already submitted', again['meaning'])
         self.assertEqual((request['state'], request['due_at']), ('sent', due), 'it stays off the forms page and the clock keeps running')
 
+    def test_a_newer_address_from_a_reply_outlasts_the_next_reading_of_the_list(self):
+        # Every run reads the list again (roster.take). The address a reply named must not give way to the old one the
+        # list still gives, or the letter goes back to the mailbox that sent it away, once a run.
+        request = self.sent_request('california')
+        key = request['broker']
+        listed = dict(self.state['brokers'][key])
+        domain = listed['email'].split('@')[1]
+        reply = ('Please note that this mailbox is not monitored for Data Subject Requests (DSRs). Please submit your request '
+                 'through one of the following channels: Data Subject Requests (DSRs) Email: requests@' + domain)
+        self.assertEqual(replies.read_reply(self.state, request['ref'], reply)['kind'], 'moved')
+        self.assertEqual(request['state'], 'draft')
+        roster.take(self.state, {key: listed})
+        self.assertEqual(self.state['brokers'][key]['email'], 'requests@' + domain, 'the list giving the old address again changes nothing')
+        self.assertIn('To: requests@' + domain, Path(request['draft']).read_text(encoding='utf-8'))
+        roster.take(self.state, {key: listed})
+        self.assertEqual(self.state['brokers'][key]['email'], 'requests@' + domain, 'nor on the run after')
+        # A list that has since changed the address itself is believed again.
+        roster.take(self.state, {key: {**listed, 'email': 'dpo@' + domain}})
+        self.assertEqual(self.state['brokers'][key]['email'], 'dpo@' + domain)
+        self.assertIn('To: dpo@' + domain, Path(request['draft']).read_text(encoding='utf-8'))
+        roster.take(self.state, {key: {**listed, 'email': 'dpo@' + domain}})
+        self.assertEqual(self.state['brokers'][key]['email'], 'dpo@' + domain)
+
+    def test_a_newer_address_that_bounces_gives_way_to_the_list_again(self):
+        request = self.sent_request('california')
+        key = request['broker']
+        listed = dict(self.state['brokers'][key])
+        newer = 'requests@' + listed['email'].split('@')[1]
+        self.assertEqual(replies.read_reply(self.state, request['ref'], 'This mailbox is not monitored. Please send your request to ' + newer + ' instead.')['kind'], 'moved')
+        tracker.mark_sent(self.state, [request['ref']])
+        replies.read_reply(self.state, request['ref'], 'Your message to ' + newer + ' could not be delivered. The address was not found.')
+        self.assertEqual(request['bounced_to'], newer)
+        roster.take(self.state, {key: listed})
+        broker = self.state['brokers'][key]
+        self.assertEqual((broker['email'], 'moved_to' in broker, 'moved_from' in broker), (listed['email'], False, False), 'a dead address is not kept over the listed one')
+
     def test_moved_reply_preserves_alias_domain_and_clears_via_form_and_form_only_answer_skips_mail_queue(self):
         person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', 'CA', 'USA', 'california', alias_domain='optout.example.net')
         self.state['brokers']['b-1'] = {'name': 'Form Then Move LLC', 'email': 'old@move.example.com', 'website': 'https://move.example.com'}

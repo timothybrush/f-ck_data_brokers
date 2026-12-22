@@ -850,7 +850,9 @@ def read_reply(state, ref, text, automatic=False):
     if out_of_date:  # what they say now replaces it; it is set aside, never counted as sent
         records.clear_mail(state, lambda item: item['ref'] == ref, sent=False)
     if moved:  # only an address on the broker's own domain is believed; anything else could be anyone
-        broker['email'] = moved
+        # Each run reads the list again (roster.take): what it gave is kept, so its old address does not come back over this one.
+        broker.setdefault('moved_from', broker.get('email', ''))
+        broker['email'] = broker['moved_to'] = moved
         mine = person.for_broker(profile, broker)
         if request.get('via') == 'form':
             request.pop('via', None)
