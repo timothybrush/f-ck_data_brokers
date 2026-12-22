@@ -79,6 +79,30 @@ PRIVACY_INBOX = r'(?:privacy|dpo|gdpr|ccpa|dsar|dsr|data[._-]?(?:protection|priv
 # What a company does with data it has: "no personal data ... is stored, processed or used".
 KEPT = r'(?:stored|held|processed|used|kept|retained|maintained)'
 # What a broker's reply usually means. Checked in this order; the first match wins.
+# A German reply that nothing about you was found: "konnten wir keinen aktiven, auf die u. g. Person eindeutig zuordenbaren
+# Datensatz in unseren aktuell verarbeiteten Beständen feststellen". No other rule here reads German, so nothing else would
+# catch a demand beside it: the whole reply is passed over, and stays unclear, when it asks for details or a form, is still
+# looking, takes something back ("jedoch"), or when its search waits on something ("da Sie keine Anschrift angegeben haben").
+# The sentence is spelled out word by word: "keine falschen Daten", "keine weiteren Daten", "keine Verstöße ... Ihrer Daten
+# festgestellt", "außer Ihrem Namen haben wir keine Daten" and one list only all say that something is held.
+# A point after one letter ("u. g.", "z. B.") does not end the sentence. "keine" is looked for first, so that a reply in
+# another language costs one look.
+GERMAN = r'(?:[^.!?;]|(?<=\b[a-zäöü])\.)'
+GERMAN_YOU = r'(?:(?:zu|über|von) (?:ihrer person|ihnen|sie) )'
+GERMAN_WHERE = r'(?:(?:in|unter) unse?re[mn] (?:aktuell )?(?:verarbeiteten )?(?:systeme?n?|beständen|datenbeständen|datenbestand|datenbank(?:en)?) )'
+NOTHING_IN_GERMAN = (
+    r'^(?=.*\bkeine)'
+    r'(?!.*\b(?:bitten?|benötigen|brauchen|erforderlich|(?:können|könnten|senden|schicken|teilen|nennen|geben|füllen|reichen|übermitteln|bestätigen|klicken|nutzen) sie)\b'
+    + GERMAN + r'{0,160}?(?:anschrift|adresse|geburtsdatum|ausweis|formular|identität|nachweis|angaben|informationen|nummer|link)\w*)'
+    r'(?!.*\b(?:da|weil|ohne|wenn|falls|sofern|solange|bevor)\b' + GERMAN + r'{0,160}?\b(?:(?:konnten|können|haben) wir|wir (?:konnten|können|haben))\b)'
+    r'(?!.*\b(?:noch nicht|wir prüfen|prüfen wir|jedoch|allerdings|aber)\b)'
+    r'(?:.*?(?:[.!?;:]|\b(?:herr|frau|damen und herren|guten tag|hallo)\b[^.!?;:,]{0,60},) )??'
+    r'(?=' + GERMAN + r'{0,300}?\b(?:person|ihnen|über sie)\b)'
+    r'(?:(?:auf (?:grundlage|basis)|anhand) der (?:von ihnen )?(?:vorliegenden|angegebenen|genannten|übermittelten) [a-zäöüß-]{1,40},? )?' + GERMAN_YOU + r'?'
+    r'(?:konnten wir|wir konnten|haben wir|wir haben|(?:es )?(?:sind|wurden)) (?:' + GERMAN_YOU + '|' + GERMAN_WHERE + r'){0,2}keine[nr]? '
+    r'(?:(?:aktiven?|personenbezogenen?|persönlichen?|passenden?|entsprechenden?|übereinstimmenden?),? |auf (?:die|ihre) (?:[uo]\. ?g\. |(?:oben |unten )?genannte )?person (?:eindeutig )?(?:zuordenbaren|bezogenen) ){0,3}'
+    r'(?:datens(?:atz|ätze)|daten|eintr(?:ag|äge)|informationen) (?:' + GERMAN_YOU + '|' + GERMAN_WHERE + r'){0,2}'
+    r'(?:feststellen|finden|ermitteln|festgestellt|gefunden|ermittelt|gespeichert)(?= *(?:[.!;]|$))')
 REPLY_RULES = [
     ('bounced', r'\b(?:undeliverable|delivery (?:status notification|has failed|failed|incomplete)|could ?n[o\']t be delivered|undelivered mail returned|failed permanently|host or domain name not found|address (?:not found|couldn\'?t be found)|mailbox (?:unavailable|not found|is full)|user unknown|no such (?:user|recipient|address)|recipient address rejected|mailer-daemon)\b'),
     # A deletion they state. "Processed" and "completed" say less and are read further down, after the demands.
@@ -111,6 +135,10 @@ REPLY_RULES = [
                   r'|\b(?:do|does) not (?:have|hold) any (?:matching (?:records?|data|information)|personal (?:records?|data|information) (?:about|on|for|relating to) you)(?= *(?:[.!?;]|$))'
                   r'|\b(?:am|was|been) unable to (?:locate|find) any (?:matching )?(?:personal )?(?:records?|data|information)\b(?: to erase| (?:matching|relating to) (?:your details|the details provided))?(?= *(?:[.!?;]|$))'
                   r'|\bno evidence of (?:pii|personal data) (?:data )?processing based on the information supplied\b'),
+    # "Based on the information you provided, we were unable to accurately locate a matching record in our databases."
+    ('no_record', r'\bwe (?:were|are|have been) unable to (?:accurately|positively|successfully) (?:locate|find) (?:a|any) matching (?:personal )?(?:records?|data|information)'
+                  r'(?: (?:in|on|within) (?:our|its|their) (?:systems?|records|databases?|files))?(?= *(?:[.!?;]|$))'),
+    ('no_record', NOTHING_IN_GERMAN),
     ('done', r'\b(?:this|your request) (?:was|has been) actioned(?: on \d[\d/.-]*)?(?= *(?:[.!?;]|$))'),
     # Nothing held is about you, not about your request: "no record of the consumer request you sent", "no information
     # about your request yet" and "did not identify any records yet" leave the request open.
@@ -440,8 +468,15 @@ NO_RECORD_OF_US += (r'|\b(?:cannot|can ?not|can[\'’]?t|could ?n[o\'’]?t|unab
 DATA_NOT_USED = (r'\byour (?:personal )?(?:data|information|details) (?:is|are) (?:currently |therefore )?not subject to (?:(?:any|further|such|our|automated) ){0,3}'
                  r'(?:processing|direct marketing|marketing|disclosure|sale|sharing|profiling|transfers?)\b'
                  r'(?![^.!?;]{0,120}\b(?:requests?|requirements?|obligations?|restrictions?|laws?|acts?|statutes?|regulations?|rights?|opt[- ]?outs?|gdpr|ccpa|cpra|because|since|under|pursuant)\b)')
+# "For additional information about our privacy practices and your privacy rights, please visit our privacy notice" tells you
+# where to read more, not where to ask. "... about how to submit a request, please see our privacy policy" and "please visit
+# our privacy policy to opt out" do send you there, and still count.
+POLICY_POINTER = (r'\bfor (?:any )?(?:additional|more|further) (?:information|details)(?: (?:about|on|regarding|concerning)\b'
+                  r'(?:(?!\b(?:submit\w*|opt(?:ing)?[- ]?out|exercis\w*|requests?|requesting|delet\w*|eras\w*|remov\w*|choices)\b)[^.!?;:]){0,200}?)?,? '
+                  r'please (?:visit|see|review|read|refer to|consult) our privacy (?:notice|policy|statement)\b'
+                  r'(?!(?: ?[:(<]* ?https?://\S+)?,? (?:to|and|or|where|which|for)\b)')
 SET_ASIDE = {'done': NOT_SAID + '|' + NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + ONLY_IF_HELD + '|' + WILL_TELL, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN,
-             'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME, 'click_link': UNSUBSCRIBE_OPTION + '|' + OTHER_EMAIL_OPTION}
+             'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME + '|' + POLICY_POINTER, 'click_link': UNSUBSCRIBE_OPTION + '|' + OTHER_EMAIL_OPTION}
 SET_ASIDE['suppressed'] = SET_ASIDE['done'] + r'|\bwhether\b[^.!?;]*'
 # What rules a reading out wherever it is said in the reply. Both close a request, and a wrong close costs far more than a
 # reply left for you to read, so either one gives way to a denial or a hedge anywhere in it.
