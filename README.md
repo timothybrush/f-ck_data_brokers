@@ -104,7 +104,7 @@ Then type `fuck-data-brokers` wherever this page says `python fuck_data_brokers.
 
 You do not need to pay for an email service. Pick whichever is easier.
 
-**The send page (no setup at all).** After writing letters, the tool gives you a page called `send.html`. Open it in your browser. Each letter has a button that opens it in your email, already addressed and written. Press send. Next. If the button does not open your email, the page also has copy buttons for the address, the subject and the letter. When you are done, run `python fuck_data_brokers.py sent all` so the clock starts.
+**The send page (no setup at all).** After writing letters, the tool gives you a page called `send.html` in the `outbox` folder (`optout-send.html` if you ran `optout-all`). Open it in your browser. Each letter has a button that opens it in your email, already addressed and written. Press send. Next. If the button does not open your email, the page also has copy buttons for the address, the subject and the letter. When you are done, run `python fuck_data_brokers.py sent all` so the clock starts.
 
 **Let the tool send them.** Run `python fuck_data_brokers.py send`. It knows the servers for Gmail, Yahoo and iCloud. For other providers, enter the sending server when asked. You can include a port, for example `127.0.0.1:1025`. Use your provider’s *app password*. By default the tool forgets it when it exits.
 
