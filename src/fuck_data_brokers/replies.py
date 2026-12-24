@@ -14,6 +14,11 @@ SUPPRESSION = (r'\b(?:your (?:personal )?(?:data|information|listing|record|prof
                r'|(?:opt[- ]?out|do[- ]not[- ](?:sell|share)) request (?:has been|was) (?:processed|completed)'
                r'|we (?:have )?(?:processed|completed) your do[- ]not[- ](?:sell|share) request'
                r'|request types? (?:that )?we (?:have )?(?:processed|completed|fulfilled): (?:1[.)] )?do not (?:sell|share) my personal information(?= *(?:[.!;]|$))'
+               # Issue 279: "Your Do Not Sell or Share Request at [company] was Resolved. [Company] resolved your Do Not Sell or Share
+               # My Personal Information request." The sentence ends there: "resolved as denied" settles nothing.
+               r'|do[- ]not[- ](?:sell|share)(?: or (?:sell|share))?(?: my personal information)? request(?: (?:at|with|to|for) [\w.&-]{1,40}(?: [\w.&-]{1,40}){0,3}?)? (?:was|has been|is) resolved(?= *(?:[.!;]|$))'
+               r'|\bresolved your do[- ]not[- ](?:sell|share)(?: or (?:sell|share))?(?: my personal information)? request(?= *(?:[.!;]|$))'
+               r'|(?:has|have) (?:now |already )?been placed on (?:our|the|its|their) (?:internal |global |permanent )?(?:suppression|opt[- ]?out) list'
                r'|successfully opted[- ]out|(?:^|(?<=[.!;] ))(?:your )?opt[- ]?out (?:is |was )?(?:successful|completed?|success)(?=[.!;]|$)'
                # On their suppression list, said as done: "it has been added to our suppression list", "we've added this email
                # address to our suppression list", "is suppressed in our datasets". "Will be added" and "if you are added" have
@@ -110,6 +115,45 @@ NOTHING_IN_GERMAN = (
     r'(?:(?:aktiven?|personenbezogenen?|persönlichen?|passenden?|entsprechenden?|übereinstimmenden?),? |auf (?:die|ihre) (?:[uo]\. ?g\. |(?:oben |unten )?genannte )?person (?:eindeutig )?(?:zuordenbaren|bezogenen) ){0,3}'
     r'(?:datens(?:atz|ätze)|daten|eintr(?:ag|äge)|informationen) (?:' + GERMAN_YOU + '|' + GERMAN_WHERE + r'){0,2}'
     r'(?:feststellen|finden|ermitteln|festgestellt|gefunden|ermittelt|gespeichert)(?= *(?:[.!;]|$))')
+# The letter for Türkiye goes out in Turkish (KVKK), so the answer often is Turkish too: "Kişisel verileriniz sistemlerimizden
+# silinmiştir" (deleted), "Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır" (nothing held). As with German, no other
+# rule catches a demand beside it, so the whole reply is passed over, and stays unclear, when anything in TURKISH_OPEN is in it:
+# a question, an instruction, an ID or a document, a request that was not found, a condition, "ancak" (however), something kept or only a part, or another verb
+# that is negated ("doğrulanamamıştır"), still going on ("tutulmaktadır") or yet to come ("silinecektir").
+# Each sentence is spelled out word by word and its verb ends it: "silinmemiştir" (was not deleted), "silinecektir" (will be)
+# and "pazarlama listemizden silinmiştir" (from a marketing list) close nothing. lower() turns "İ" into "i" and a dot (\u0307).
+# TURKISH_LOOSE lets TURKISH_OPEN also see words in capitals or typed without Turkish letters ("GÖNDERİNİZ", "lutfen").
+TURKISH_LOOSE = str.maketrans({'ı': '(?:ı|i\u0307?)', 'i': '(?:ı|i\u0307?)', 'ü': '(?:ü|u\u0308?)', 'ö': '(?:ö|o\u0308?)', 'ş': '(?:ş|s\u0327?)',
+                               'ç': '(?:ç|c\u0327?)', 'ğ': '(?:ğ|g\u0306?)', 'â': '(?:â|a\u0302?)'})
+TURKISH_OPEN = (
+    r'lütfen|gerek(?:ir|li|en)|zorunlu|ihtiya|eksik|kimli(?:k|ğ)|belge|evrak|fotokopi|imza|noter|vekalet|doğum|numaran|telefonun|adresin|bağlantı|link(?!edin)|tıkla|teyit'
+    r'|form(?:u|unu|una|umuz\w*|lar\w*)?\b|(?:ilet|gönder|paylaş|doldur|sun|tamamla|doğrula|onayla|bildir|ulaştır|belirt|yaz|kullan)(?:me|ma|(?:ı|i|u|ü)n)'
+    r'|edin(?:iz)?\b|(?!(?:sayın|hüseyin)\b)\w+y(?:ı|i|u|ü)n(?:(?:ı|i|u|ü)z)?\b|doğrula|başvurma|başvurabilir|başvuru (?:no|numara|kayd)|(?:başvuru|taleb)\w*(?: (?!veri|kay)\w+){0,4} (?:bulun|rastlan)|referans'
+    r'|(?:halinde|durumunda|takdirde|şartıyla|koşuluyla|olmadan)\b|(?:ancak|fakat|ama|lakin|sadece|hariç|halen|hâlâ|var|vardır)\b|yalnız|dışında|haricinde|istisna'
+    r'|rağmen|karşın|bununla (?:birlikte|beraber)|kısm(?:ı|en)|bazı|diğer|henüz|pazarlama|reklam|bülten|ticari|devam e(?:d|t)|sakla|muhafaza|arşiv|yönlendir|mevcuttur|redd|olumsuz'
+    r'|(?!bulunmama)\w+(?:makta|mekte)|(?!bulunmuyor)\w+(?:ı|i|u|ü)yor|\w+(?:acak|ecek|acağ|eceğ)|(?:\w+(?:amaz|emez|mayız|meyiz)|(?:ol|edil|yapıl|silin)(?:maz|mez))\b'
+    r'|(?!bulun|rastlan|edil)\w+(?:ma|me)(?:mış|miş|dı|di)').translate(TURKISH_LOOSE)
+TURKISH_START = (
+    r'^(?=.*\b(?:veri|kay[ıd]))(?!.*\?)'
+    r'(?!.*\b(?:(?<!bilgilerinizi )(?<!bilgilerinize )(?<!bilginizi )(?<!bilginize )ri\u0307?ca ed|(?<!tespit )edil(?:e)?me(?:mi|di)|(?<!mevcut )de[ğg]i\u0307?l|' + TURKISH_OPEN + r'))'
+    r'(?:.*?(?:[.!?;:]|\b(?:sayın|merhaba|i\u0307?yi günler)\b[^.!?;:,]{0,60},) )??'
+    r'(?:(?:başvurunuz|talebiniz) (?:üzerine|kapsamında|doğrultusunda|uyarınca|gereğince),? )?'
+    r'(?:(?:yapılan|yaptığımız) (?:inceleme|araştırma|kontrol|sorgulama)(?:ler|lar)? (?:sonucunda|neticesinde),? )?')
+TURKISH_YOURS = r'(?:(?:tarafınıza|size|şahsınıza) ait|hakkınızda|sizinle ilgili)'
+TURKISH_US = r'(?:şirketimiz|firmamız|kurumumuz)'
+TURKISH_IN = (r'(?:(?:' + TURKISH_US + r' )?(?:sistem(?:ler)?imizde|sistemlerinde|kayıtlarımızda|kayıtlarında|veri ?taban(?:ımızda|ında|larımızda))'
+              r'|' + TURKISH_US + r' (?:nezdinde|bünyesinde|tarafından)|nezdimizde|bünyemizde|tarafımızca)')
+NOTHING_IN_TURKISH = (
+    TURKISH_START + r'(?=[^.!?;]*\b(?:' + TURKISH_YOURS + r'\b|veri(?:leri)?niz|kaydınız))'
+    r'(?:(?:' + TURKISH_YOURS + '|' + TURKISH_IN + r'|herhangi bir|hiçbir|bir|kayıtlı|işlenen|tutulan) ){0,6}'
+    r'(?:(?:(?:kişisel )?veri(?:niz|leriniz| kaydı)?|kayıt|kaydınız) (?:' + TURKISH_IN + r' )?'
+    r'(?:bulunma(?:maktadır|mıştır|dı|dığı tespit edilmiştir)|bulunmuyor|bulunama(?:mıştır|dı)|tespit edil(?:e)?me(?:miştir|di)|mevcut değil(?:dir)?|yoktur)'
+    r'|(?:(?:kişisel )?veri(?:ye|nize|lerinize| kaydına)|kayda|kaydınıza) (?:' + TURKISH_IN + r' )?rastlan(?:ıl)?ma(?:mıştır|dı))(?= *(?:[.!;]|$))')
+TURKISH_FROM = (r'(?:(?:(?:' + TURKISH_US + r' )?(?:sistem(?:ler)?imizden|sistemlerinden|kayıtlarımızdan|kayıtlarından|veri ?taban(?:ımızdan|ından|larımızdan))'
+                r'|' + TURKISH_US + r' tarafından|tarafımızca|kalıcı olarak|tamamen|\d{1,2}[./]\d{1,2}[./]\d{4} tarihinde) ){0,4}')
+DELETED_IN_TURKISH = (
+    TURKISH_START + r'(?:(?:tüm |bütün )?(?:kişisel )?veri(?:leri)?niz|(?:tarafınıza|size|şahsınıza) ait (?:tüm |bütün )?(?:kişisel )?veriler)'
+    r'(?: ' + TURKISH_FROM + r'(?:silindi|(?:silinmiş ve )?(?:silinmiştir|yok edilmiştir|imha edilmiştir))|i ' + TURKISH_FROM + r'sildik)(?= *(?:[.!;]|$))')
 REPLY_RULES = [
     ('bounced', r'\b(?:undeliverable|delivery (?:status notification|has failed|failed|incomplete)|could ?n[o\']t be delivered|undelivered mail returned|failed permanently|host or domain name not found|address (?:not found|couldn\'?t be found)|mailbox (?:unavailable|not found|is full)|user unknown|no such (?:user|recipient|address)|recipient address rejected|mailer-daemon)\b'),
     # A deletion they state. "Processed" and "completed" say less and are read further down, after the demands.
@@ -134,6 +178,9 @@ REPLY_RULES = [
                       r'|\bwe(?: will|[\'’]ll)? (?:need|require) an? (?:(?:full|complete|current|valid|physical) ){0,2}(?:(?:mailing|postal|street|home|e-?mail) address|phone number|date of birth)\b'
                       r'|\bthe (?:(?:one|single|only) )?(?:(?:further|additional|more|other) )?detail (?:that )?we (?:(?:will|still|also|just) )?(?:need|require) (?:is|would be)\b[^.!?]{0,60}\b(?:address|postcode|postal code|date of birth|phone|full name|e-?mail)\b'
                       r'|\b(?:need|have) to (?:gather|collect|obtain) (?:a few |some )?(?:extra|additional|more|further) details\b|\bplease (?:respond|reply) with the (?:following )?(?:information|details)\b'
+                      # Issue 199: a listing's own address is the detail Whitepages asks for, and Vistar asks for a device ID.
+                      r'|\bwe(?: will|[\'’]ll)? (?:need|require) (?:the|a|your) (?:link|url) (?:to|of|for) (?:your|the) (?:[\w-]+ ){0,2}?(?:profile|listing)\b'
+                      r'|\bplease (?:reply|respond)(?: to this e-?mail)? with (?:the following\b[^.!?;]{0,80}?\b(?:profile |listing )(?:url|link)\b|your (?:mobile )?(?:device|advertising) (?:id|identifier)\b)'
                       # Issue 199: "please provide the information below that applies to your relationship with [company]".
                       r'|\bplease (?:provide|send|give)(?: us)? the (?:following (?:information|details)|(?:information|details) below)\b'),
     # A deadline followed by the confirmation URL, even without the word "link" (#199, #251).
@@ -143,11 +190,15 @@ REPLY_RULES = [
     ('no_record', r'\b(?:we )?do not hold (?:you|your personal data) on our database(?= *(?:[.!?;]|$))'
                   r'|\b(?:do|does) not (?:have|hold) any (?:matching (?:records?|data|information)|personal (?:records?|data|information) (?:about|on|for|relating to) you)(?= *(?:[.!?;]|$))'
                   r'|\b(?:am|was|been) unable to (?:locate|find) any (?:matching )?(?:personal )?(?:records?|data|information)\b(?: to erase| (?:matching|relating to) (?:your details|the details provided))?(?= *(?:[.!?;]|$))'
+                  # Issue 279. "No data stored in cookies" and "no data stored yet" go on, and are not read here.
+                  r'|\bthere is no (?:personal )?(?:data|information) (?:stored|held)(?: (?:about|on|for|relating to) you)?(?= *(?:[.!;]|$))'
                   r'|\bno evidence of (?:pii|personal data) (?:data )?processing based on the information supplied\b'),
     # "Based on the information you provided, we were unable to accurately locate a matching record in our databases."
     ('no_record', r'\bwe (?:were|are|have been) unable to (?:accurately|positively|successfully) (?:locate|find) (?:a|any) matching (?:personal )?(?:records?|data|information)'
                   r'(?: (?:in|on|within) (?:our|its|their) (?:systems?|records|databases?|files))?(?= *(?:[.!?;]|$))'),
     ('no_record', NOTHING_IN_GERMAN),
+    ('done', DELETED_IN_TURKISH),
+    ('no_record', NOTHING_IN_TURKISH),
     ('done', r'\b(?:this|your request) (?:was|has been) actioned(?: on \d[\d/.-]*)?(?= *(?:[.!?;]|$))'),
     # Nothing held is about you, not about your request: "no record of the consumer request you sent", "no information
     # about your request yet" and "did not identify any records yet" leave the request open.
@@ -246,6 +297,8 @@ REPLY_RULES = [
     # removal from our portal" is a receipt, so words between "complete the" and "form" count only at the start.
     ('use_form', r'\b(?:web ?form|online form|our form|privacy (?:portal|center|request page)|opt[- ]?out (?:form|page|portal)|submit (?:your|the|a) request (?:through|via|using|at|on)|complete (?:the|our) (?:form|portal)|(?:^|(?<=[.!?:;)] ))complete (?:the|our) (?:[\w-]+ ){1,5}?(?:form|portal)|(?:do|does) not (?:accept|process)[^.!?]{0,60}(?:by|via|through|over) e-?mail|(?:sent|submitted|received) (?:by|via|through) e-?mail (?:are|is) not (?:processed|accepted)|not intended for privacy[- ]related requests|not an? (?:approved|accepted|valid|designated) (?:method|channel|way|address) (?:for|of|to) submit(?:ting)?|not monitored)\b|\b(?:this|the|our) (?:e-?mail address|address|inbox|mailbox)\b[^.!?]{0,40}\b(?:does not|cannot|will not) (?:accept|process|take)\b|\b(?:please|you (?:must|need to|will need to|have to))\b[^.!?]{0,80}\b(?:use|complete|submit|fill (?:in|out))\b[^.!?]{0,60}\b(?<!contact )(?:form|portal|privacy (?:choices|cent(?:er|re)))\b|\b(?:to|can|may) (?:opt[- ]?out|submit (?:a|your) request|exercise your (?:privacy )?rights)\b[^.!?]{0,80}\b(?:visit|go to|use|using)\b|\bplease visit\b[^.!?]{0,80}\b(?:opt[- ]?out|privacy|request)'),
     ('use_form', FORM_REDIRECT),
+    # Issue 199: Cuebiq's "please resubmit your request with the Mobile Advertising ID of your device via the privacy request form".
+    ('use_form', r'\bplease (?:re-?)?submit your (?:privacy |deletion )?request\b[^.!?;]{0,80}?\b(?:via|through|using|on) (?:the|our) (?:privacy |online |web ?)?(?:request )?form\b'),
     ('refused', r'\b(?:unable to (?:process|verify|honou?r|complete|fulfil)|cannot (?:process|verify|honou?r|complete|fulfil)|can\'?t (?:process|verify)|(?:is|has been|are) (?:denied|declined|rejected)|we (?:deny|decline)|we (?:reject|refuse) (?:your|the|this|that|such|any|all)(?: [\w\'-]+){0,3}? (?:requests?|submissions?|inquir(?:y|ies)|enquir(?:y|ies)|applications?|demands?)\b|we(?: are|[\'’]re) (?:denying|declining|rejecting|refusing)(?: (?:your|the|this|that|such|any|all))?(?: [\w\'-]+){0,3}? (?:requests?|submissions?|inquir(?:y|ies)|enquir(?:y|ies)|applications?|demands?)\b|not (?:subject to|covered by|applicable)|does not apply|exempt|(?:only|solely) (?:to|for) residents|will not be (?:taking action|acting) on|(?:have|has|had|was|were) (?:now )?(?:been )?(?:closed|cancell?ed)\b[^.!?;]{0,40}?\bwithout (?:taking|having taken) (?:any )?action)\b|\b(?:have|has) not (?:been )?(?:deleted|removed|erased|processed)\b|\bcannot be (?:deleted|removed|erased|processed|completed|honou?red)\b'
                 # A refusal said outright read as a receipt or as unclear: "your request has been refused", "we have declined
                 # your request", "Example declines your request", "our formal refusal of your deletion request". Only the broker
@@ -365,6 +418,9 @@ NOT_SAID = (r'\b(?:cannot|can ?not|can[\'’]?t|could ?n[o\'’]?t|unable to|not
 # Issue 136: the letter asks for deletion and for an end to the sale of your data. "Your Do Not Sell request has been
 # processed" confirms only the second, so a sentence that names a sale opt-out and no deletion is set aside for "done".
 # A list of processed request types is one sentence: "1." numbers an item and ends nothing.
+# Issue 199: "will be redacted from our website within 5 days. You can confirm that your information has been removed after
+# 5 days" says when to look, not that it is gone.
+CHECK_LATER = r'\byou (?:can|may|will be able to) (?:confirm|verify|check|see) (?:that|whether|if) [^.!?;]{0,120}?\b(?:has|have) been (?:deleted|removed|erased) (?:after|in|within) \d+ (?:business |calendar |working )?(?:hours|days|weeks)\b'
 SALE_ONLY = r'\b(?:do[- ]not[- ](?:sell|share)|opt(?:ed)?[- ]?out of (?:the )?(?:sale|sharing))\b'
 DELETION_WORDS = r'\b(?:delet|eras|remov)'
 LIST_SENTENCE = r'(?<!\d)[.!?;]'
@@ -465,6 +521,11 @@ UNSUBSCRIBE_OPTION = (r'\bif you (?:only )?(?:wish|want) to unsubscribe from (?:
 # PR #267: "No records matching your request exist in our database. If you wish to provide a work email, respond to this
 # email or use the link below" offers a second search; the first one is answered. Only an offer to give another address is
 # set aside: a link to verify, confirm, complete or continue the request still has to be opened, whatever else the reply says.
+# Issue 199: PeopleFinders takes no requests by email and lists the steps of its opt-out page, "1. Navigate to [page] 2. Enter your
+# name and email, and submit 3. Click the link that was sent to your email". That link comes only after you fill in the form,
+# so the reply is a form redirect. Only a link named as one of the steps after going to a page is set aside.
+LINK_AFTER_FORM = (r'\b1[.)] *(?:navigate|go) to <?(?:https?://|www\.)\S{1,200}[^!?]{0,200}?\b[2-9][.)] *(?:click|follow|open|use) (?:on )?'
+                   r'(?:the|this) (?:verification |confirmation )?link(?: that (?:was|is|will be))? sent to your e-?mail\b')
 STILL_TO_DO = r'(?:verif(?:y|ied|ication)|confirm(?:ed|ation)?|validat(?:e|ion)|authenticat(?:e|ion)|complet(?:e|ed|ion)|continue|proceed|finish|finali[sz]e|process)'
 OTHER_EMAIL_OPTION = (r'\bif you (?:wish|want|would like|prefer) to (?:provide|give|send|submit|share|add)(?: us)?(?: with)? '
                       r'(?:a|an|another|any other|other|additional|alternat(?:e|ive)) (?:[\w-]+ ){0,2}?e-?mail(?: address(?:es)?)?\b'
@@ -506,8 +567,8 @@ QUESTION_POINTER = (
     r'(?:(?!\b(?:submit\w*|opt(?:ing)?[- ]?out|exercis\w*|requests?|requesting|delet\w*|eras\w*|remov\w*|choices|complet\w*|form\b|fill\b)\b)[^.!?;:]){0,120}?'
     r',? (?:please |kindly )?(?:visit|see|review|read|refer to|consult) (?:our|the) privacy (?:cent(?:er|re)|policy|notice|statement|choices|portal)\b'
     r'(?![^.!?;]{0,120}?\b(?:submit\w*|opt(?:ing)?[- ]?out|exercis\w*|requests?|requesting|delet\w*|eras\w*|remov\w*|choices|complet\w*|form\b|fill\b)\b)')
-SET_ASIDE = {'done': NOT_SAID + '|' + NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + ONLY_IF_HELD + '|' + WILL_TELL, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN,
-             'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME + '|' + POLICY_POINTER + '|' + QUESTION_POINTER + '|' + MORE_DETAILS_OPTION, 'click_link': UNSUBSCRIBE_OPTION + '|' + OTHER_EMAIL_OPTION}
+SET_ASIDE = {'done': NOT_SAID + '|' + NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + ONLY_IF_HELD + '|' + WILL_TELL + '|' + CHECK_LATER, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN,
+             'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME + '|' + POLICY_POINTER + '|' + QUESTION_POINTER + '|' + MORE_DETAILS_OPTION, 'click_link': UNSUBSCRIBE_OPTION + '|' + OTHER_EMAIL_OPTION + '|' + LINK_AFTER_FORM}
 SET_ASIDE['suppressed'] = SET_ASIDE['done'] + r'|\bwhether\b[^.!?;]*'
 # What rules a reading out wherever it is said in the reply. Both close a request, and a wrong close costs far more than a
 # reply left for you to read, so either one gives way to a denial or a hedge anywhere in it.

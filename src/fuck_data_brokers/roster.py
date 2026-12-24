@@ -26,8 +26,11 @@ def take(state, found):
     old_subjects = {key: broker.get('request_subject') for key, broker in state['brokers'].items()}
     found = dict(found)  # a newer address from a reply replaces the list's below, in this copy only
     dead_ends = {(request['broker'], request.get('bounced_to')) for request in state['requests'].values()}
+    fixed = state.get('fixed', {})
     for key, broker in list(found.items()):
         existing = state['brokers'].get(key, {})
+        if fixed.get(key):  # what you corrected stays corrected (fix_broker), and is read below as if the list gave it
+            broker = found[key] = {**broker, **fixed[key]}
         if existing.get('moved_to') and (key, existing['moved_to']) not in dead_ends and (broker.get('email') or '').lower() == existing.get('moved_from', '').lower():
             # A reply named a newer address (replies.py) and the list still gives the one they sent us away from.
             broker = found[key] = {**broker, 'email': existing['moved_to'], 'moved_from': existing['moved_from'], 'moved_to': existing['moved_to']}
@@ -379,3 +382,56 @@ def skip_brokers(state, text, undo=False):
             del state['requests'][ref]
         records.clear_mail(state, lambda item: item['ref'] in state['requests'] and state['requests'][item['ref']]['broker'] in keys, sent=False)
     return {'brokers': sorted(state['brokers'][key]['name'] for key in keys), 'skipped_now': not undo}
+
+
+def fix_broker(state, text, email=None, page=None, undo=False):
+    """Correct one broker's privacy email address or request page, for good. A registry can be wrong: an inbox that no
+    longer takes requests, a "privacy page" that is only the policy. The list is read again on every run (take), so a
+    correction made by editing your copy would be gone by the next one. One made here is kept apart in state['fixed'] and
+    laid over every reading. With undo it is dropped, and the list's own value comes back the next time the list is read.
+
+    A new address takes the letter with it: an unsent one is readdressed, and one sent to the old address with no answer
+    yet goes again, the same letter, to the new one, as when the list itself finds an address dead (issue 173). A broker
+    that has answered got the letter, so its request is left alone; its reminders go to the new address."""
+    if regions.region(state.get('profile')):
+        raise errors.Oops(regions.BLOCKED)
+    want = ' '.join(str(text).split()).lower()
+    brokers = regions.available(state)
+    keys = ([key for key, b in brokers.items() if want and want in (b['name'].lower(), b.get('alias', '').lower())]
+            or [key for key, b in brokers.items() if want and regions.contains(b, want)])  # a whole name wins over longer names that hold it
+    if len(keys) != 1:
+        raise errors.Oops('Say which broker, with words from its name that match only that one. ' + ('None matches.' if not keys else
+                          str(len(keys)) + ' match: ' + ', '.join(sorted(brokers[key]['name'] for key in keys)[:8]) + '.'))
+    key, broker = keys[0], state['brokers'][keys[0]]
+    if undo:
+        state.get('fixed', {}).pop(key, None)
+        return {'broker': broker['name'], 'fixed': {}, 'readdressed': []}
+    change = {}
+    if email is not None:
+        change['email'] = addresses.clean_email(email)
+        if not change['email']:
+            raise errors.Oops('That is not an email address.')
+    if page is not None:
+        change['rights_url'] = addresses.web_address(page)
+        if not change['rights_url']:
+            raise errors.Oops('That is not a web address.')
+    if not change:
+        raise errors.Oops('Give the corrected email address (--email), the corrected request page (--page), or both.')
+    fixed = state.setdefault('fixed', {})
+    fixed[key] = {**fixed.get(key, {}), **change}
+    old = (broker.get('email') or '').lower()
+    broker.update(change)
+    readdressed = []
+    if change.get('email', old) != old:
+        broker.pop('moved_from', None)  # your correction wins over an address a reply named
+        broker.pop('moved_to', None)
+        for request in state['requests'].values():
+            if request['broker'] != key or request.get('via') == 'form' or request['state'] not in ('draft', 'sent'):
+                continue
+            records.clear_mail(state, lambda item, ref=request['ref']: item['ref'] == ref, sent=False)
+            profile = person.for_broker(person.need_profile(state), broker)
+            request.update(state='draft', draft=outbound.write_draft(profile, broker['email'], request['subject'], request['body'], request['ref'], 'request'))
+            if request['sent_at']:
+                records.log(request, 'You corrected their address to ' + broker['email'] + ': the same letter is ready to go there.')
+            readdressed.append(request['ref'])
+    return {'broker': broker['name'], 'fixed': fixed[key], 'readdressed': readdressed}

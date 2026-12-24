@@ -788,6 +788,14 @@ def do_skip(state, text, undo):
     print(('No longer skipping ' if undo else 'Skipping ') + str(len(names)) + ' brokers' + (': ' + ', '.join(names[:8]) + (' ...' if len(names) > 8 else '') if names else '.'))
 
 
+def do_fix(state, text, email, page, undo):
+    done = roster.fix_broker(state, text, email, page, undo)
+    if not done['fixed']:
+        return print(done['broker'] + ': your correction is dropped. The list\'s own value comes back the next time the list is read.')
+    print(done['broker'] + ': ' + ', '.join(('email ' if field == 'email' else 'request page ') + value for field, value in done['fixed'].items()) + '. Kept every time the list is read.'
+          + (' Ready to go to the new address: ' + ', '.join(done['readdressed']) + '. Run "send", or use your send page.' if done['readdressed'] else ''))
+
+
 def do_business(state, switch=None):
     """Turn letters to work-contact sellers on or off. From the menu (no switch given) it explains and asks."""
     if switch is None:

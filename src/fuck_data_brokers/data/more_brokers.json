@@ -4565,7 +4565,8 @@
   "privcy@theswarm.com": "Checked 2026-12-05. California lists this address for Swarm Holdings, Inc. with a letter missing: its privacy policy and the Oregon and Texas registries all give privacy@theswarm.com. Reported in issue 80.",
   "support@meadleybrothers.com": "Checked 2026-12-15. Texas lists the general support mailbox of My Lead Hawk, LLC (Meadley Bros.). Its contact page offers it for questions about lists, files and accounts, and it answers a privacy request with an order-support auto-reply. Its privacy policy names another address for deletion and opt-out requests; see \"found\".",
   "tgonzalez@maxmind.com": "Checked 2026-12-01. It is one employee's own work mailbox, not read for privacy requests. MaxMind wrote that day asking that requests stop going there and go to privacy@maxmind.com, which opens a ticket for its privacy team. Its privacy policy gives privacy@maxmind.com for privacy questions, rights requests and appeals.",
-  "consumer.documents@lexisnexisrisk.com": "Checked 2026-12-20. LexisNexis Risk Solutions lists online, postal and phone requests on its consumer privacy page. The three registries list this documents mailbox. Use the published privacy choices in \"found\"."
+  "consumer.documents@lexisnexisrisk.com": "Checked 2026-12-20. LexisNexis Risk Solutions lists online, postal and phone requests on its consumer privacy page. The three registries list this documents mailbox. Use the published privacy choices in \"found\".",
+  "licensing.erm@corelogic.com": "Checked 2026-12-24. Texas lists this mailbox for CoreLogic Solutions, LLC. The company answers a privacy request that it is only for communications with state regulators and that it does not accept privacy requests by email. Reported in issue 278; see \"found\"."
  },
  "found": {
   "ca-1501": {
@@ -4794,6 +4795,13 @@
    "preferred": true,
    "checked": "2026-12-20",
    "why": "The consumer privacy page links to the online form for deletion and opt-out requests and gives postal and phone alternatives. Check which identity details the chosen request requires before proceeding."
+  },
+  "tx-20260143": {
+   "name": "CoreLogic Solutions, LLC",
+   "rights_url": "https://www.cotality.com/legal/online-privacy-portal",
+   "preferred": true,
+   "checked": "2026-12-24",
+   "why": "CoreLogic is now Cotality. https://www.cotality.com/legal/privacy-policy takes requests to know, delete, correct and opt out through this portal, or by phone for California residents. The registry lists a mailbox for state regulators."
   }
  },
  "same": {
@@ -5230,6 +5238,28 @@
    ],
    "identifier_step": "Use Your Privacy Choices to opt out of tracking by cookie or mobile advertising ID.",
    "rights_url": "https://pubmatic.com/legal/your-privacy-choices/"
+  },
+  "ca-1574": {
+   "name": "Cuebiq Group, LLC",
+   "checked": "2026-12-24",
+   "why": "Cuebiq answers that it has no name, address or phone number, only the mobile advertising ID of a device, and cannot check a request without it (issue 199). Its request form asks for that ID.",
+   "also": [
+    "or-data-00125",
+    "tx-20240160"
+   ],
+   "identifier_step": "Use Cuebiq’s request form for each phone you use. It explains how to find the mobile advertising ID it asks for.",
+   "rights_url": "https://cuebiq.com/privacy-request/"
+  },
+  "ca-1013": {
+   "name": "Vistar Media Inc.",
+   "checked": "2026-12-24",
+   "why": "Vistar answers a named letter by asking for a mobile device identifier (issue 199). Its privacy notice says it generally has no names or email addresses connected to the device records it holds.",
+   "also": [
+    "or-data-00388",
+    "tx-20260024"
+   ],
+   "identifier_step": "Use Vistar’s privacy choices page for each phone you use. It explains how to find the mobile advertising ID.",
+   "rights_url": "https://www.vistarmedia.com/privacy-choices"
   }
  }
 }

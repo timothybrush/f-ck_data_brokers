@@ -1,18 +1,20 @@
 # f*ck_data_brokers.py
 
+![The man in the fedora gives the signal, a small shredder finds a data broker, buries him in letters and shreds the photos and IDs he collected](assets/banner.gif?raw=true)
+
+[![Tests](https://img.shields.io/github/actions/workflow/status/gary23w/f-ck_data_brokers/tests.yml?branch=main&label=Tests&style=flat-square&labelColor=000000)](https://github.com/gary23w/f-ck_data_brokers/actions/workflows/tests.yml)
+[![Stars](https://img.shields.io/github/stars/gary23w/f-ck_data_brokers?style=flat-square&labelColor=000000&color=2e2e2e)](https://github.com/gary23w/f-ck_data_brokers/stargazers)
+[![Forks](https://img.shields.io/github/forks/gary23w/f-ck_data_brokers?style=flat-square&labelColor=000000&color=2e2e2e)](https://github.com/gary23w/f-ck_data_brokers/forks)
+[![License](https://img.shields.io/github/license/gary23w/f-ck_data_brokers?style=flat-square&labelColor=000000&color=2e2e2e)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/gary23w/f-ck_data_brokers?style=flat-square&labelColor=000000&color=2e2e2e)](https://github.com/gary23w/f-ck_data_brokers/commits/main)
+
 🌐 **[Language guides](https://github.com/gary23w/f-ck_data_brokers/wiki/Language-guides)**　[English](#use-it-without-ai) · [简体中文](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Simplified) · [繁體中文](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Traditional) · [Português](https://github.com/gary23w/f-ck_data_brokers/wiki/Portuguese) · [Español](https://github.com/gary23w/f-ck_data_brokers/wiki/Spanish) · [Français](https://github.com/gary23w/f-ck_data_brokers/wiki/French)
 
 **[Opt out of all eligible brokers where you live](#opt-out-of-all-eligible-brokers)** · [Coverage by location](docs/batch-coverage.md) · [Broker-by-broker sources](docs/batch-sources.csv)
 
-[![Tests](https://github.com/gary23w/f-ck_data_brokers/actions/workflows/tests.yml/badge.svg)](https://github.com/gary23w/f-ck_data_brokers/actions/workflows/tests.yml)
-[![Stars](https://img.shields.io/github/stars/gary23w/f-ck_data_brokers?style=flat)](https://github.com/gary23w/f-ck_data_brokers/stargazers)
-[![Forks](https://img.shields.io/github/forks/gary23w/f-ck_data_brokers?style=flat)](https://github.com/gary23w/f-ck_data_brokers/forks)
-[![License](https://img.shields.io/github/license/gary23w/f-ck_data_brokers)](LICENSE)
-[![Last commit](https://img.shields.io/github/last-commit/gary23w/f-ck_data_brokers)](https://github.com/gary23w/f-ck_data_brokers/commits/main)
-
 [Official website](https://databrokers.dev/) [Databrokers Myth Debunked](https://databrokers.dev/#myth)
 
-[![Join the Agent Garrett Discord](https://img.shields.io/badge/Discord-Join%20Agent%20Garrett-5865F2?logo=discord&logoColor=white)](https://agent.garrettstimpson.ca/discord)
+[![Join the Agent Garrett Discord](https://img.shields.io/badge/Discord-Join%20Agent%20Garrett-2e2e2e?style=flat-square&labelColor=000000&logo=discord&logoColor=00ef72)](https://agent.garrettstimpson.ca/discord)
 
 Are you a data broker? [Read this](https://garrettstimpson.ca/posts/2026/12/18/dear-data-brokers/)
 
@@ -541,6 +543,14 @@ You can also add any broker for yourself:
 ```
 python fuck_data_brokers.py add "Some Broker" privacy@somebroker.example
 ```
+
+**Has the list got a broker wrong?** A registry entry can point to an inbox that no longer takes requests, or to a privacy policy instead of the request form. Correct it for yourself. Reading the list again will not undo it:
+
+```
+python fuck_data_brokers.py fix "Some Broker" --email privacy@somebroker.example --page https://somebroker.example/privacy-request
+```
+
+Use only an address or page published on the broker's own site, or one the broker gave you in a reply. A letter not yet sent is readdressed. A letter sent to the old address with no answer yet goes again to the new one. `fix "Some Broker" --undo` drops your correction, and the list's own value comes back the next time the list is read.
 
 ## Contributing
 

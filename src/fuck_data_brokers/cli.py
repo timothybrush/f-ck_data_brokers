@@ -31,6 +31,9 @@ COMMANDS = [
                                                                               ('--html', dict(action='store_true', help='write every request to status.html in the outbox, to read in a browser')),
                                                                               ('--theirs', dict(nargs=2, metavar=('REF', 'NUMBER'), help='note the broker\'s own number for a request by hand'))]),
     ('skip', 'never write to brokers whose name contains this text; with a req-... reference, leave out the broker of an unsent first letter, or set aside what waits to go for that request (REF:LABEL for one of several)', [('text', {}), ('--undo', dict(action='store_true', help='stop skipping them'))]),
+    ('fix', 'correct a broker\'s privacy email address or request page when the list has it wrong; reading the list again never undoes it', [
+        ('text', dict(help='words from the broker\'s name that match only that broker')), ('--email', dict(default=None, help='the address it takes privacy requests at')),
+        ('--page', dict(default=None, help='the page where it takes privacy requests')), ('--undo', dict(action='store_true', help='drop your correction; the list\'s own value comes back the next time the list is read'))]),
     ('business', 'companies that sell work contacts: off unless you turn it on', [('switch', dict(nargs='?', default='', choices=['', 'on', 'off']))]),
     ('registered', 'write only to brokers on a government registry: off unless you turn it on; for one run, add --registered to find, letters or forms', [('switch', dict(nargs='?', default='', choices=['', 'on', 'off'], help='on: registered brokers only, from now on. off: all of them. Leave it out to see which it is'))]),
     ('noid', 'a form demanded your ID: carry the request on without it', [('ref', {})]),
@@ -145,6 +148,7 @@ def run_command(args):
         'add': lambda: print('Added ' + roster.add_broker(state, args.name, args.email, args.website)),
         'control': lambda: commands.do_control(state, args.name),
         'letters': lambda: commands.do_letters(state, args.limit, args.match, args.everything, args.my_number, args.registered), 'apps': lambda: commands.do_apps(state, args.text, args.off, args.on), 'telecom': lambda: commands.do_telecom(state, args.text, args.phone, args.drop), 'find': lambda: commands.do_find(state, args.text, args.registered), 'list': lambda: commands.do_list(state, args.text, args.page, args.hide, args.theirs, args.html), 'skip': lambda: commands.do_skip(state, args.text, args.undo),
+        'fix': lambda: commands.do_fix(state, args.text, args.email, args.page, args.undo),
         'business': lambda: commands.do_business(state, args.switch), 'registered': lambda: commands.do_registered(state, args.switch), 'noid': lambda: commands.do_noid(state, args.ref), 'checkform': lambda: commands.do_checkform(state, args.ref, args.url), 'send': lambda: commands.do_send(state, args.limit), 'forms': lambda: commands.do_forms(state, args.limit, args.match, args.registered),
         'formproblem': lambda: commands.do_form_problem(state, args.ref, args.reason),
         'sent': lambda: print('Marked as sent: ' + (', '.join(tracker.record_sent(state, args.refs)) or 'nothing')), 'reply': lambda: commands.do_reply(state, args.ref, args.file), 'auto': lambda: commands.do_auto(state, args.limit, args.send, args.inbox), 'inbox': lambda: commands.do_inbox(state),

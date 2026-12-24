@@ -1603,6 +1603,91 @@ class ReplyTests(FdbCase):
             replies.classify(text)
             self.assertLess(time.time() - began, 20, text[:40])
 
+    def test_a_turkish_reply_that_deleted_or_found_nothing_is_read(self):
+        for text in ('Kişisel verileriniz sistemlerimizden silinmiştir.',
+                     'Sayın Ayşe Yılmaz, talebiniz doğrultusunda tüm kişisel verileriniz sistemlerimizden kalıcı olarak silinmiştir. Bilgilerinizi rica ederiz.',
+                     'Başvurunuz tarafımıza ulaşmıştır. Tarafınıza ait kişisel veriler 12.12.2026 tarihinde şirketimiz tarafından silinmiş ve yok edilmiştir. Saygılarımızla',
+                     'Merhaba, verilerinizi veri tabanımızdan sildik.',
+                     'İyi günler, kişisel verileriniz silinmiştir.',
+                     'Sayın Hüseyin Korkmaz, kişisel verileriniz silinmiştir.'):
+            self.assertEqual(replies.classify(text), 'done', text)
+        for text in ('Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır.',
+                     'Başvurunuz üzerine yapılan inceleme sonucunda, şirketimiz nezdinde size ait herhangi bir kişisel veri bulunmadığı tespit edilmiştir. Bilgilerinize sunarız.',
+                     'Kişisel verilerinize sistemlerimizde rastlanmamıştır.',
+                     'Sistemlerimizde size ait bir kayıt bulunamadı.',
+                     'Hakkınızda işlenen herhangi bir kişisel veri tespit edilememiştir.'):
+            self.assertEqual(replies.classify(text), 'no_record', text)
+        # Not deleted, not yet, only a part, something kept, a demand, a refusal, or a sentence about the letter settles nothing,
+        # in capitals or without the Turkish letters too.
+        for text in ('Kişisel verileriniz silinmemiştir.',
+                     'Kişisel verileriniz 30 gün içinde silinecektir.',
+                     'Kişisel verileriniz silinmiş midir?',
+                     'Kişisel verilerinizin silinmesi mümkün değildir.',
+                     'Kişisel verilerinizin bir kısmı silinmiştir.',
+                     'Kişisel verileriniz silinmiştir. Fatura kayıtlarınız yasal süre boyunca tutulmaktadır.',
+                     'Kişisel verileriniz silinmiştir. Fatura bilgileriniz sistemimizde bulunmaktadır.',
+                     'Kişisel verileriniz silinmiştir. Yedekler altı ay içinde silinecektir.',
+                     'Kişisel verileriniz silinmiştir. Finansal kayıtlarınızı silemiyoruz.',
+                     'Kişisel verileriniz pazarlama listemizden silinmiştir.',
+                     'Pazarlama verileriniz silinmiştir.',
+                     'Kişisel verileriniz silinmiştir. Ancak fatura bilgileriniz yasal süre boyunca tutulacaktır.',
+                     'Kişisel verileriniz sistemlerimizden silinmiştir. Fatura kayıtlarınız 10 yıl saklanacaktır.',
+                     'Kimliğinizi doğrulamanız gerekmektedir. Kişisel verileriniz silinmiştir.',
+                     'Talebiniz reddedilmiştir. Kişisel verileriniz silinemez.',
+                     'Talebiniz reddedilmiştir. Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. Lütfen telefon numaranızı iletiniz.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. Telefon numaranızı paylaşır mısınız?',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. Kimlik fotokopinizi göndermenizi rica ederiz.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. İncelememiz devam etmektedir.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. İletmeniz gereken bilgi: telefon numaranız.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. İnceliyoruz.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır. Kimliğiniz doğrulanamamıştır.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır. Doğum tarihinizi yazınız.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır. TELEFON NUMARANIZI İLETİNİZ.',
+                     'Size ait veri bulunmuyor. Lutfen telefonunuzu gonderin.',
+                     'Başvurunuz bulunamamıştır. Kaydınız bulunmamaktadır.',
+                     'Henüz tarafınıza ait herhangi bir kişisel veri bulunamamıştır.',
+                     'Size ait bir başvuru kaydı bulunmamaktadır.',
+                     'Size ait hatalı veri bulunmamaktadır.',
+                     'Pazarlama sistemimizde size ait kişisel veri bulunmamaktadır.',
+                     'Sistemlerimizde kişisel verileriniz bulunmaktadır.',
+                     'Herhangi bir kayıt bulunmamaktadır.'):
+            self.assertNotIn(replies.classify(text), ('done', 'no_record'), text)
+        for text in ('kişisel verileriniz ' * 3000, 'size ait veri bulunma ' * 3000, 'sayın veri ' * 5000, 'kayıt. ' * 8000, 'veri tamamla' * 3000, 'veri başvuru ' * 3000):
+            began = time.time()
+            replies.classify(text)
+            self.assertLess(time.time() - began, 20, text[:40])
+
+    def test_replies_from_issues_199_and_279_are_read(self):
+        steps = 'We do not accept privacy requests received via email. Right to Opt-out: 1. Navigate to https://www.x.com/opt-out 2. Enter your name and email, and submit 3. Click the link that was sent to your email'
+        for text, kind in {
+            'As we have no Personal Information such as name, address, or phone number within our systems other than the Mobile Ad ID (MAID), without your original MAID we are unable to confirm if we have ever '
+            'collected information from your device. Please resubmit your request with the Mobile Advertising ID of your device via the privacy request form on our website: https://www.x.com/privacy-request/': 'use_form',
+            '[Request received] To remove your listing, we need the link to your profile page. A search results page is not enough. '
+            "To process this request, please reply with the following for each person you represent: The X profile URL for that person's listing": 'wants_details',
+            'Please reply to this email with your mobile device identifier.': 'wants_details',
+            steps: 'use_form',
+            steps + '. Please click the link below to confirm this request.': 'click_link',
+            'Click the link that was sent to your email.': 'click_link',
+            "We've received your request. The above stated information will be redacted from our website within 5 days. You can confirm that your information has been removed after 5 days.": 'received',
+            'You can confirm that your information has been removed on our website.': 'done',
+            'Your information has been placed on our permanent suppression list.': 'suppressed',
+            'Your information will be placed on our permanent suppression list.': 'unclear',
+            'Your Do Not Sell or Share Request at Example.ai was Resolved. Example.ai resolved your Do Not Sell or Share My Personal Information request.': 'suppressed',
+            'Your right to erasure has been completed.': 'done',
+            'We do not hold any of your data.': 'no_record',
+            'There is no data stored.': 'no_record',
+            'We were not able to find a profile that matched.': 'no_record',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        for text in ('Your Do Not Sell request at Example.ai was resolved as denied.', 'Your Do Not Sell request at Example.ai was not resolved.', 'Once we have resolved your Do Not Sell request, we will write to you.',
+                     'There is no data stored in cookies.', 'There is no data stored yet.', 'If there is no data stored, we will tell you.'):
+            self.assertNotIn(replies.classify(text), ('done', 'suppressed', 'no_record'), text)
+        for text in ('1. go to https://x ' * 3000, 'do not sell request at a.b ' * 3000, 'please submit your request ' * 3000, 'you can confirm that it ' * 3000):
+            began = time.time()
+            replies.classify(text)
+            self.assertLess(time.time() - began, 20, text[:40])
+
     def test_a_pointer_to_the_privacy_notice_is_not_their_form(self):
         pointer = 'For additional information about our privacy practices and your privacy rights, please visit our privacy notice: https://x.com/privacy/'
         self.assertEqual(replies.classify('Based on the information you provided, we were unable to accurately locate a matching record in our databases. ' + pointer), 'no_record')
