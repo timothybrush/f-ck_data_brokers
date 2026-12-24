@@ -2237,6 +2237,26 @@
    "checked": "2026-12-08"
   },
   {
+   "name": "Live Data Solutions",
+   "email": "dpo@livedata-solutions.com",
+   "website": "https://www.livedata-solutions.com",
+   "evidence": "https://www.livedata-solutions.com/politique-de-confidentialite",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Wellpack",
+   "email": "contact_RGPD@wellpack.fr",
+   "website": "https://wellpack.fr",
+   "evidence": "https://wellpack.fr/politique-de-confidentialite/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-24"
+  },
+  {
    "name": "Assurland",
    "email": "donneespersonnelles@assurland.com",
    "website": "https://www.assurland.com",

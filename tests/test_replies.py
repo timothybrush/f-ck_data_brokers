@@ -686,6 +686,32 @@ class ReplyTests(FdbCase):
         }.items():
             self.assertEqual(replies.classify(text), kind, text)
 
+    def test_coming_off_a_mailing_list_is_not_a_deletion(self):
+        for text in ('Your email address has been removed from our mailing list.',
+                     'You have been successfully removed from all of our marketing e-mail lists and will no longer hear from us.',
+                     'We have removed you from our newsletter.',
+                     'We removed your name and email address from our marketing communications.',
+                     'Your number was deleted from our call list.',
+                     'Your request has been completed. You have been removed from our mailing list.'):
+            self.assertEqual(replies.classify(text), 'unclear', text)
+        self.assertEqual(replies.classify('Your information has been removed from our direct mail list. We will process your deletion request separately.'), 'received')
+        for text in ('We removed you from our mailing list and your data will be deleted within 30 days.',
+                     'We removed you from our mailing list and will review your request to have your data deleted.',
+                     'We removed you from our newsletter and deleted your data from our mailing list.',
+                     'We removed you from our mailing list. Your data was not deleted.'):
+            self.assertNotEqual(replies.classify(text), 'done', text)
+        # a deletion said beside it, or that reaches past the list, still closes the request
+        for text in ('We have deleted your personal data and removed you from our mailing list.',
+                     'Your data has been removed from our databases and mailing lists.',
+                     'You have been removed from our mailing lists and all other systems.',
+                     'We have removed you from our newsletter. Your records have been erased.',
+                     'Your deletion request has been completed. You have been removed from our mailing list.',
+                     'Your data has been removed from our marketing database.',
+                     'We removed you from our mailing list and deleted your data.',
+                     'You were removed from our newsletter and your data deleted.',
+                     'We have removed your information from our contact list and CRM.'):
+            self.assertEqual(replies.classify(text), 'done', text)
+
     def test_what_you_gave_them_is_not_in_their_database(self):
         # Five brokers sent the first one word for word, and each was read as a receipt and left open.
         for text in ('Dear Sender, Thank you for your email. We would like to inform you that the information mentioned in your message cannot be found in our database. '

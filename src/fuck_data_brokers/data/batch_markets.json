@@ -3015,6 +3015,17 @@
         }
       ]
     },
+    "more-live-data-solutions": {
+      "name": "Live Data Solutions",
+      "sources": [
+        {
+          "markets": [
+            "FR"
+          ],
+          "url": "https://www.livedata-solutions.com/politique-de-confidentialite"
+        }
+      ]
+    },
     "more-lloyd-james-media-resident": {
       "name": "Lloyd James Media Ltd (RESIDENT)",
       "sources": [
@@ -4330,6 +4341,17 @@
             "FR"
           ],
           "url": "https://www.weendeal.com/fr/privacy-policy.html"
+        }
+      ]
+    },
+    "more-wellpack": {
+      "name": "Wellpack",
+      "sources": [
+        {
+          "markets": [
+            "FR"
+          ],
+          "url": "https://wellpack.fr/politique-de-confidentialite/"
         }
       ]
     },
