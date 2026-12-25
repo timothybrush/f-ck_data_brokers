@@ -117,6 +117,8 @@ def load_brokers(state):
         raise errors.Oops('Could not reach any registry and there is no bundled list. Check your connection and try again.')
     live = [source for source in registry.SOURCES if source['url']]
     where = 'the live registry and the list shipped with this tool' if len(problems) < len(live) else 'the list shipped with this tool'
+    from . import coverage
+    found.update(coverage.market_sellers())
     taken = take(state, found)
     gone = {key: broker['same_as'] if broker['same_as'] not in excluded else ''
             for key, broker in data['brokers'].items() if broker.get('same_as') and key not in excluded}
@@ -137,6 +139,8 @@ def keep_current(state):
             load_brokers(state)
         except Exception:  # the copy you have still works, and the next run tries again
             pass
+    for ref in [ref for ref, r in state['requests'].items() if r['state'] == 'draft' and regions.leftover(state, r)]:
+        del state['requests'][ref]  # the batch no longer includes this seller, so its unsent draft must not block a later choice
     return state
 
 
@@ -306,8 +310,9 @@ def find_brokers(state, text='', limit=50, registered=False):
     def unasked(key, broker):
         if broker.get('regional'):
             if broker['mode'] == 'named':
-                return 'use optout-all or choose by full name, even with business on'
-            return 'not asked yet' if state.get('business') and key in state.get('regional_work', ()) else 'use optout-all, choose by full name or run business on'
+                return ('choose by full name, even with business on' if regions.sells_work(broker)
+                        else 'use optout-all or choose by full name, even with business on')
+            return 'not asked yet' if state.get('business') and key in state.get('regional_work', ()) else 'choose by full name or run business on'
         if only and key not in known and not is_app(key) and not key.startswith('tel-'):
             return 'not on a registry; written to only by its full name, or after "registered off"'
         return app_status if is_app(key) else TEL_STATUS if key.startswith('tel-') else later if broker.get('business') else 'not asked yet'

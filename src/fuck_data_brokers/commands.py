@@ -340,7 +340,7 @@ def review_all(review, preview=False):
             title += ' / ' + market
     print('\n' + title + ' - one-time regional opt-out')
     print('Coverage describes the market, not a match to your record. Use --preview to see sources.')
-    print('First emails, including work contacts (' + str(len(review['letters'])) + ')')
+    print('First emails (' + str(len(review['letters'])) + ')')
     for item in review['letters']:
         note = ' (needs your own number)' if item['number_required'] else ' (saved draft)' if item['ref'] else ''
         if item['includes_number']:
@@ -384,7 +384,7 @@ def do_optout_all(state, preview=False):
     profile = state['profile']
     place = profile['place']
     if place in ('eu', 'other') and not (profile.get('country') or profile.get('batch_country')):
-        country = prompts.ask('Country for local coverage' + (' (Enter for EEA-wide lists only)' if place == 'eu' else ''))
+        country = prompts.ask('Country for local coverage' + (' (needed for the batch)' if place == 'eu' else ''))
         if country:
             code = coverage.country_names().get(coverage.plain(country))
             if not code:

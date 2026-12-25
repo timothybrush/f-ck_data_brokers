@@ -138,8 +138,13 @@ def catalog():
         row = fixes['regional'].get(key, {})
         if key not in blocked and row.get('mode') == 'work' and row.get('checked') and not row.get('email'):
             usable[key] = dict(name=row['name'], email='', rights_url=row['rights_url'], website=row['website'],
-                               source='Reviewed directory', business=True, batch_only=True)
+                               source='Reviewed directory', business=True, batch_only=True)  # an older name: only in reviewed markets
     return data, usable, blocked
+
+
+def market_sellers():
+    """Work-contact sellers whose evidence covers only named markets. They join the ordinary list and permitted() keeps them there."""
+    return {key: dict(row) for key, row in catalog()[1].items() if row.get('batch_only')}
 
 
 def registrations(code, data, usable, blocked):

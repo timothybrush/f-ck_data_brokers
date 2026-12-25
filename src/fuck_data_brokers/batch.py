@@ -3,6 +3,14 @@
 from . import addresses, coverage, errors, pages, person, records, regions, roster, storage, tracker
 
 
+ONLY_SELLERS = ('No broker other than sellers of work contacts has documented coverage for this location. '
+                'The batch leaves those sellers out. For an EU profile, enter your country. To write to the sellers, use "business on".')
+
+
+def without_sellers(rows):
+    return {key: row for key, row in rows.items() if not regions.sells_work(row)}
+
+
 def load_rows(state, profile):
     """Install only shipped, eligible records. Do not retarget outstanding mail on a list change."""
     place = profile['place']
@@ -10,9 +18,9 @@ def load_rows(state, profile):
         if not regions.consistent(profile):
             raise errors.Oops(regions.CHECK)
         roster.load_regional(state)
-        return regions.PLACES[place], regions.reviewed(place)
+        return regions.PLACES[place], without_sellers(regions.reviewed(place))
     code = coverage.market(profile)
-    rows = coverage.reviewed(code)
+    rows = without_sellers(coverage.reviewed(code))
     history = {r['broker'] for r in state['requests'].values()}
     for key, row in rows.items():
         current = state['brokers'].get(key)
@@ -34,7 +42,7 @@ def plan(state):
     place = profile['place']
     code, rows = load_rows(state, profile)
     if not rows:
-        raise errors.Oops(regions.BLOCKED)
+        raise errors.Oops(ONLY_SELLERS if coverage.reviewed(code) else regions.BLOCKED)
     result = dict(place=place, market=code, letters=[], forms=[], controls=[], skipped=[], unchanged=[])
     asked = {forms: tracker.asked_keys(state, forms) for forms in (False, True)}
     on_registry = roster.registered_keys(state) if state.get('registered') else None

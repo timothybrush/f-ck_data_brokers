@@ -8,7 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'src'))
-from fuck_data_brokers import coverage, laws, regions  # noqa: E402
+from fuck_data_brokers import batch, coverage, laws, regions  # noqa: E402
 
 
 def sources():
@@ -17,12 +17,16 @@ def sources():
     out = io.StringIO()
     writer = csv.writer(out, lineterminator='\n')
     writer.writerow(['Broker', 'Key', 'Method', 'Markets', 'Registration', 'Evidence', 'Scope'])
-    covered = set()
+    covered, sellers = set(), {}
 
     def line(key, row, markets, url, number='', note=''):
         method = 'Control' if row.get('mode') == 'manual' else 'Email' if row['email'] else 'Form'
-        writer.writerow([row['name'], key, method, markets, number, url, note])
-        covered.add(key)
+        if regions.sells_work(row):
+            note += '. Sells work contacts, so not in the batch'
+            sellers[key] = row['name'].strip()
+        else:
+            covered.add(key)
+        writer.writerow([row['name'], key, method, markets, number, url, note.replace('..', '.')])
 
     for code in coverage.REGISTRIES:
         for key, page, number in coverage.registrations(code, raw, usable, excluded):
@@ -39,19 +43,20 @@ def sources():
         for key, row in regions.reviewed(place).items():
             line(key, row, code.upper(), row['evidence'], note=row['category'])
     withheld = {key: b['name'].strip() for key, b in usable.items()
-                if key not in covered and not key.startswith(('tel-', 'app-'))}
+                if key not in covered and key not in sellers and not key.startswith(('tel-', 'app-'))}
     if set(withheld) != set(coverage.markets()['withheld']):
         raise ValueError('Update the market review for excluded brokers.')
-    return out.getvalue(), outside, len(covered), withheld
+    return out.getvalue(), outside, len(covered), withheld, sellers
 
 
 def counts(rows):
+    rows = batch.without_sellers(rows)
     letters = sum(bool(b['email']) for b in rows.values())
     controls = sum(b.get('mode') == 'manual' for b in rows.values())
     return str(letters) + ' | ' + str(len(rows) - letters - controls) + ' | ' + str(controls)
 
 
-def summary(outside, total, withheld):
+def summary(outside, total, withheld, sellers):
     body = """# Which brokers can I contact together?
 
 Run `python fuck_data_brokers.py optout-all --preview` to see eligible names, email destinations and sources for your location. Omit `--preview` to approve one batch. Use the [broker source table](batch-sources.csv) to look up a specific provider or registration. The [second review of 24 brokers](market-review.md) explains the new routes and their limits.
@@ -93,12 +98,16 @@ Run `python fuck_data_brokers.py optout-all --preview` to see eligible names, em
     body += '\n## Still outside the batch\n\nThese records are excluded until both coverage and a request route are established.\n\n'
     for key, name in sorted(withheld.items(), key=lambda pair: pair[1].casefold()):
         body += '* **' + name + '** — ' + coverage.markets()['withheld'][key] + '\n'
+    body += ('\n## Sellers of work contacts\n\nThe batch leaves these out. Run `business on` to include those your location allows, '
+             'or choose one by its full name. A few also hold a California, Oregon or Texas registration and stay in that state\'s batch.\n\n')
+    for name in sorted(set(sellers.values()), key=str.casefold):
+        body += '* ' + name + '\n'
     return body + '\nTo update the table after reviewing sources, run `python docs/build_batch_coverage.py`. Use `--check` to compare without writing.\n'
 
 
 if __name__ == '__main__':
-    table, outside, total, withheld = sources()
-    for name, text in [('batch-sources.csv', table), ('batch-coverage.md', summary(outside, total, withheld))]:
+    table, outside, total, withheld, sellers = sources()
+    for name, text in [('batch-sources.csv', table), ('batch-coverage.md', summary(outside, total, withheld, sellers))]:
         target = HERE / name
         if '--check' in sys.argv:
             if target.read_text(encoding='utf-8') != text:

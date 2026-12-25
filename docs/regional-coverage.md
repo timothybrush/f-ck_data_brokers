@@ -13,7 +13,7 @@ Reviewed 21 December 2026. Each **Source** points to evidence for that particula
 
 ## Tracked requests
 
-Run `python fuck_data_brokers.py optout-all` to review all eligible rows for your location together. Add `--preview` to see the list without saving or sending. For one provider, use `find` after setup and choose the full name below or its alias. A form route prepares a local sheet. You review the provider's instructions and submit the form yourself. A form may be linked from a privacy notice.
+Run `python fuck_data_brokers.py optout-all` to review the eligible rows for your location together. Sellers of business contacts stay out of that batch: Lusha, AroundDeal, LeadIQ, SignalHire, ContactOut, Wiza, MoltSets, Coresignal, InfobelPRO and the Dun & Bradstreet offices. Choose those by full name. Add `--preview` to see the list without saving or sending. For one provider, use `find` after setup and choose the full name below or its alias. A form route prepares a local sheet. You review the provider's instructions and submit the form yourself. A form may be linked from a privacy notice.
 
 | Provider and request page | Route | Mainland China | Hong Kong | Macao | Taiwan | How to request |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ Run `python fuck_data_brokers.py optout-all` to review all eligible rows for you
 
 ### What the tool can do for the 16 previously manual services
 
-The one-time batch includes all locally eligible routes. For individual requests, run `python fuck_data_brokers.py find` for the exact command and the source for your location.
+The one-time batch includes the locally eligible routes, except InfobelPRO and Dun & Bradstreet Taiwan. For individual requests, run `python fuck_data_brokers.py find` for the exact command and the source for your location.
 
 **Eight accept email requests.** `letters --match NAME` creates a draft. After review, the existing `send` command can deliver queued mail. Scheduled sends can pick up separately created drafts. First emails saved by `optout-all` wait for a manual send. An accepted message starts tracking. It cannot confirm removal.
 

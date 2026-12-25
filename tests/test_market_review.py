@@ -73,8 +73,13 @@ class MarketReviewTests(unittest.TestCase):
             code = coverage.market(profile)
             state = dict(profile=profile, brokers=brokers.copy(), requests={}, business=True)
             expected = {key for key, markets in AUDIENCES.items() if code in markets}
-            review = batch.plan(state)
-            self.assertEqual({item['key'] for item in review['forms'] + review['letters']} & selected, expected, code)
+            sellers = {key for key in expected if brokers[key].get('business')}
+            if code == 'EEA':  # sellers alone cover the whole area, and the batch leaves them out
+                with self.assertRaises(errors.Oops):
+                    batch.plan(state)
+            else:
+                review = batch.plan(state)
+                self.assertEqual({item['key'] for item in review['forms'] + review['letters']} & selected, expected - sellers, code)
             self.assertEqual(regions.available(state).keys() & selected, expected, code)
             for key, broker in brokers.items():
                 if key not in expected:
@@ -101,7 +106,7 @@ class MarketDeliveryTests(FdbCase):
 
     def test_upgrade_old_mailboxes_offline_without_retargeting_history(self):
         self.state['profile'] = resident('uk')
-        key = 'more-amazinghiring'
+        key = 'more-callapp-software'
         old = dict(coverage.catalog()[1][key], email='previous@example.com')
         self.state['brokers'][key] = old.copy()
         self.assertFalse(tracker.prepare(self.state, match=old['name']))

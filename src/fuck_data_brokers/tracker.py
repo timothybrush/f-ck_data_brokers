@@ -65,7 +65,7 @@ def prepare(state, limit=20, match='', forms=False, everything=False, confirm=No
     for key, broker in sorted(selected, key=lambda item: item[1]['name'].lower()):
         if len(made) >= limit:
             break
-        if key in asked or key in skipped or (broker.get('batch_only') and not batch):
+        if key in asked or key in skipped:
             continue
         if on_registry is not None and key not in on_registry and not roster.chosen_by_name(key, broker, want, keys):
             continue

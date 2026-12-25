@@ -1,6 +1,6 @@
 # Second review of 24 brokers
 
-Sixteen of the original records now qualify in at least one market. The audience data business sold by Zeotap adds a separate seventeenth route. Of these 17, five accept email and twelve have a form or an individual removal step. The tool checks these restrictions for ordinary requests and previously saved queues too. An unavailable route stays off the list even if an older copy of the tool saved an email address for it. After updating, use `optout-all --preview` to review current destinations. Do not send an old exported draft.
+Sixteen of the original records now qualify in at least one market. The audience data business sold by Zeotap adds a separate seventeenth route. Of these 17, five accept email and twelve have a form or an individual removal step. The tool checks these restrictions for ordinary requests and previously saved queues too. An unavailable route stays off the list even if an older copy of the tool saved an email address for it. After updating, use `optout-all --preview` to review current destinations. Do not send an old exported draft. Sprouts.ai, AmazingHiring and Coresignal sell work contacts, so `optout-all` leaves them out. Use `business on` or their full names.
 
 The [source ledger](batch-sources.csv) gives the exact markets and evidence for each row. The market codes there describe where the provider has published data or offered its product. Historical samples cannot establish that your information appears there today.
 

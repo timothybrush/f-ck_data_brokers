@@ -40,17 +40,51 @@ class RegionalBatchTests(FdbCase):
 
     def test_all_four_reviews_use_only_exact_local_rows_even_with_a_cached_world_list(self):
         self.state['brokers']['custom'] = {'name': 'Unknown', 'email': 'unsafe@example.com'}
-        for place, counts in [('china', (12, 10, 1)), ('hong_kong', (4, 7, 1)),
-                              ('macao', (3, 4, 1)), ('taiwan', (5, 6, 2))]:
+        for place, counts in [('china', (8, 4, 1)), ('hong_kong', (1, 1, 1)),
+                              ('macao', (0, 0, 1)), ('taiwan', (1, 1, 2))]:
             with self.subTest(place=place):
                 self.select(place)
                 review = batch.plan(self.state)
                 self.assertEqual(tuple(len(review[k]) for k in ('letters', 'forms', 'controls')), counts)
                 self.assertEqual({row['name'] for k in ('letters', 'forms', 'controls') for row in review[k]},
-                                 {row['name'] for row in regions.reviewed(place).values()})
+                                 {row['name'] for row in regions.reviewed(place).values() if not regions.sells_work(row)})
                 self.assertNotIn('test@example.com', str(review))
                 self.assertEqual([r['name'] for r in review['letters'] if r['number_required']],
                                  {'taiwan': ['Whoscall'], 'hong_kong': ['HKJunkCall']}.get(place, []))
+
+    def test_sellers_of_work_contacts_are_written_to_only_by_choice(self):
+        self.select('mo')
+        out, _ = self.run_cli()
+        self.assertIn('No new requests', out)
+        self.assertNotIn('Lusha', out)
+        self.state = storage.load()
+        first, = tracker.prepare(self.state, match='Lusha Systems, Inc')
+        self.assertTrue(regions.allowed(self.state, first))
+        roster.business(self.state, True)
+        self.assertEqual({r['broker'] for r in tracker.prepare(self.state)}, {'ca-1064', 'more-signalhire'})
+
+    def test_an_older_unsent_batch_draft_to_a_seller_cannot_go_out(self):
+        self.select('mo')
+        def old_draft(sent=False):
+            request, = tracker.prepare(self.state, match='Lusha Systems, Inc')
+            if sent:
+                tracker.mark_sent(self.state, [request['ref']])
+            request.update(regional_batch=True, regional_target=regions.reviewed('macao')['ca-1052']['email'])
+            return request
+        request = old_draft()
+        self.assertFalse(regions.allowed(self.state, request))
+        self.assertFalse(records.unsent(self.state))
+        roster.business(self.state, True)
+        self.assertTrue(regions.allowed(self.state, request))
+        roster.keep_current(self.state)
+        self.assertIn(request['ref'], self.state['requests'])
+        self.state['business'] = False
+        roster.keep_current(self.state)
+        self.assertFalse(self.state['requests'])
+        sent = old_draft(sent=True)  # dropping it leaves the seller free to be chosen by name
+        self.assertTrue(regions.allowed(self.state, sent))
+        roster.keep_current(self.state)
+        self.assertIn(sent['ref'], self.state['requests'])
 
     def test_preview_cancellation_and_unknown_location_never_save(self):
         out, _ = self.run_cli('中国大陆', args=('optout-all', '--preview'))
@@ -70,11 +104,11 @@ class RegionalBatchTests(FdbCase):
 
     def test_fresh_profile_and_menu_need_no_optional_fields(self):
         with mock.patch.object(intro, 'show_first_run_agent'), mock.patch.object(prompts, 'confirm_quit', return_value=True):
-            out, _ = self.run_cli('A', '澳門', 'd', '李小明', 'me@example.com', '0', args=(), code=None)
+            out, _ = self.run_cli('A', '中国大陆', 'd', '李小明', 'me@example.com', '0', args=(), code=None)
         self.assertIn('A. Opt out of all', out)
         state = storage.load()
-        self.assertEqual(state['profile']['place'], 'macao')
-        self.assertEqual(len(state['requests']), 7)
+        self.assertEqual(state['profile']['place'], 'china')
+        self.assertEqual(len(state['requests']), 12)
         self.assertFalse(state.get('business'))
         self.assertFalse(state.get('letters_warning_accepted'))
         self.assertNotIn('regional_work', state)
@@ -88,13 +122,13 @@ class RegionalBatchTests(FdbCase):
             out, _ = self.run_cli('s')
             self.assertIn(tracker.LETTERS_WARNING, out)
             self.run_cli()
-        expected = {r['email'] for r in regions.reviewed('china').values() if r.get('email')}
+        expected = {r['email'] for r in regions.reviewed('china').values() if r.get('email') and not regions.sells_work(r)}
         self.assertCountEqual([str(m['To']) for m in seen['messages']], expected)
         state = storage.load()
-        self.assertEqual(len(state['requests']), 22)
+        self.assertEqual(len(state['requests']), 12)
         self.assertTrue(tracker.needs_letters_warning(state))
-        self.assertEqual(len(records.forms_waiting(state)), 10)
-        self.assertEqual(sum(r['state'] == 'sent' for r in state['requests'].values()), 12)
+        self.assertEqual(len(records.forms_waiting(state)), 4)
+        self.assertEqual(sum(r['state'] == 'sent' for r in state['requests'].values()), 8)
         page = (storage.home() / 'outbox' / 'forms.html').read_text(encoding='utf-8')
         self.assertIn('360手机卫士', page)
         self.assertNotIn('Vpon', page)
@@ -115,7 +149,7 @@ class RegionalBatchTests(FdbCase):
             out, _ = self.run_cli('s')
         self.assertIn('saved draft with your number', out)
         self.assertNotIn(number, out)
-        self.assertEqual(len(seen['messages']), 5)
+        self.assertEqual(len(seen['messages']), 1)
         self.assertEqual(sum(number in m.get_content() for m in seen['messages']), 1)
         self.assertEqual(set(before['requests']), set(storage.load()['requests']))
         page = (storage.home() / 'outbox' / 'forms.html').read_text(encoding='utf-8')
@@ -128,21 +162,17 @@ class RegionalBatchTests(FdbCase):
         for number in ('', '+886912345678'):
             out, _ = self.run_cli('d', number)
             self.assertIn('Left out for now: HKJunkCall', out)
-            self.assertEqual(len(storage.load()['requests']), 10)
+            self.assertEqual(len(storage.load()['requests']), 1)
         self.state = storage.load()
         roster.skip_brokers(self.state, 'HKJunkCall')
-        roster.skip_brokers(self.state, 'Lusha')
         storage.save(self.state)
-        seen, server, no_wait = self.mail_server()
-        with server, no_wait, mock.patch.dict(os.environ, MAIL):
-            self.run_cli('s')
-            self.run_cli()
-        self.assertEqual(len(seen['messages']), 2)
-        self.assertNotIn('Lusha', str(seen['messages']))
+        out, _ = self.run_cli()
+        self.assertIn('Skipped by you: HKJunkCall', out)
+        self.assertEqual([r['broker'] for r in storage.load()['requests'].values()], ['more-trade-desk'])
 
     def test_forms_only_never_asks_for_mail_or_marks_anything_sent(self):
-        self.select('mo')
-        self.state['skip'] = [k for k, b in regions.reviewed('macao').items() if b.get('email')]
+        self.select('cn')
+        self.state['skip'] = [k for k, b in regions.reviewed('china').items() if b.get('email')]
         storage.save(self.state)
         self.run_cli('y')
         self.run_cli()
@@ -150,46 +180,46 @@ class RegionalBatchTests(FdbCase):
         self.assertFalse(records.unsent(storage.load()))
 
     def test_pending_followups_and_completed_letters_are_outside_the_approved_send(self):
-        self.select('mo')
-        first, = tracker.prepare(self.state, match='SignalHire')
+        self.select('cn')
+        first, = tracker.prepare(self.state, match='企查猫')
         tracker.mark_sent(self.state, [first['ref']])
         records.queue(self.state, self.state['profile'], self.state['brokers'][first['broker']],
                       first['ref'], 'reminder', 'Unrelated', 'Unrelated')
-        other, = tracker.prepare(self.state, match='LeadIQ, Inc')
+        other, = tracker.prepare(self.state, match='启信宝')
         storage.save(self.state)
         seen, server, no_wait = self.mail_server()
         with server, no_wait, mock.patch.dict(os.environ, MAIL):
             self.run_cli('s')
-        self.assertEqual(len(seen['messages']), 2)
+        self.assertEqual(len(seen['messages']), 7)
         state = storage.load()
         self.assertEqual(state['requests'][other['ref']]['state'], 'sent')
         self.assertEqual([i['label'] for i in records.unsent(state)], ['reminder'])
         self.assertEqual(tracker.send_queue(state, 99, first_refs=set()), [])
 
     def test_partial_send_is_resumable_and_scheduled_mail_cannot_release_the_rest(self):
-        self.select('mo')
-        roster.business(self.state, True)
+        self.select('cn')
+        roster.business(self.state, False)
         tracker.accept_letters_warning(self.state)
         storage.save(self.state)
         seen, server, no_wait = self.mail_server(fail_after=1)
         with server, no_wait, mock.patch.dict(os.environ, MAIL):
             self.run_cli('s', code=1)
         state = storage.load()
-        self.assertEqual(len(records.unsent(state)), 2)
+        self.assertEqual(len(records.unsent(state)), 7)
         after, server, no_wait = self.mail_server()
         with server, no_wait, mock.patch.dict(os.environ, MAIL):
             self.assertEqual(tracker.routine(state, send=True)['sent'], [])
             self.assertFalse(after['messages'])
             self.run_cli('s')
-        self.assertEqual(len({str(m['To']) for m in seen['messages'] + after['messages']}), 3)
-        self.assertEqual(len(after['messages']), 2)
+        self.assertEqual(len({str(m['To']) for m in seen['messages'] + after['messages']}), 8)
+        self.assertEqual(len(after['messages']), 7)
         self.assertEqual(storage.load()['regional_work'], self.state['regional_work'])
 
     def test_stale_target_and_changed_location_are_blocked(self):
         self.select('tw')
         self.run_cli('d', '+886912345678')
         state = storage.load()
-        draft = next(r for r in state['requests'].values() if r['broker'] == 'ca-1052')
+        draft = next(r for r in state['requests'].values() if r['broker'] == 'step-whoscall')
         draft['regional_target'] = 'old@example.com'
         self.assertNotIn(draft['ref'], [item['ref'] for item in batch.plan(state)['letters']])
         person.set_profile(state, '李小明', 'me@example.com', '', '', '', 'hk')
@@ -197,20 +227,20 @@ class RegionalBatchTests(FdbCase):
         self.assertFalse(records.forms_waiting(state))
         tracker.redraft(state)
         self.assertFalse(state['requests'])
-        self.assertEqual(len(batch.plan(state)['letters']), 4)
+        self.assertEqual(len(batch.plan(state)['letters']), 1)
 
     def test_declining_unknown_mail_server_leaves_drafts_without_asking_password(self):
-        self.select('mo')
+        self.select('cn')
         self.run_cli('s', '', code=1)
-        self.assertEqual(len(records.unsent(storage.load())), 3)
+        self.assertEqual(len(records.unsent(storage.load())), 8)
 
     def test_connected_mailbox_needs_no_smtp_prompts(self):
-        self.select('mo')
+        self.select('cn')
         with mock.patch.object(mailsettings, 'load', return_value={'transport': 'gmail'}), \
                 mock.patch.object(cloudmail, 'connect') as connect, mock.patch('time.sleep'):
             self.run_cli('s')
         connect.assert_called_once_with({'transport': 'gmail'}, True)
-        self.assertEqual(connect.return_value.send.call_count, 3)
+        self.assertEqual(connect.return_value.send.call_count, 8)
         self.assertFalse(records.unsent(storage.load()))
 
     def test_no_evidence_or_a_changed_review_stops_preparation(self):
@@ -225,15 +255,15 @@ class RegionalBatchTests(FdbCase):
         self.assertFalse((storage.home() / 'outbox').exists())
 
     def test_refused_address_does_not_resend_or_claim_success(self):
-        self.select('mo')
-        bounced = regions.reviewed('macao')['ca-1052']['email']
+        self.select('cn')
+        bounced = regions.reviewed('china')['step-qcc']['email']
         seen, server, no_wait = self.mail_server(refuse=[bounced])
         with server, no_wait, mock.patch.dict(os.environ, MAIL):
             out, _ = self.run_cli('s')
             self.assertIn('bounced', out)
             self.run_cli()
-        self.assertEqual(len(seen['messages']), 2)
-        rejected, = [r for r in storage.load()['requests'].values() if r['broker'] == 'ca-1052']
+        self.assertEqual(len(seen['messages']), 7)
+        rejected, = [r for r in storage.load()['requests'].values() if r['broker'] == 'step-qcc']
         self.assertIn(rejected['state'], ('form', 'bounced'))
         self.assertFalse(rejected['sent_at'])
 
@@ -245,21 +275,21 @@ class RegionalBatchTests(FdbCase):
         self.assertFalse(storage.load()['requests'])
         with self.assertRaises(errors.Oops):
             call(action='send')
-        roster.skip_brokers(self.state, 'Lusha')
+        roster.skip_brokers(self.state, 'The Trade Desk')
         storage.save(self.state)
         with self.assertRaises(errors.Oops):
             call(action='draft', approved=initial['review_code'])
         code = call()['review_code']
         with self.assertRaisesRegex(errors.Oops, 'FDB_SMTP_PASS'):
-            call(action='send', approved=code)
+            call(action='send', approved=code, my_number='+85223456789')
         with mock.patch.object(mailsettings, 'load', return_value={'transport': 'gmail'}):
             with self.assertRaisesRegex(errors.Oops, 'OAuth'):
-                call(action='send', approved=code)
+                call(action='send', approved=code, my_number='+85223456789')
         result = call(action='draft', approved=code)
         self.assertEqual(result['deferred'], ['HKJunkCall'])
         self.assertTrue(Path(result['forms_page']).is_file())
         seen, server, no_wait = self.mail_server()
         with server, no_wait, mock.patch.dict(os.environ, MAIL):
             sent = call(action='send', approved=call()['review_code'], my_number='+85223456789')
-        self.assertEqual(len(sent['email_results']), 3)
-        self.assertEqual(len(seen['messages']), 3)
+        self.assertEqual(len(sent['email_results']), 1)
+        self.assertEqual(len(seen['messages']), 1)

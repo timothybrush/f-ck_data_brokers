@@ -164,6 +164,18 @@ def matches(place, key, broker):
                 and all(broker.get(field) == value for field, value in expected.items()))
 
 
+def sells_work(broker):
+    """Sellers of business contacts. The one-time batch always leaves them out: "business on" or a full name chooses them."""
+    return bool(broker.get('business')) and broker.get('category', 'profile') in ('profile', 'marketing', 'contacts', 'directory')
+
+
+def leftover(state, request):
+    """A first request to such a seller that an older version prepared in the batch, and nobody has seen yet."""
+    broker = state['brokers'].get(request['broker'], {})
+    chosen = state.get('business') and broker.get('mode', 'work') == 'work'
+    return bool(request.get('regional_batch') and not request.get('sent_at') and sells_work(broker) and not chosen)
+
+
 def visible(state, key):
     profile = state.get('profile') or {}
     place = region(profile)
@@ -183,6 +195,8 @@ def allowed(state, request):
     place = region(state.get('profile'))
     key = request['broker']
     if request.get('regional_batch') and not request.get('sent_at') and key in state.get('skip', ()):
+        return False
+    if leftover(state, request):
         return False
     if request.get('batch_market') or (request.get('regional_batch') and not request.get('regional_place')):
         from . import coverage

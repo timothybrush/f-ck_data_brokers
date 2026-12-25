@@ -268,9 +268,9 @@ Choose **A** on the first menu page or run the following command. It works with 
 python fuck_data_brokers.py optout-all
 ```
 
-**Review once.** The tool shows eligible recipients for your saved location, including work contacts. On a first run it asks where you live, then for your name and email if you go ahead. Coverage does not prove a company has your data. Your request can give it your name and email. Use `optout-all --preview` to see the list without saving anything, or `skip NAME` after setup to exclude a provider.
+**Review once.** The tool shows eligible recipients for your saved location. Sellers of work contacts are left out: use `business on` or a full name for those. On a first run it asks where you live, then for your name and email if you go ahead. Coverage does not prove a company has your data. Your request can give it your name and email. Use `optout-all --preview` to see the list without saving anything, or `skip NAME` after setup to exclude a provider.
 
-**Use your actual location.** Enter a country, the full name of a US state, `US-CA` for California or `Quebec`. Type `list` for the setup choices. With a broad European or US profile, you can enter your country or state to include local directories. Leave it blank to include only sources that cover the whole group. For **Anywhere else**, an unknown or missing location stops the batch.
+**Use your actual location.** Enter a country, the full name of a US state, `US-CA` for California or `Quebec`. Type `list` for the setup choices. With a broad European profile, enter your country. With a broad US profile, you can enter your state to include local directories or leave it blank to include only nationwide sources. For **Anywhere else**, an unknown or missing location stops the batch.
 
 [Check the coverage table](docs/batch-coverage.md), [review the latest 24 brokers](docs/market-review.md) or [look up a broker and its sources](docs/batch-sources.csv). A California, Oregon or Texas registration qualifies a company for that state. A separate source is needed elsewhere. The batch leaves out unverified markets, user-added addresses, account platforms and phone carriers. A broker may still need you to identify a listing or verify an address on its own site.
 
@@ -286,10 +286,10 @@ You can run the command again after an interruption. It keeps sent history and s
 
 | Where you live | Email drafts | Form sheets | Browser or phone controls |
 | --- | ---: | ---: | ---: |
-| Mainland China | 12 | 9 | 1 |
-| Hong Kong | 4 | 6 | 1 |
-| Macao | 3 | 4 | 1 |
-| Taiwan | 5 | 5 | 2 |
+| Mainland China | 8 | 4 | 1 |
+| Hong Kong | 1 | 1 | 1 |
+| Macao | 0 | 0 | 1 |
+| Taiwan | 1 | 1 | 2 |
 
 To choose just one provider, leave `business` off and use its full name.
 
@@ -488,7 +488,7 @@ One fair point for the brokers: a company with real doubts about who is asking m
 
 It gets the request made properly, answered, chased and escalated. You have to take the broker's word for whether it really deleted you, and the tool says so: it reports "they say deleted", not "deleted".
 
-For a public listing, save its URL privately and check the live page again after the broker's stated processing time. A search engine can keep showing an old snippet after the page disappears.
+For a public listing, save its URL privately and check the live page again after the broker's stated processing time. A search engine can keep showing an old snippet after the page disappears. That leftover needs its own request. For Google, use [Refresh outdated content](https://support.google.com/websearch/answer/6349986). For Bing, use the request forms linked from [DuckDuckGo's help page](https://duckduckgo.com/duckduckgo-help-pages/results/can-a-result-be-removed). DuckDuckGo takes most of its links from Bing and updates after Bing removes the result.
 
 For **UnMask**, [a user reported](https://github.com/gary23w/f-ck_data_brokers/issues/134) that the first request went unanswered and a follow-up with the listing URL worked. They were told to allow 48 hours after confirmation. If your listing is still up, check [UnMask's current privacy options](https://unmask.com/privacy-rights/) before following up. The tool uses the registered contact. It won't forward your details to an address supplied only in a public report.
 
