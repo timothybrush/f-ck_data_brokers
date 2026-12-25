@@ -165,7 +165,7 @@ def matches(place, key, broker):
 
 
 def sells_work(broker):
-    """Sellers of business contacts. The one-time batch always leaves them out: "business on" or a full name chooses them."""
+    """Sellers of business contacts. The one-time batch leaves them out unless the person asks for everyone or has "business on"."""
     return bool(broker.get('business')) and broker.get('category', 'profile') in ('profile', 'marketing', 'contacts', 'directory')
 
 
@@ -173,7 +173,8 @@ def leftover(state, request):
     """A first request to such a seller that an older version prepared in the batch, and nobody has seen yet."""
     broker = state['brokers'].get(request['broker'], {})
     chosen = state.get('business') and broker.get('mode', 'work') == 'work'
-    return bool(request.get('regional_batch') and not request.get('sent_at') and sells_work(broker) and not chosen)
+    return bool(request.get('regional_batch') and not request.get('sent_at') and not request.get('batch_seller')
+                and sells_work(broker) and not chosen)
 
 
 def visible(state, key):

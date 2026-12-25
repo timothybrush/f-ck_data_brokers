@@ -54,7 +54,7 @@ For your own number only, `letters --match HKJunkCall --my-number` in Hong Kong 
 
 `control Vpon` opens the cookie control in Hong Kong, Macao and Taiwan. `control Bridgewell` is available in Taiwan. These links can affect the default browser. Use `find` to copy a link into another browser. `control 360` opens the mainland instructions to call from your own line.
 
-In these four regions, `business on` records the current group of eligible work-contact sellers for future runs. New sellers need a fresh opt-in. If your old setting has no saved list, review it and opt in again. InfobelPRO and Dun & Bradstreet are available by name only. The other company directories are also in `optout-all`. Leave `business` off for individual selections. Use `business off` to discard outstanding first drafts for work-contact sellers. After a change of location, old regional requests cannot be sent from a different region. Rerun `setup` and choose again. A 30-day reminder is a follow-up setting. It does not establish a statutory deadline.
+In these four regions, `business on` records the current group of eligible work-contact sellers for future runs. New sellers need a fresh opt-in. If your old setting has no saved list, review it and opt in again. InfobelPRO and Dun & Bradstreet are available by name or with `optout-all --everyone`. The other company directories are also in `optout-all`. Leave `business` off for individual selections. Use `business off` to discard outstanding first drafts for work-contact sellers. After a change of location, old regional requests cannot be sent from a different region. Rerun `setup` and choose again. A 30-day reminder is a follow-up setting. It does not establish a statutory deadline.
 
 ## Choose a draft
 

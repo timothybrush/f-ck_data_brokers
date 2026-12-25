@@ -12,13 +12,13 @@ Run `python fuck_data_brokers.py optout-all --preview` to see eligible names, em
 * Missing geographic restrictions never qualify a broker. An EEA-wide preview without a country requires evidence across all 30 countries. The US-wide list requires nationwide coverage. Choosing a state or country adds local entries. **Anywhere else** requires a recognised country or territory. It never means every broker.
 * The source table uses two-letter market codes, plus `US-XX` for a US state or DC and `CA-QC` for Quebec. `CA` means Canada. US nationwide entries apply to states. DC needs its own listing. Market codes, registration IDs and provider names can repeat when the evidence differs.
 
-The review includes **926 distinct service records** across all locations, including 909 available outside the original four markets. A provider can have several routes. The counts below overlap and should not be added together.
+The review includes **925 distinct service records** across all locations, including 908 available outside the original four markets. A provider can have several routes. The counts below overlap and should not be added together.
 
 ## Setup locations
 
 | Location | Emails | Forms | Browser or phone |
 | --- | ---: | ---: | ---: |
-| California | 615 | 28 | 0 |
+| California | 614 | 28 | 0 |
 | Colorado | 9 | 15 | 0 |
 | Connecticut | 9 | 14 | 0 |
 | Delaware | 7 | 13 | 0 |
@@ -31,23 +31,23 @@ The review includes **926 distinct service records** across all locations, inclu
 | Nebraska | 8 | 14 | 0 |
 | New Hampshire | 8 | 15 | 0 |
 | New Jersey | 8 | 17 | 0 |
-| Oregon | 378 | 25 | 0 |
+| Oregon | 377 | 25 | 0 |
 | Rhode Island | 7 | 13 | 0 |
 | Tennessee | 8 | 14 | 0 |
-| Texas | 425 | 25 | 0 |
+| Texas | 424 | 25 | 0 |
 | Utah | 9 | 14 | 0 |
 | Virginia | 9 | 16 | 0 |
 | Another US state (without further detail) | 7 | 13 | 0 |
 | Quebec | 5 | 2 | 0 |
 | Canada, outside Quebec | 5 | 2 | 0 |
 | European Union, Norway, Iceland or Liechtenstein (without further detail) | 0 | 0 | 0 |
-| Spain | 19 | 2 | 0 |
+| Spain | 19 | 3 | 0 |
 | Austria | 5 | 0 | 0 |
-| United Kingdom | 41 | 5 | 0 |
+| United Kingdom | 41 | 6 | 0 |
 | Brazil | 6 | 3 | 0 |
 | Australia | 10 | 5 | 0 |
 | New Zealand | 5 | 1 | 0 |
-| Switzerland | 9 | 0 | 0 |
+| Switzerland | 9 | 1 | 0 |
 | Mexico | 3 | 1 | 0 |
 | South Africa | 3 | 2 | 0 |
 | Japan | 3 | 1 | 0 |
@@ -58,7 +58,7 @@ The review includes **926 distinct service records** across all locations, inclu
 | Peru | 2 | 0 | 0 |
 | Uruguay | 2 | 0 | 0 |
 | Israel | 2 | 2 | 0 |
-| India | 3 | 2 | 0 |
+| India | 3 | 3 | 0 |
 | Nepal | 2 | 0 | 0 |
 | Bhutan | 3 | 0 | 0 |
 | Türkiye | 2 | 0 | 0 |
@@ -132,42 +132,42 @@ Use a full state name or a code such as `US-OH`.
 | West Virginia | 8 | 14 | 0 |
 | Wisconsin | 8 | 14 | 0 |
 | Wyoming | 8 | 14 | 0 |
-| District Of Columbia | 3 | 8 | 0 |
+| District of Columbia | 3 | 8 | 0 |
 
 ## EEA countries
 
 | Country | Emails | Forms | Browser or phone |
 | --- | ---: | ---: | ---: |
 | Austria | 5 | 0 | 0 |
-| Belgium | 3 | 1 | 0 |
-| Bulgaria | 2 | 0 | 0 |
+| Belgium | 3 | 2 | 0 |
+| Bulgaria | 2 | 1 | 0 |
 | Croatia | 2 | 0 | 0 |
 | Cyprus | 2 | 0 | 0 |
-| Czechia | 3 | 0 | 0 |
-| Denmark | 3 | 2 | 0 |
+| Czechia | 3 | 1 | 0 |
+| Denmark | 3 | 3 | 0 |
 | Estonia | 2 | 0 | 0 |
-| Finland | 3 | 2 | 0 |
-| France | 25 | 3 | 0 |
-| Germany | 13 | 3 | 0 |
-| Greece | 2 | 0 | 0 |
-| Hungary | 2 | 0 | 0 |
+| Finland | 3 | 3 | 0 |
+| France | 25 | 4 | 0 |
+| Germany | 11 | 4 | 0 |
+| Greece | 2 | 1 | 0 |
+| Hungary | 2 | 1 | 0 |
 | Iceland | 4 | 0 | 0 |
-| Ireland | 2 | 0 | 0 |
-| Italy | 11 | 2 | 0 |
+| Ireland | 2 | 1 | 0 |
+| Italy | 11 | 3 | 0 |
 | Latvia | 2 | 0 | 0 |
 | Liechtenstein | 1 | 0 | 0 |
 | Lithuania | 2 | 0 | 0 |
 | Luxembourg | 2 | 0 | 0 |
 | Malta | 2 | 0 | 0 |
-| Netherlands | 3 | 0 | 0 |
-| Norway | 7 | 1 | 0 |
-| Poland | 4 | 0 | 0 |
-| Portugal | 4 | 0 | 0 |
-| Romania | 2 | 0 | 0 |
+| Netherlands | 3 | 1 | 0 |
+| Norway | 7 | 2 | 0 |
+| Poland | 4 | 1 | 0 |
+| Portugal | 4 | 1 | 0 |
+| Romania | 2 | 1 | 0 |
 | Slovakia | 1 | 0 | 0 |
 | Slovenia | 3 | 0 | 0 |
-| Spain | 19 | 2 | 0 |
-| Sweden | 8 | 4 | 0 |
+| Spain | 19 | 3 | 0 |
+| Sweden | 8 | 5 | 0 |
 
 ## Still outside the batch
 
@@ -184,15 +184,15 @@ These records are excluded until both coverage and a request route are establish
 
 ## Sellers of work contacts
 
-The batch leaves these out. Run `business on` to include those your location allows, or choose one by its full name. A few also hold a California, Oregon or Texas registration and stay in that state's batch.
+The batch leaves these out unless you choose otherwise. Run `optout-all --everyone` to include those your location allows, or choose one by its full name. A few also hold a California, Oregon or Texas registration and stay in that state's batch.
 
 * Adresskontor GmbH
 * AllPeople
-* AmazingHiring, Inc.
 * AroundDeal
 * B2B DataMart
 * B2B-Datenbank.de
 * B2BHint
+* beDirect GmbH & Co. KG
 * Binary House LLC (Coresignal)
 * Brekiadata, S.L.
 * Camerdata, S.A.
@@ -200,7 +200,6 @@ The batch leaves these out. Run `business on` to include those your location all
 * Corpdata Ltd
 * Data HQ Limited
 * Datagma
-* Datavanta
 * Dun & Bradstreet China
 * Dun & Bradstreet Deutschland GmbH
 * Dun & Bradstreet Hong Kong
@@ -220,6 +219,7 @@ The batch leaves these out. Run `business on` to include those your location all
 * LeadSetu
 * Lusha Systems, Inc
 * MoltSets
+* RB Information Services
 * RecordOwl
 * Scott's Directories (MacRAE'S)
 * SignalHire

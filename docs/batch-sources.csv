@@ -40,7 +40,6 @@ Modigie Inc,ca-1039,Email,US-CA,ca-1039,https://cppa.ca.gov/data_broker_registry
 REAL INTENT INC,ca-1040,Email,US-CA,ca-1040,https://cppa.ca.gov/data_broker_registry/,State registration
 Precisely Software Incorporated,ca-1041,Email,US-CA,ca-1041,https://cppa.ca.gov/data_broker_registry/,State registration
 Nuwber Inc,ca-1042,Email,US-CA,ca-1042,https://cppa.ca.gov/data_broker_registry/,State registration
-Explorium Inc.,ca-1043,Email,US-CA,ca-1043,https://cppa.ca.gov/data_broker_registry/,State registration
 "Samba TV, Inc.",ca-1044,Email,US-CA,ca-1044,https://cppa.ca.gov/data_broker_registry/,State registration
 "Juicebox App, Inc.",ca-1045,Email,US-CA,ca-1045,https://cppa.ca.gov/data_broker_registry/,State registration
 "Azira, LLC",ca-1046,Email,US-CA,ca-1046,https://cppa.ca.gov/data_broker_registry/,State registration
@@ -791,7 +790,6 @@ Cognism,ca-1213,Email,US-OR,or-data-00252,https://dfr.oregon.gov/business/licens
 J2 Martech Corp,ca-1390,Email,US-OR,or-data-00254,https://dfr.oregon.gov/business/licensing/data-broker-registry,State registration
 J2 Global Canada Inc.,ca-1244,Email,US-OR,or-data-00255,https://dfr.oregon.gov/business/licensing/data-broker-registry,State registration
 Lead Me Media LLC,ca-1586,Email,US-OR,or-data-00256,https://dfr.oregon.gov/business/licensing/data-broker-registry,State registration
-Explorium Inc.,ca-1043,Email,US-OR,or-data-00257,https://dfr.oregon.gov/business/licensing/data-broker-registry,State registration
 "ZS Associates, Inc.",ca-1128,Email,US-OR,or-data-00258,https://dfr.oregon.gov/business/licensing/data-broker-registry,State registration
 West Publishing Corp,ca-1112,Email,US-OR,or-data-00259,https://dfr.oregon.gov/business/licensing/data-broker-registry,State registration
 "ActivImpact, LLC",ca-1383,Email,US-OR,or-data-00260,https://dfr.oregon.gov/business/licensing/data-broker-registry,State registration
@@ -1208,7 +1206,6 @@ Audience Mix LLC,ca-1448,Email,US-TX,tx-20250161,https://texas-sos.appianportals
 GETEMAILS LLC,ca-1120,Email,US-TX,tx-20250164,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
 Klarifi ApS,tx-20250165,Email,US-TX,tx-20250165,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
 "Guidestar Direct, Corp.",ca-1134,Email,US-TX,tx-20250166,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
-Explorium Inc.,ca-1043,Email,US-TX,tx-20250167,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
 Buyerlink Inc.,ca-1027,Email,US-TX,tx-20250168,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
 "33Across, Inc.",ca-1162,Email,US-TX,tx-20250169,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
 GrayHair Software LLC,ca-1300,Email,US-TX,tx-20250170,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
@@ -1474,7 +1471,7 @@ Alumni US,more-alumni-us,Form,US-AL,,https://alumnius.net/university_of_alabam-7
 Alumni US,more-alumni-us,Form,US-AR,,https://alumnius.net/university_of_arkans-21965-year-2019-2022,Multiple alumni profile locations name this state or DC. School addresses alone are excluded.
 Alumni US,more-alumni-us,Form,US-CA,,https://alumnius.net/university_of_califo-7953-year-2019-2021,Multiple alumni profile locations name this state or DC. School addresses alone are excluded.
 Alumni US,more-alumni-us,Form,US-OR,,https://alumnius.net/university_of_oregon-9208-year-2017,Multiple alumni profile locations name this state or DC. School addresses alone are excluded.
-"AmazingHiring, Inc.",more-amazinghiring,Form,BE BG CH CZ DE DK ES FI FR GB GR HU IE IT NL NO PL PT RO SE,,https://amazinghiring.com/blog/how-hard-is-it-to-hire-a-female-senior-software-engineer-in-europe,"Twenty countries with positive counts in the 2021 candidate location chart. Historical data only. Sells work contacts, so not in the batch"
+"AmazingHiring, Inc.",more-amazinghiring,Form,BE BG CH CZ DE DK ES FI FR GB GR HU IE IT NL NO PL PT RO SE,,https://amazinghiring.com/blog/how-hard-is-it-to-hire-a-female-senior-software-engineer-in-europe,Twenty countries with positive counts in the 2021 candidate location chart. Historical data only.
 AroundDeal,more-arounddeal,Form,AF AU BD BN BT CK FJ FM ID IN JP KH KI KP KR LA LK MH MM MN MV MY NC NP NU NZ PG PH PK PW SB SG TH TL TO TV VN VU,,https://www.arounddeal.com/blog/unlocking-sales-and-marketing-success-in-the-asia-pacific-region,"Published contact counts for Asia and the Pacific. Sells work contacts, so not in the batch"
 Assertiva Tecnologia da Informacao Ltda,more-assertiva-tecnologia-da-informacao-ltda,Email,BR,,https://assertiva.com.br/plataforma/localize-dados/,Reviewed provider listing
 Assurland,more-assurland,Email,FR,,https://www.assurland.com/donnees-personnelles.html,Reviewed provider listing
@@ -1489,7 +1486,7 @@ B2B-Datenbank.de,more-b2b-datenbank-de,Email,DE,,https://www.b2b-datenbank.de/,"
 B2BHint,more-b2bhint,Form,MX,,https://b2bhint.com/es/data-sources/mexico--155,"Reviewed provider listing. Sells work contacts, so not in the batch"
 "BatchData (Entree, LLC)",more-batchdata-entree,Form,US,,https://batchdata.io/blog/best-real-estate-data-apis-2026-complete-comparison-guide,Nationwide property coverage across all 50 states.
 BayParcels.com,more-bayparcels-com,Form,US-MA,,https://www.bayparcels.com/,Reviewed provider listing
-beDirect GmbH & Co. KG,more-bedirect-kg,Email,DE,,https://www.bedirect-online.de/datenschutz/,Reviewed provider listing
+beDirect GmbH & Co. KG,more-bedirect-kg,Email,DE,,https://www.bedirect-online.de/datenschutz/,"Reviewed provider listing. Sells work contacts, so not in the batch"
 Beleader,more-beleader,Email,ES,,https://beleader.com/es/base-de-datos/particulares,Reviewed provider listing
 BigDataCorp,more-bigdatacorp,Email,BR,,https://bigdatacorp.com.br/plataforma/pessoas/,Reviewed provider listing
 Binary House LLC (Coresignal),more-binary-house-coresignal,Form,AE AL AR AT AU BD BE BG BR CA CH CY CZ DE DK DO EG ES FI FR GB GD GR HR HU IE IN IR IT KE KR LB LU LV MA ME MK NA NG NL NO PK PL PT QA RO RS RU SA SE SK TH TN TR UA UY,,https://coresignal.com/discover/retail/germany/,"Positive employee counts by country in the published Zalando data sample. Unlocated records and US totals cannot establish a state. Sells work contacts, so not in the batch"
@@ -1552,7 +1549,7 @@ Databroker Ltd,more-databroker,Email,GB,,https://www.data-broker.co.uk/frequentl
 Datagma,more-datagma,Email,BE DE ES GB IT NL,,https://datagma.com/en/phone-finder,"Countries named for direct mobile coverage. Sells work contacts, so not in the batch"
 DataLeadSupply,more-dataleadsupply,Email,TH,,https://dataleadsupply.com/en/th/,Reviewed provider listing
 Datatrac Limited,more-datatrac,Email,GB,,https://www.datatrac.co.uk/privacy-policy,Reviewed provider listing
-Datavanta,more-datavanta,Form,IN,,https://datavanta.in/databases/b2b-and-b2c-database,"Reviewed provider listing. Sells work contacts, so not in the batch"
+Datavanta,more-datavanta,Form,IN,,https://datavanta.in/databases/b2b-and-b2c-database,Reviewed provider listing
 Dateas,more-dateas,Form,AR,,https://www.dateas.com/es/servicios/buscar-personas,Reviewed provider listing
 Dateas,more-dateas,Form,PY,,https://www.dateas.com/es/explore/titulacion-grado-posgrado-paraguay,Published graduation directory in Paraguay.
 DBS Datamarketing Ltd,more-dbs-datamarketing,Email,GB,,https://dbsdata.co.uk/trading-business-and-consumer-data/,Reviewed provider listing
@@ -1713,7 +1710,7 @@ PropertyRecs,more-propertyrecs,Form,US,,https://www.propertyrecs.com/about,"US p
 PublicRecords.info,more-publicrecords-info,Email,US US-DC,,https://www.publicrecords.info/,State-by-state search directory.
 PublicRecords.us,more-publicrecords-us,Email,US US-DC,,https://www.publicrecords.us,US directory with states and DC in its search selector.
 Ramper Desenvolvimento de Software Ltda,more-ramper-desenvolvimento-de-software-ltda,Email,BR,,https://www.ramper.com.br/dados,Reviewed provider listing
-RB Information Services,more-rb-information-services,Email,DE,,https://rbinformationservices.de/Das-Unternehmen/Datenschutz,Reviewed provider listing
+RB Information Services,more-rb-information-services,Email,DE,,https://rbinformationservices.de/Das-Unternehmen/Datenschutz,"Reviewed provider listing. Sells work contacts, so not in the batch"
 RecentlyBooked.com,more-recentlybooked-com,Email,US-AL US-AR US-AZ US-CA US-CO US-CT US-FL US-GA US-HI US-IA US-ID US-IL US-IN US-KS US-KY US-MD US-ME US-MI US-MN US-MO US-MS US-MT US-NC US-ND US-NE US-NH US-NJ US-NM US-NV US-NY US-OH US-OK US-OR US-PA US-SC US-SD US-TN US-TX US-UT US-VA US-VT US-WA US-WI US-WV US-WY,,https://recentlybooked.com,States with at least one covered county. County coverage is partial.
 RecordOwl,more-recordowl,Form,SG,,https://recordowl.com/privacy,"Reviewed provider listing. Sells work contacts, so not in the batch"
 Reveal Phone Owner,more-reveal-phone-owner,Form,US US-DC,,https://www.revealphoneowner.com/lookup/,State-by-state phone directory.

@@ -3,7 +3,7 @@
 import os
 import smtplib
 
-from . import addresses, clock, cloudmail, company_groups, errors, formcheck, inbound, laws, mailsettings, outbound, pages, person, records, regions, replies, roster, simplelogin, storage, telecom, templates
+from . import addresses, clock, cloudmail, company_groups, errors, formcheck, inbound, kinds, laws, mailsettings, outbound, pages, person, records, regions, replies, roster, simplelogin, storage, telecom, templates
 
 
 LETTERS_WARNING = 'Some of these companies may not have you yet. This letter gives them your name and email.'
@@ -43,11 +43,13 @@ def eligible_first(state, key, broker, want, forms, batch=False):
             and covered and business_ok(state, broker, want, key))
 
 
-def prepare(state, limit=20, match='', forms=False, everything=False, confirm=None, keys=None, my_number=None, batch=False, registered=False):
+def prepare(state, limit=20, match='', forms=False, everything=False, confirm=None, keys=None, my_number=None, batch=False, registered=False, kind=''):
     """Write first letters for brokers that have an email address and no request yet. `match` keeps it to
     brokers whose name contains that text. With `forms`, it is the brokers with no email address instead.
     `confirm` is asked once, before the first letter is written, and returns whether to go ahead. `keys` keeps it to those entries.
-    `registered` keeps it to brokers on a government registry, as "registered on" does for every run."""
+    `registered` keeps it to brokers on a government registry, as "registered on" does for every run.
+    `kind` keeps it to one type of company. It only narrows: a company you must name or switch on still needs that."""
+    kind = kinds.chosen(kind)
     profile, law = person.need_profile(state), person.law_of(state)
     if regions.region(profile) and not regions.consistent(profile):
         raise errors.Oops(regions.CHECK)
@@ -65,7 +67,7 @@ def prepare(state, limit=20, match='', forms=False, everything=False, confirm=No
     for key, broker in sorted(selected, key=lambda item: item[1]['name'].lower()):
         if len(made) >= limit:
             break
-        if key in asked or key in skipped:
+        if key in asked or key in skipped or not kinds.fits(key, broker, kind):
             continue
         if on_registry is not None and key not in on_registry and not roster.chosen_by_name(key, broker, want, keys):
             continue
@@ -165,10 +167,10 @@ def redraft(state):
     return done
 
 
-def prepare_forms(state, limit=10, match='', registered=False):
+def prepare_forms(state, limit=10, match='', registered=False, kind=''):
     """For brokers with no email address: the form you fill in yourself, with everything ready to paste.
     You are the person, so you press submit and you do any CAPTCHA. Nothing is bypassed and nothing is submitted for you."""
-    return prepare(state, limit, match, forms=True, registered=registered)
+    return prepare(state, limit, match, forms=True, registered=registered, kind=kind)
 
 
 def first_wait(law, sent):

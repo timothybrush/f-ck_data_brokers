@@ -4,7 +4,7 @@ import copy
 import json
 import secrets
 
-from . import addresses, clock, errors, laws, outbound, person, records, regions, registry, templates
+from . import addresses, clock, errors, kinds, laws, outbound, person, records, regions, registry, templates
 
 
 def import_registry(state, text=None):
@@ -292,8 +292,11 @@ REGISTERED = ('Some states make data brokers sign a public registry. The rest of
               'You can write to all of them, or only to the ones on a registry.')
 
 
-def find_brokers(state, text='', limit=50, registered=False):
+def find_brokers(state, text='', limit=50, registered=False, kind='', way=''):
     """Look through the list by name, so you can see who is on it before you write to anyone."""
+    kind = kinds.chosen(kind)
+    if way and way not in kinds.OPTOUTS:
+        raise errors.Oops('"' + str(way) + '" is not a way to opt out. Choose one of: ' + ', '.join(kinds.OPTOUTS) + '.')
     skipped, want = set(state.get('skip', [])), str(text).strip().lower()
     went = lambda r: r['state'] != 'draft' or bool(r['sent_at'])
     # A first letter or form sheet only written still waits on your send or forms page. Sorted, so that a request that
@@ -318,13 +321,15 @@ def find_brokers(state, text='', limit=50, registered=False):
         return app_status if is_app(key) else TEL_STATUS if key.startswith('tel-') else later if broker.get('business') else 'not asked yet'
 
     found = [{'name': b['name'], 'email': b.get('email', ''), 'website': b.get('website', ''), 'from': b.get('source', ''), 'registered': key in known,
+              'type': kinds.kind(key, b), 'optout': kinds.optout(key, b),
               **({k: b[k] for k in ('rights_url', 'evidence', 'contact_source', 'checked', 'mode', 'category', 'instructions', 'alias') if k in b} if b.get('regional') else {}),
               'status': 'skipped by you' if key in skipped else asked.get(key, unasked(key, b)), 'requests': letters.get(key, [])}
-             for key, b in sorted(regions.available(state).items(), key=lambda item: item[1]['name'].lower()) if regions.contains(b, want) and (not registered or key in known)]
+             for key, b in sorted(regions.available(state).items(), key=lambda item: item[1]['name'].lower()) if regions.contains(b, want) and (not registered or key in known) and kinds.fits(key, b, kind, way)]
     result = {'matching': len(found), 'brokers': found[:limit]}
     place = (state.get('profile') or {}).get('place')
     if place in regions.PLACES:
-        result['self_service'] = regions.manual(place, want)[:limit] if regions.consistent(state['profile']) else []
+        result['self_service'] = [dict(row, type=kinds.kind('', dict(row, regional=True)), optout=['device']) for row in regions.manual(place, want)
+                                  if kinds.fits('', dict(row, regional=True), kind, way)][:limit] if regions.consistent(state['profile']) else []
     return result
 
 

@@ -5,7 +5,7 @@ import json
 import os
 import sys
 
-from . import VERSION, batch, cloudmail, coverage, errors, formcheck, inbound, laws, mailsettings, optouts, pages, person, records, regions, registry, replies, roster, storage, telecom, tracker
+from . import VERSION, batch, cloudmail, coverage, errors, formcheck, inbound, kinds, laws, mailsettings, optouts, pages, person, records, regions, registry, replies, roster, storage, telecom, tracker
 
 
 TOOLS = [
@@ -15,7 +15,8 @@ TOOLS = [
     ('fdb_optout_all', 'Preview all eligible requests for the saved region, with coverage sources. Show the person the recipients and warning. '
      'Only after their explicit choice, use the returned review code to draft or send those first letters together. '
      'The person completes forms, verification and local controls themselves.',
-     {'action': 'preview (default), draft or send', 'approved': 'Review code for the exact group the person approved',
+     {'action': 'preview (default), draft or send', 'everyone': '"yes" only if the person asks to include sellers of work contacts too (sellers_left_out in the preview). Pass it again with the approved action',
+      'approved': 'Review code for the exact group the person approved',
       'my_number': 'Only their own +852 or +886 number if explicitly supplied for a flagged request. Omit to skip that provider.'}, []),
     ('fdb_status', 'Where things stand: who the person is, how many brokers are known, how many letters are out and what came back.', {}, []),
     ('fdb_setup', 'Save who the person is. Ask for their name, email and legal jurisdiction. Offer the optional fields; never guess any value. place is one of: ' + ', '.join(laws.PLACES) + '.',
@@ -23,14 +24,14 @@ TOOLS = [
      ['name', 'email', 'place']),
     ('fdb_import_brokers', 'Get the broker list: the California, Oregon and Texas data broker registries, companies reported and checked against their own pages, and big platforms.', {}, []),
     ('fdb_add_broker', 'Add one broker by hand. Use only a privacy email address published on the broker\'s own site.', {'name': 'Broker name', 'email': 'Privacy email address', 'website': 'Website'}, ['name', 'email']),
-    ('fdb_find_brokers', 'Look through the broker list by name. Use it to show the person who is on the list before any letter is written.', {'text': 'Part of a broker name; leave out to see the first 50'}, []),
+    ('fdb_find_brokers', 'Look through the broker list by name, by type of company or by how a company takes an opt-out. Use it to show the person who is on the list before any letter is written.', {'text': 'Part of a broker name; leave out to see the first 50', 'type': 'Only one type of company: ' + ', '.join(kinds.TYPES), 'optout': 'Only companies that take an opt-out this way: ' + ', '.join(kinds.OPTOUTS)}, []),
     ('fdb_skip_brokers', 'Leave out every broker whose name contains the text, so it is never written to. The person decides who gets a letter. Set undo to "yes" to put them back. '
      'Given a request reference instead: a first letter not yet sent leaves that broker out the same way; otherwise it sets aside the answer, reminder or notice waiting to go for that request, without recording it as sent. '
      'When several wait for one request, the error lists them: ask the person which one to leave out and pass REF:LABEL.', {'text': 'Part of a broker name, or a request reference (REF:LABEL for one of several emails waiting for it)', 'undo': '"yes" to stop skipping them'}, ['text']),
     ('fdb_write_letters', 'Write deletion and opt-out letters for brokers not yet asked. Returns each letter and its draft file. Sends nothing. Letters include the name and email address, plus any second email, locality, region and country or territory supplied. '
      'Some companies may not hold the person yet, and the letter gives them the person\'s name and email: show them that warning before sending. If they already agreed before writing, pass accept_warning "yes".',
-     {'limit': 'How many (default 20)', 'match': 'Only brokers whose name contains this text. Regional named routes require the full name.', 'my_number': 'Only for HKJunkCall or Whoscall. Use only a number the person explicitly supplied as their own for this request, with +852 or +886. Never a code or an address-book entry.', 'accept_warning': '"yes" only if the person already agreed that some companies may not hold them and the letter gives them their name and email'}, []),
-    ('fdb_forms', 'Lists pages for brokers that require a form. Confirm the page takes privacy requests. Do not fill unidentified forms or trial signups. If enter is present, use only those values while the person watches. Check for extra requirements at each step. Never upload an identity document. The person completes any CAPTCHA and submits the request. Only after submission call fdb_mark_sent.', {'limit': 'How many (default 10)', 'match': 'Only brokers whose name contains this text'}, []),
+     {'limit': 'How many (default 20)', 'type': 'Only one type of company: ' + ', '.join(kinds.TYPES), 'match': 'Only brokers whose name contains this text. Regional named routes require the full name.', 'my_number': 'Only for HKJunkCall or Whoscall. Use only a number the person explicitly supplied as their own for this request, with +852 or +886. Never a code or an address-book entry.', 'accept_warning': '"yes" only if the person already agreed that some companies may not hold them and the letter gives them their name and email'}, []),
+    ('fdb_forms', 'Lists pages for brokers that require a form. Confirm the page takes privacy requests. Do not fill unidentified forms or trial signups. If enter is present, use only those values while the person watches. Check for extra requirements at each step. Never upload an identity document. The person completes any CAPTCHA and submits the request. Only after submission call fdb_mark_sent.', {'limit': 'How many (default 10)', 'match': 'Only brokers whose name contains this text', 'type': 'Only one type of company: ' + ', '.join(kinds.TYPES)}, []),
     ('fdb_check_form', 'Before the person fills a broker\'s form: read the form page and say what it asks for, compared with what their letter already gave (name, email, city, region, country). '
      'The tool fetches the page itself, with no cookies and nothing about the person, and only from the broker\'s own website or a known privacy form service; you need not open it. It fills in and submits nothing. '
      'Report only what the page marks as required. The optional list and required=no indicate unmarked fields. Scripts, later steps or server checks may require more. Never suggest entering details into an unidentified form.', {'ref': 'Request reference', 'url': 'Optional: another page of the same broker\'s form, if the one on record is wrong'}, ['ref']),
@@ -83,7 +84,7 @@ def call_tool(name, args):
 
 
 def regional_batch(state, args):
-    review = batch.plan(state)
+    review = batch.plan(state, str(args.get('everyone', '')).strip().lower() in ('yes', 'true', '1'))
     # Bind a follow-up call to the profile, current recipients and existing drafts shown for review.
     drafts = [state['requests'][r['ref']]['body'] for r in review['letters'] if r['ref']]
     snapshot = json.dumps([state['profile'], review, drafts], sort_keys=True)
@@ -133,7 +134,7 @@ def run_tool(name, args):
         'fdb_status': lambda: tracker.status(state), 'fdb_import_brokers': lambda: {**roster.load_brokers(state), 'credit': registry.REGISTRY_CREDIT},
         'fdb_add_broker': lambda: {'added': roster.add_broker(state, args.get('name', ''), args.get('email', ''), args.get('website', ''), by_assistant=True),
                                    'tell_the_person': 'You can write a letter for this company, but fdb_send will not send it: the person looks at the address on their send page and sends it themselves.'},
-        'fdb_find_brokers': lambda: roster.find_brokers(state, args.get('text', '')), 'fdb_form_demands_id': lambda: tracker.form_demands_id(state, args.get('ref', '')), 'fdb_check_form': lambda: formcheck.form_check(state, args.get('ref', ''), args.get('url', '')),
+        'fdb_find_brokers': lambda: roster.find_brokers(state, args.get('text', ''), kind=args.get('type', ''), way=args.get('optout', '')), 'fdb_form_demands_id': lambda: tracker.form_demands_id(state, args.get('ref', '')), 'fdb_check_form': lambda: formcheck.form_check(state, args.get('ref', ''), args.get('url', '')),
         'fdb_registered': lambda: roster.registered(state, {'yes': True, 'true': True, '1': True, 'no': False, 'false': False, '0': False}.get(str(args.get('on', '')).strip().lower())),
         'fdb_business': lambda: roster.business(state, {'yes': True, 'true': True, '1': True, 'no': False, 'false': False, '0': False}.get(str(args.get('on', '')).strip().lower())),
         'fdb_skip_brokers': lambda: roster.skip_brokers(state, args.get('text', ''), str(args.get('undo', '')).strip().lower() in ('yes', 'true', '1')),
@@ -191,7 +192,7 @@ def run_tool(name, args):
     elif name == 'fdb_write_letters':
         if str(args.get('accept_warning', '')).strip().lower() in ('yes', 'true', '1'):
             tracker.accept_letters_warning(state)
-        made = tracker.prepare(state, how_many(args, 20), args.get('match', ''), my_number=args.get('my_number'))
+        made = tracker.prepare(state, how_many(args, 20), args.get('match', ''), my_number=args.get('my_number'), kind=args.get('type', ''))
         out = {'written': len(made), 'letters': [{'ref': r['ref'], 'to': state['brokers'][r['broker']]['email'], 'broker': state['brokers'][r['broker']]['name'], 'subject': r['subject'], 'draft': r['draft']} for r in made],
                'send_page': pages.write_send_page(state),
                'next': 'The person opens send_page in a browser and clicks one button per letter (free, no setup), then you call fdb_mark_sent. Or use fdb_send if an app password is set.'}
@@ -203,10 +204,13 @@ def run_tool(name, args):
             out['warning'] = tracker.LETTERS_WARNING
             out['next'] = 'Ask the person before sending: ' + tracker.LETTERS_WARNING + ' If they agree, pass accept_warning "yes" to fdb_send. ' + out['next']
     elif name == 'fdb_forms':
-        tracker.prepare_forms(state, how_many(args, 10), args.get('match', ''))
+        kind = kinds.chosen(args.get('type', ''))
+        tracker.prepare_forms(state, how_many(args, 10), args.get('match', ''), kind=kind)
         profile = person.need_profile(state)
         forms = []
         for r in records.forms_waiting(state):
+            if not kinds.fits(r['broker'], state['brokers'][r['broker']], kind):
+                continue
             item = {'ref': r['ref'], 'broker': state['brokers'][r['broker']]['name'], 'form_page': formcheck.request_form(state, r)}
             broker = state['brokers'][r['broker']]
             if broker.get('regional'):

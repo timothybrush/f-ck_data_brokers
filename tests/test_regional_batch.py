@@ -54,14 +54,49 @@ class RegionalBatchTests(FdbCase):
 
     def test_sellers_of_work_contacts_are_written_to_only_by_choice(self):
         self.select('mo')
-        out, _ = self.run_cli()
+        out, _ = self.run_cli()  # a script with nothing to approve is not stopped by a question
         self.assertIn('No new requests', out)
-        self.assertNotIn('Lusha', out)
+        with mock.patch.object(prompts, 'can_ask', return_value=True):
+            out, asked = self.run_cli('')
+        self.assertIn('E for everyone', asked[0][0][0])
+        self.assertIn('Sellers of work contacts left out', out)
+        self.assertIn('No new requests', out)
+        self.assertFalse(storage.load()['requests'])
         self.state = storage.load()
         first, = tracker.prepare(self.state, match='Lusha Systems, Inc')
         self.assertTrue(regions.allowed(self.state, first))
         roster.business(self.state, True)
         self.assertEqual({r['broker'] for r in tracker.prepare(self.state)}, {'ca-1064', 'more-signalhire'})
+
+    def test_everyone_is_one_choice_for_one_batch(self):
+        self.select('mo')
+        everyone = {row['name'] for row in regions.reviewed('macao').values() if row['mode'] != 'manual'}
+        with mock.patch.object(prompts, 'can_ask', return_value=True):
+            self.run_cli('e', 'd')
+        state = storage.load()
+        self.assertEqual({state['brokers'][r['broker']]['name'] for r in state['requests'].values()}, everyone)
+        self.assertFalse(state.get('business'))
+        self.assertTrue(all(regions.allowed(state, r) for r in state['requests'].values()))
+        self.assertFalse(tracker.prepare(state))  # ordinary runs still leave sellers alone
+        roster.keep_current(state)
+        self.assertEqual(len(state['requests']), len(everyone))
+        letters = [r for r in state['requests'].values() if r.get('via') != 'form']
+        seen, server, no_wait = self.mail_server()
+        with server, no_wait, mock.patch.dict(os.environ, MAIL):
+            self.run_cli('s')  # the saved drafts go out without asking for everyone again
+        self.assertEqual(len(seen['messages']), len(letters))
+
+    def test_everyone_flag_skips_the_question_and_honors_skip(self):
+        self.select('mo')
+        roster.skip_brokers(self.state, 'Lusha')
+        storage.save(self.state)
+        out, _ = self.run_cli('d', args=('optout-all', '--everyone'))
+        self.assertIn('Skipped by you: Lusha', out)
+        self.assertNotIn('left out (', out)
+        self.assertNotIn('ca-1052', {r['broker'] for r in storage.load()['requests'].values()})
+        roster_state = storage.load()
+        roster.business(roster_state, False)
+        self.assertFalse([r for r in roster_state['requests'].values() if r['state'] == 'draft'])
 
     def test_an_older_unsent_batch_draft_to_a_seller_cannot_go_out(self):
         self.select('mo')

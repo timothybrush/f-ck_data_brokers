@@ -5073,7 +5073,6 @@
    "website": "https://alumnius.net"
   },
   "more-amazinghiring": {
-   "business": true,
    "email": "",
    "name": "AmazingHiring, Inc.",
    "rights_url": "https://amazinghiring.com/gdpr-form",
@@ -5281,6 +5280,7 @@
    "website": "https://bayparcels.com"
   },
   "more-bedirect-kg": {
+   "business": true,
    "email": "datenschutz@bedirect.de",
    "name": "beDirect GmbH & Co. KG",
    "only": [
@@ -5854,7 +5854,6 @@
    "website": "https://www.datatrac.co.uk"
   },
   "more-datavanta": {
-   "business": true,
    "email": "",
    "name": "Datavanta",
    "only": [
@@ -7348,6 +7347,7 @@
    "website": "https://www.ramper.com.br"
   },
   "more-rb-information-services": {
+   "business": true,
    "email": "ruediger.birkenbach@rbinformationservices.de",
    "name": "RB Information Services",
    "only": [

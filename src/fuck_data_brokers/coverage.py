@@ -120,7 +120,7 @@ def label(code):
     if code == 'CA-QC':
         return 'Quebec'
     if code.startswith('US-'):
-        return STATES[code[3:]].replace('_', ' ').title()
+        return STATES[code[3:]].replace('_', ' ').title().replace(' Of ', ' of ')
     return markets()['countries'][code]
 
 

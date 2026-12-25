@@ -3,12 +3,14 @@
 from . import addresses, coverage, errors, pages, person, records, regions, roster, storage, tracker
 
 
-ONLY_SELLERS = ('No broker other than sellers of work contacts has documented coverage for this location. '
-                'The batch leaves those sellers out. For an EU profile, enter your country. To write to the sellers, use "business on".')
-
-
 def without_sellers(rows):
     return {key: row for key, row in rows.items() if not regions.sells_work(row)}
+
+
+def wanted(state, key, row, everyone):
+    """Sellers of work contacts join only by choice: everyone for this batch, "business on", or a draft they already chose."""
+    return (not regions.sells_work(row) or everyone or tracker.business_ok(state, state['brokers'].get(key, {}), '', key)
+            or any(r['broker'] == key and r.get('batch_seller') and not r['sent_at'] for r in state['requests'].values()))
 
 
 def load_rows(state, profile):
@@ -18,9 +20,9 @@ def load_rows(state, profile):
         if not regions.consistent(profile):
             raise errors.Oops(regions.CHECK)
         roster.load_regional(state)
-        return regions.PLACES[place], without_sellers(regions.reviewed(place))
+        return regions.PLACES[place], regions.reviewed(place)
     code = coverage.market(profile)
-    rows = without_sellers(coverage.reviewed(code))
+    rows = coverage.reviewed(code)
     history = {r['broker'] for r in state['requests'].values()}
     for key, row in rows.items():
         current = state['brokers'].get(key)
@@ -36,14 +38,15 @@ def load_rows(state, profile):
     return code, rows
 
 
-def plan(state):
+def plan(state, everyone=False):
     """No writes, network calls or personal details in the preview."""
     profile = person.need_profile(state)
     place = profile['place']
     code, rows = load_rows(state, profile)
     if not rows:
-        raise errors.Oops(ONLY_SELLERS if coverage.reviewed(code) else regions.BLOCKED)
-    result = dict(place=place, market=code, letters=[], forms=[], controls=[], skipped=[], unchanged=[])
+        raise errors.Oops(regions.BLOCKED)
+    result = dict(place=place, market=code, letters=[], forms=[], controls=[], skipped=[], unchanged=[],
+                  everyone=bool(everyone), sellers_left_out=[])
     asked = {forms: tracker.asked_keys(state, forms) for forms in (False, True)}
     on_registry = roster.registered_keys(state) if state.get('registered') else None
     pending = {r['broker']: r['ref'] for r in records.forms_waiting(state)}
@@ -61,6 +64,11 @@ def plan(state):
             result['skipped'].append(name)
         elif on_registry is not None and key not in on_registry and row.get('mode') != 'manual':
             result['skipped'].append(name)  # "registered on" is your choice too
+        elif not wanted(state, key, row, everyone):
+            form = not row['email']
+            if (key not in asked[form] and coverage.same_route(broker, row)
+                    and tracker.eligible_first(state, key, broker, name.lower(), form, batch=True)):
+                result['sellers_left_out'].append(name)
         elif row.get('mode') == 'manual':
             result['controls'].append(dict(name=name, url=row['rights_url'], kind=row['category']))
         elif not coverage.same_route(broker, row) or not coverage.covers(profile, key, row):
@@ -84,7 +92,7 @@ def plan(state):
 
 def prepare(state, review, number=''):
     """Reuse existing drafts. Defer only a missing number's request. Save before any delivery."""
-    if review != plan(state):
+    if review != plan(state, review['everyone']):
         raise errors.Oops('The regional list changed. Review it again before continuing.')
     place = review['place']
     if number:
@@ -105,6 +113,8 @@ def prepare(state, review, number=''):
             ref = made[0]['ref']
         request, broker = state['requests'][ref], state['brokers'][key]
         request.update(regional_batch=True, regional_target=broker['email'] or addresses.form_url(broker))
+        if regions.sells_work(broker):
+            request['batch_seller'] = True  # chosen for this batch, so it may go out with "business" off
         if place not in regions.PLACES:
             request.update(batch_market=review['market'], batch_place=place)
         regions.require(state, request)

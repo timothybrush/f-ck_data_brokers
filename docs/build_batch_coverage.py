@@ -98,7 +98,7 @@ Run `python fuck_data_brokers.py optout-all --preview` to see eligible names, em
     body += '\n## Still outside the batch\n\nThese records are excluded until both coverage and a request route are established.\n\n'
     for key, name in sorted(withheld.items(), key=lambda pair: pair[1].casefold()):
         body += '* **' + name + '** — ' + coverage.markets()['withheld'][key] + '\n'
-    body += ('\n## Sellers of work contacts\n\nThe batch leaves these out. Run `business on` to include those your location allows, '
+    body += ('\n## Sellers of work contacts\n\nThe batch leaves these out unless you choose otherwise. Run `optout-all --everyone` to include those your location allows, '
              'or choose one by its full name. A few also hold a California, Oregon or Texas registration and stay in that state\'s batch.\n\n')
     for name in sorted(set(sellers.values()), key=str.casefold):
         body += '* ' + name + '\n'

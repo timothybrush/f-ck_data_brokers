@@ -73,13 +73,8 @@ class MarketReviewTests(unittest.TestCase):
             code = coverage.market(profile)
             state = dict(profile=profile, brokers=brokers.copy(), requests={}, business=True)
             expected = {key for key, markets in AUDIENCES.items() if code in markets}
-            sellers = {key for key in expected if brokers[key].get('business')}
-            if code == 'EEA':  # sellers alone cover the whole area, and the batch leaves them out
-                with self.assertRaises(errors.Oops):
-                    batch.plan(state)
-            else:
-                review = batch.plan(state)
-                self.assertEqual({item['key'] for item in review['forms'] + review['letters']} & selected, expected - sellers, code)
+            review = batch.plan(state)
+            self.assertEqual({item['key'] for item in review['forms'] + review['letters']} & selected, expected, code)
             self.assertEqual(regions.available(state).keys() & selected, expected, code)
             for key, broker in brokers.items():
                 if key not in expected:

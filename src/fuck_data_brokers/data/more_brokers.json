@@ -102,7 +102,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "business": true,
+   "checked": "2026-12-25"
   },
   {
    "name": "BigDataCorp",
@@ -751,7 +752,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "business": true,
+   "checked": "2026-12-25"
   },
   {
    "name": "Reverse Australia",
@@ -1201,7 +1203,6 @@
    "only": [
     "india"
    ],
-   "business": true,
    "checked": "2026-12-22"
   },
   {
@@ -2362,8 +2363,7 @@
    "website": "https://amazinghiring.com",
    "rights_url": "https://amazinghiring.com/gdpr-form",
    "evidence": "https://amazinghiring.com/privacy-policy",
-   "checked": "2026-12-21",
-   "business": true
+   "checked": "2026-12-25"
   },
   {
    "name": "B2B-Datenbank.de",
@@ -4589,6 +4589,22 @@
   "licensing.erm@corelogic.com": "Checked 2026-12-24. Texas lists this mailbox for CoreLogic Solutions, LLC. The company answers a privacy request that it is only for communications with state regulators and that it does not accept privacy requests by email. Reported in issue 278; see \"found\"."
  },
  "found": {
+  "ca-1401": {
+   "name": "TrueData Solutions, Inc.",
+   "checked": "2026-12-25",
+   "why": "https://www.truedata.co says the registered company now operates as Twine Data, Inc. and takes opt-out, access and deletion requests at this address.",
+   "preferred": true,
+   "email": "privacy@twinedata.com",
+   "rights_url": "https://twinedata.com"
+  },
+  "or-data-00461": {
+   "name": "PEBBLEPOST INC",
+   "checked": "2026-12-25",
+   "why": "The registry misspells its site as pebbepost.com. The policy at https://www.pebblepost.com/privacy-policy, now under the name Verastance, gives this address.",
+   "preferred": true,
+   "email": "privacy@verastance.com",
+   "rights_url": "https://www.pebblepost.com/privacy-policy"
+  },
   "ca-1501": {
    "name": "Agile Education Marketing, LLC",
    "email": "personal_data_opt_out@agile-ed.com",
@@ -5085,6 +5101,15 @@
   }
  },
  "left_out": {
+  "ca-1043": {
+   "name": "Explorium Inc.",
+   "checked": "2026-12-25",
+   "why": "Read 2026-12-25. https://www.explorium.ai/privacy/ says it has ceased operations and deleted the data it held, and that opt-out and deletion requests can no longer be submitted.",
+   "also": [
+    "or-data-00257",
+    "tx-20250167"
+   ]
+  },
   "or-data-00266": {
    "name": "PEEKYOU LLC",
    "checked": "2026-11-29",

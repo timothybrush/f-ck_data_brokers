@@ -268,7 +268,7 @@ Choose **A** on the first menu page or run the following command. It works with 
 python fuck_data_brokers.py optout-all
 ```
 
-**Review once.** The tool shows eligible recipients for your saved location. Sellers of work contacts are left out: use `business on` or a full name for those. On a first run it asks where you live, then for your name and email if you go ahead. Coverage does not prove a company has your data. Your request can give it your name and email. Use `optout-all --preview` to see the list without saving anything, or `skip NAME` after setup to exclude a provider.
+**Review once.** The tool shows eligible recipients for your saved location. Sellers of work contacts are left out unless you want them. To opt out of everyone, press **E** at the review or run `optout-all --everyone`. On a first run it asks where you live, then for your name and email if you go ahead. Coverage does not prove a company has your data. Your request can give it your name and email. Use `optout-all --preview` to see the list without saving anything, or `skip NAME` after setup to exclude a provider.
 
 **Use your actual location.** Enter a country, the full name of a US state, `US-CA` for California or `Quebec`. Type `list` for the setup choices. With a broad European profile, enter your country. With a broad US profile, you can enter your state to include local directories or leave it blank to include only nationwide sources. For **Anywhere else**, an unknown or missing location stops the batch.
 
@@ -290,6 +290,8 @@ You can run the command again after an interruption. It keeps sent history and s
 | Hong Kong | 1 | 1 | 1 |
 | Macao | 0 | 0 | 1 |
 | Taiwan | 1 | 1 | 2 |
+
+These counts leave out sellers of work contacts. Use `optout-all --everyone` to include them.
 
 To choose just one provider, leave `business` off and use its full name.
 
@@ -457,6 +459,15 @@ A deletion request has to say who you are, or the broker cannot find you. Some o
 python fuck_data_brokers.py find "people"
 python fuck_data_brokers.py letters --match "people"
 python fuck_data_brokers.py skip "advertising"
+```
+
+- **Pick by type.** Each company has a type, such as people-search, marketing or location, and a note of how it takes an opt-out: by email, on its form, or with the address of your listing. `types` shows them all with counts. A type only narrows the list; companies you must name or switch on still need that. One nobody could settle shows as `unsorted`.
+
+```
+python fuck_data_brokers.py types
+python fuck_data_brokers.py find --type people-search
+python fuck_data_brokers.py find --optout listing
+python fuck_data_brokers.py letters --type people-search
 ```
 
 - **Want to avoid all app and platform entries (`app-*`, such as X (Twitter), Discord, Spotify)?** Plain `letters`, `forms` and `auto` already leave them alone, and turning them off stops new letters and forms even with `--match` (requests already sent carry on):

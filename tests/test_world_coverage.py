@@ -82,6 +82,10 @@ class WorldEvidenceTests(unittest.TestCase):
                 self.assertTrue(row['email'] or addresses.form_url(row).startswith('https://'))
                 self.assertTrue(row['evidence'].startswith('https://'))
 
+    def test_state_names_keep_small_words_in_lower_case(self):
+        self.assertEqual(coverage.label('US-DC'), 'District of Columbia')
+        self.assertEqual(coverage.label('US-WV'), 'West Virginia')
+
     def test_state_and_country_boundaries(self):
         def names(where):
             return {row['name'] for row in coverage.reviewed(where).values()}
@@ -218,8 +222,9 @@ class WorldBatchTests(FdbCase):
         self.assertFalse(tracker.prepare(self.state))
 
     def test_sellers_leave_every_batch_and_stay_reachable_by_choice(self):
-        with self.assertRaisesRegex(errors.Oops, 'sellers of work contacts'):
-            batch.plan(dict(profile=profile('eu'), brokers={}, requests={}))
+        broad = batch.plan(dict(profile=profile('eu'), brokers={}, requests={}))
+        self.assertFalse(broad['letters'] + broad['forms'])
+        self.assertTrue(broad['sellers_left_out'])
         for place, country, key in [('eu', 'Germany', 'more-b2b-datenbank-de'), ('eu', 'Germany', 'more-moltsets'),
                                     ('uk', '', 'more-kaspr'), ('other', 'Philippines', 'more-arounddeal')]:
             with self.subTest(key=key, place=place):
@@ -228,13 +233,38 @@ class WorldBatchTests(FdbCase):
                 roster.take(state, dict(coverage.market_sellers(), **{key: seller}))
                 review = batch.plan(state)
                 self.assertNotIn(key, {row['key'] for row in review['letters'] + review['forms']})
+                self.assertIn(seller['name'], review['sellers_left_out'])
+                full = batch.plan(state, True)
+                self.assertIn(key, {row['key'] for row in full['letters'] + full['forms']})
+                self.assertFalse(full['sellers_left_out'])
                 form = not seller['email']
                 self.assertFalse(tracker.eligible_first(state, key, seller, '', form))
                 self.assertTrue(tracker.eligible_first(state, key, seller, seller['name'].lower(), form))
                 state['business'] = True
                 self.assertTrue(tracker.eligible_first(state, key, seller, '', form))
+                switched = batch.plan(state)
+                self.assertIn(key, {row['key'] for row in switched['letters'] + switched['forms']})
         elsewhere = dict(profile=profile('brazil'), brokers=coverage.market_sellers(), requests={}, business=True)
         self.assertNotIn('more-arounddeal', regions.available(elsewhere))
+
+    def test_everyone_reaches_every_documented_company_in_every_market(self):
+        for place, country in [('eu', 'Germany'), ('uk', ''), ('other', 'Uganda'), ('other', 'Cuba'), ('canada_other', ''), ('brazil', '')]:
+            with self.subTest(place=place, country=country):
+                state = dict(profile=profile(place, country), brokers={}, requests={})
+                full = batch.plan(state, True)
+                self.assertEqual({row['key'] for row in full['letters'] + full['forms']}, set(coverage.reviewed(full['market'])))
+                self.assertFalse(state.get('business'))
+
+    def test_mcp_everyone_needs_its_own_approval(self):
+        self.state['profile'] = profile('eu', 'Germany')
+        storage.save(self.state)
+        first = mcp_server.call_tool('fdb_optout_all', {})
+        with self.assertRaises(errors.Oops):
+            mcp_server.call_tool('fdb_optout_all', {'action': 'draft', 'approved': first['review_code'], 'everyone': 'yes'})
+        full = mcp_server.call_tool('fdb_optout_all', {'everyone': 'yes'})
+        self.assertGreater(len(full['letters']), len(first['letters']))
+        mcp_server.call_tool('fdb_optout_all', {'action': 'draft', 'approved': full['review_code'], 'everyone': 'yes'})
+        self.assertIn('more-b2b-datenbank-de', {r['broker'] for r in storage.load()['requests'].values()})
 
     def test_mcp_approval_is_bound_to_current_market(self):
         self.state['profile'] = profile('eu', 'Germany')
