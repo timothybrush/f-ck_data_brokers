@@ -249,7 +249,11 @@ def run_tool(name, args):
             tracker.accept_letters_warning(state)
             allow_new = True
         waiting_new = any(item['label'] == 'request' for item in tracker.send_queue(state, limit))
-        out = {'sent': tracker.send_all(state, limit, first_letters=allow_new)}
+        results = tracker.send_all(state, limit, first_letters=allow_new)
+        out = {'sent': [line for line in results if tracker.REFUSED not in line]}
+        if len(out['sent']) < len(results):  # never told to the person as sent
+            out.update(refused=[line for line in results if tracker.REFUSED in line],
+                       about_refused='The mail server refused these, with the words shown. They are still queued and are tried again after the others on the next run.')
         if tracker.held(state):
             out.update(not_sent=sorted(set(tracker.held(state).values())), why=tracker.HELD, send_page=pages.write_send_page(state))
         if not allow_new and waiting_new:

@@ -121,7 +121,7 @@ def smtp_send(profile, items, password=None, sent=lambda item, bounced=False, re
         if not implicit:
             server.starttls(context=context)
         server.login(options['user'], password)
-        in_a_row = 0
+        in_a_row, said = 0, ''
         for number, item in enumerate(items):
             if number:
                 time.sleep(2)  # no need to look like the spammers we are writing to
@@ -135,6 +135,12 @@ def smtp_send(profile, items, password=None, sent=lambda item, bounced=False, re
                 if limited(problem):
                     raise
                 not_now = problem.smtp_error
+            except smtplib.SMTPServerDisconnected:
+                if not in_a_row:
+                    raise
+                # Some servers close the connection with the refusal; smtplib then says only "please run connect() first".
+                raise errors.Oops('Your mail server refused a letter with "' + said + '" and closed the connection. That letter is still queued, '
+                                  'and nothing after it was tried. Run "send" again: the others go first.') from None
             if mailbox_full(refused.get(item['to'])):
                 not_now = refused[item['to']][1]
             if not_now is not None:

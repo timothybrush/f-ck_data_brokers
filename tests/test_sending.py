@@ -10,7 +10,7 @@ import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import commands, errors, laws, menu, outbound, pages, person, prompts, roster, storage, templates, tracker
+from fuck_data_brokers import commands, errors, laws, mcp_server, menu, outbound, pages, person, prompts, roster, storage, templates, tracker
 
 from .support import FdbCase, REGISTRY
 
@@ -406,3 +406,40 @@ class BrokerAddressTests(FdbCase):
             commands.do_auto(self.state, 5, True, False)
         self.assertRegex(shown.getvalue(), r'Sent: +1\n')
         self.assertIn(refused, shown.getvalue())
+        # An assistant is told the same: the key it reads as "sent" holds only what went out.
+        storage.save(self.state)
+        with mock.patch.object(tracker, 'send_all', return_value=[made[1]['ref'], refused]), mock.patch.dict(os.environ, {'FDB_SMTP_PASS': 'app-password-for-test'}):
+            told = mcp_server.call_tool('fdb_send', {})
+        self.assertEqual((told['sent'], told['refused']), ([made[1]['ref']], [refused]))
+        self.assertIn('still queued', told['about_refused'])
+        with mock.patch.object(tracker, 'send_all', return_value=[made[1]['ref']]), mock.patch.dict(os.environ, {'FDB_SMTP_PASS': 'app-password-for-test'}):
+            self.assertNotIn('refused', mcp_server.call_tool('fdb_send', {}))
+
+    def test_a_server_that_hangs_up_after_refusing_a_letter_is_said_in_plain_words(self):
+        """Some servers close the connection with the refusal. The next letter then failed with smtplib's own
+        "please run connect() first", which tells a person nothing."""
+        made, to = self.five_letters()
+        seen, server, no_wait = self.mail_server()
+        with server, no_wait:
+            deliver, gone = smtplib.SMTP.send_message, []
+
+            def send_message(connection, message):
+                if gone:
+                    raise smtplib.SMTPServerDisconnected('please run connect() first')
+                if message['To'] == to[0]:
+                    gone.append(True)
+                    raise smtplib.SMTPDataError(554, b'5.7.1 Message rejected, closing connection')
+                return deliver(connection, message)
+
+            with mock.patch.object(smtplib.SMTP, 'send_message', send_message), self.assertRaises(errors.Oops) as stopped:
+                tracker.send_all(self.state, 20, 'x')
+        said = str(stopped.exception)
+        self.assertIn('closed the connection', said)
+        self.assertIn('Message rejected', said)
+        self.assertNotIn('connect()', said)
+        self.assertEqual([r['state'] for r in made], ['draft'] * 5)
+        self.assertEqual(self.send_refusing({})[0], to[1:] + [to[0]], 'the next run sends the others first')
+        # A connection lost for any other reason is reported as before.
+        seen, server, no_wait = self.mail_server(fail_after=0)
+        with server, no_wait, self.assertRaises(smtplib.SMTPServerDisconnected):
+            outbound.smtp_send(self.state['profile'], [{'ref': 'req-1a2b3c4d', 'label': 'request', 'to': 'privacy@broker.example', 'subject': 'Hello', 'body': 'Hello'}], 'x')
