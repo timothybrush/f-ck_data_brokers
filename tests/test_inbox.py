@@ -719,6 +719,30 @@ class InboxTests(FdbCase):
         self.assertTrue(any(note.startswith('Your mailbox was not read') for note in done['notes']), done['notes'])
         self.assertIn('send_page', done, 'the rest of the run still happened')
 
+    def test_a_run_that_stops_partway_keeps_what_only_the_person_can_judge(self):
+        """The mail is marked as read, so a list lost with the connection was never shown by any later run."""
+        request = self.sent_request('california')
+        domain = self.state['brokers'][request['broker']]['email'].split('@')[1]
+        Mailbox, _ = self.imap_server({request['ref']: {
+            b'1': self.raw_mail('privacy@' + domain, 'Your ticket 5521', 'Hello, a word about your account.', '<first@example.com>'),
+            b'2': self.raw_mail('privacy@' + domain, 'Re: ' + request['subject'], 'We have received your request.', '<second@example.com>')}})
+
+        class Drops(Mailbox):
+            def fetch(self, number, what):
+                if what == '(BODY.PEEK[])' and number == b'2':
+                    raise TimeoutError('timed out')
+                return super().fetch(number, what)
+
+        os.environ['FDB_IMAP_HOST'], os.environ['FDB_SMTP_HOST'] = 'imap.example.com', 'mail.example.com'
+        with self.assertRaises(TimeoutError):
+            inbound.inbox(self.state, 'app-password-for-test', Drops)
+        self.assertEqual(self.state['read'], ['<first@example.com>'])
+        self.assertEqual(len(self.state.get('to_read', [])), 1)
+        self.assertIn('Subject: "Your ticket 5521"', self.state['to_read'][0])
+        found = inbound.inbox(self.state, 'app-password-for-test', Mailbox)
+        self.assertEqual([item['kind'] for item in found], ['received'])
+        self.assertEqual(len(self.state['to_read']), 1, 'a run that finishes returns its list and sets nothing aside itself')
+
     def test_a_scheduled_run_keeps_the_replies_it_changed_nothing_for_until_inbox_shows_them(self):
         """Each message is read once. A reply only the person can judge is printed by auto, kept in the records, listed by
         status and shown once by the next inbox, so a run on a schedule that prints to nobody loses none of them."""
@@ -738,7 +762,7 @@ class InboxTests(FdbCase):
         with mock.patch.object(inbound, 'inbox', return_value=[]), contextlib.redirect_stdout(io.StringIO()) as printed:
             commands.do_inbox(self.state)
         self.assertIn('No new replies.', printed.getvalue())
-        self.assertIn('Set aside by an automatic run', printed.getvalue())
+        self.assertIn('Set aside by an earlier run', printed.getvalue())
         self.assertIn('Your ticket 5521', printed.getvalue())
         self.assertNotIn('to_read', self.state, 'shown once, then cleared')
         self.assertNotIn('read_yourself', tracker.status(self.state))
