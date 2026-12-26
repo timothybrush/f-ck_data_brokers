@@ -110,6 +110,8 @@ You do not need to pay for an email service. Pick whichever is easier.
 
 **Let the tool send them.** Run `python fuck_data_brokers.py send`. It knows the servers for Gmail, Yahoo and iCloud. For other providers, enter the sending server when asked. You can include a port, for example `127.0.0.1:1025`. Use your provider’s *app password*. By default the tool forgets it when it exits.
 
+If your mail server refuses one letter, for example as spam or because the broker’s mailbox is full, that letter stays queued, the result says why and the others still go. The next run tries it after the rest. Three refusals in a row stop the run.
+
 ### Proton Mail Bridge and custom servers
 
 Run `python fuck_data_brokers.py setup --mail bridge` to save the servers and usernames shown in Bridge. The defaults are SMTP at `127.0.0.1:1025` and IMAP at `127.0.0.1:1143`, both using STARTTLS. Match the ports and connection modes in [Bridge settings](https://proton.me/support/comprehensive-guide-to-bridge-settings). Use the password Bridge generates. If certificate verification fails, export Bridge’s TLS certificate and choose its PEM file inside your home directory in setup. For a certificate stored elsewhere, set `FDB_MAIL_CA_FILE`. Keep the private key separate. The tool checks the server’s name and certificate before login.

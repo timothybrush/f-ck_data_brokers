@@ -486,13 +486,17 @@ def do_send(state, limit=20):
         done = []
     else:
         done = deliver(state, limit, allow_new)
+    refused = [line for line in done if tracker.REFUSED in line]
+    done = [line for line in done if line not in refused]
+    if refused:
+        print('Not sent: ' + ', '.join(refused))
     if done:
         print('Sent: ' + ', '.join(done) + '\nThe clock is running. They hate that.')
     elif declined_new:
         print('\nNothing was sent. Look the companies up with "find", skip any you do not want, then run "send" or "letters" again.')
     elif held_new:
         print('\nNew first letters were not sent: nobody was there to answer. Run "send" at a terminal once to answer; follow-ups are sent without it.')
-    else:
+    elif not refused:
         print('No email to send with this limit.' if limit <= 0 else 'No email is waiting for automatic sending.')
         forms_hint(state)
     if declined_new and done:
@@ -949,8 +953,9 @@ def do_checkform(state, ref, url=''):
 def do_auto(state, limit, send, read):
     done = tracker.routine(state, limit, send, read)
     for label, value, page in [('Brokers new to the list: ', done['new_brokers'], None), ('Letters written:         ', done['letters_written'], None), ('Reminders written:       ', done['reminders_written'], None),
-                               ('Sent:                    ', sum('(bounced' not in s for s in done['sent']), None), ('Waiting for you to send: ', done['waiting_to_send'], 'send_page'), ('Forms waiting for you:   ', done['forms_waiting'], 'forms_page')]:
+                               ('Sent:                    ', sum('(bounced' not in s and tracker.REFUSED not in s for s in done['sent']), None), ('Waiting for you to send: ', done['waiting_to_send'], 'send_page'), ('Forms waiting for you:   ', done['forms_waiting'], 'forms_page')]:
         print(label + str(value) + ('   ' + done[page] if page and value else ''))
+    print(''.join('Not sent: ' + line + '\n' for line in done['sent'] if tracker.REFUSED in line), end='')
     if done['complaints_ready']:
         print('Brokers to complain about: ' + str(done['complaints_ready']) + '   run "chase" to see where')
     print('\n'.join(done['notes']), end='\n' if done['notes'] else '')
