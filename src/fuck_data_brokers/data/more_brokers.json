@@ -1,5 +1,5 @@
 {
- "about": "Data brokers that are on no official registry. Each entry needs a name, a privacy email or a privacy page, and a link to evidence that the company sells, rents or shares personal information. Every address here was read on the company's own pages on the date in \"checked\". A company that holds people of one place only lists it in \"only\" (the place names this tool uses, such as \"eu\"), and nobody living elsewhere is made to write to it. A company that sells the contact details of people at work (name, job, work email and phone, for sales teams) has \"business\": true, and nobody writes to it unless they turn that on. Entries are reviewed before they are merged. \"looked_at\" names companies that were checked and not added, with the reason, so nobody checks them twice. \"dead\" lists registry addresses that cannot receive mail, or that answer they are not read for privacy requests or cannot match a request that names a person, or whose company says on its own pages that it takes requests only through its form or by phone, with the reason; the company takes the address another registry lists for it. \"found\" gives, by registry key, the address read on the company's own pages for a company the registries leave with no working address, or only the request page when the company takes requests nowhere else; a working registry address always wins. \"same\" says, by registry key, that two entries are one company when a typo keeps their names from matching. \"left_out\" gives the reason a company receives no letters or form sheets. \"also\" lists its other registry keys. For services that match people by browser, device or other pseudonymous identifiers, \"identifier_step\" explains how to use the \"rights_url\" yourself. These links appear under \"more\".",
+ "about": "Data brokers that are on no official registry. Each entry needs a name, a privacy email or a privacy page, and a link to evidence that the company sells, rents or shares personal information. Every address here was read on the company's own pages on the date in \"checked\". A company that holds people of one place only lists it in \"only\" (the place names this tool uses, such as \"eu\"), and nobody living elsewhere is made to write to it. A company that sells the contact details of people at work (name, job, work email and phone, for sales teams) has \"business\": true, and nobody writes to it unless they turn that on. A company that answers in German has \"language\": \"de\", and gets the German letter from people who chose it. Entries are reviewed before they are merged. \"looked_at\" names companies that were checked and not added, with the reason, so nobody checks them twice. \"dead\" lists registry addresses that cannot receive mail, or that answer they are not read for privacy requests or cannot match a request that names a person, or whose company says on its own pages that it takes requests only through its form or by phone, with the reason; the company takes the address another registry lists for it. \"found\" gives, by registry key, the address read on the company's own pages for a company the registries leave with no working address, or only the request page when the company takes requests nowhere else; a working registry address always wins. \"same\" says, by registry key, that two entries are one company when a typo keeps their names from matching. \"left_out\" gives the reason a company receives no letters or form sheets. \"also\" lists its other registry keys. For services that match people by browser, device or other pseudonymous identifiers, \"identifier_step\" explains how to use the \"rights_url\" yourself. These links appear under \"more\".",
  "brokers": [
   {
    "name": "Acxiom Deutschland GmbH",
@@ -81,7 +81,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "AZ Direct Österreich GmbH",
@@ -92,7 +93,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "beDirect GmbH & Co. KG",
@@ -103,7 +105,8 @@
     "eu"
    ],
    "business": true,
-   "checked": "2026-12-25"
+   "checked": "2026-12-25",
+   "language": "de"
   },
   {
    "name": "BigDataCorp",
@@ -167,7 +170,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "Choose Leads Limited",
@@ -348,7 +352,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "DPIT GmbH",
@@ -358,7 +363,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "Dun & Bradstreet (Denmark)",
@@ -528,7 +534,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "Global Group TDA Germany GmbH",
@@ -659,7 +666,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "MEDIAPOSTE",
@@ -711,7 +719,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "People Trace UK Ltd",
@@ -753,7 +762,8 @@
     "eu"
    ],
    "business": true,
-   "checked": "2026-12-25"
+   "checked": "2026-12-25",
+   "language": "de"
   },
   {
    "name": "Reverse Australia",
@@ -860,7 +870,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "Iper Direkte AS",
@@ -1158,7 +1169,8 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-21"
+   "checked": "2026-12-21",
+   "language": "de"
   },
   {
    "name": "Justdial",
@@ -2356,7 +2368,8 @@
     "eu"
    ],
    "business": true,
-   "checked": "2026-12-11"
+   "checked": "2026-12-11",
+   "language": "de"
   },
   {
    "name": "AmazingHiring, Inc.",
@@ -2374,7 +2387,8 @@
     "eu"
    ],
    "business": true,
-   "checked": "2026-12-25"
+   "checked": "2026-12-25",
+   "language": "de"
   },
   {
    "name": "N.F.O Software Development Ltd. (me.app)",
@@ -2423,7 +2437,8 @@
     "eu"
    ],
    "business": true,
-   "checked": "2026-12-11"
+   "checked": "2026-12-11",
+   "language": "de"
   },
   {
    "name": "Dun & Bradstreet Deutschland GmbH",
@@ -2435,7 +2450,8 @@
     "eu"
    ],
    "business": true,
-   "checked": "2026-12-11"
+   "checked": "2026-12-11",
+   "language": "de"
   },
   {
    "name": "Binary House LLC (Coresignal)",
@@ -2454,7 +2470,8 @@
     "eu"
    ],
    "business": true,
-   "checked": "2026-12-11"
+   "checked": "2026-12-11",
+   "language": "de"
   },
   {
    "name": "Kompass International SASU",

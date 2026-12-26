@@ -10,7 +10,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from . import VERSION, addresses, batch, cloudmail, coverage, errors, formcheck, inbound, kinds, laws, mailsettings, outbound, pages, person, prompts, records, regions, registry, replies, roster, storage, telecom, tracker
+from . import VERSION, addresses, batch, cloudmail, coverage, errors, formcheck, inbound, kinds, laws, mailsettings, outbound, pages, person, prompts, records, regions, registry, replies, roster, storage, telecom, templates, tracker
 
 
 def pick_place(default):
@@ -120,10 +120,25 @@ def do_setup(state, mail=None, remember=False):
         print('Use "optout-all --preview" to see brokers with evidence for your location and "optout-all" to review them together.')
     if rewritten:
         print(str(len(rewritten)) + ' letter' + 's' * (len(rewritten) != 1) + ' not sent yet now carry these details.')
+    if person.law_of(state) in templates.GERMAN_LAWS and not saved.get('language'):
+        print('German-speaking brokers can get their first letter in German: run "setup --language de".')
     if old['place'] == 'california':
         print('\n' + person.DROP_TIP)
     if mail:
         configure(saved, mail, remember)
+
+
+def do_language(state, language):
+    profile = person.need_profile(state)
+    if language == 'de' and person.law_of(state) not in templates.GERMAN_LAWS:
+        raise errors.Oops('The German letter quotes the GDPR as it applies in the EEA and Austria. Letters under your law stay in English.')
+    profile.pop('language', None)
+    if language == 'de':
+        profile['language'] = language
+    rewritten = len(tracker.redraft(state))
+    print('First letters to German-speaking brokers are now written in German. Other brokers, reminders, answers and forms stay in English.' if language == 'de'
+          else 'All letters are now written in English.')
+    print(str(rewritten) + ' unsent letter' + 's' * (rewritten != 1) + ' written again.')
 
 
 def do_import(state):

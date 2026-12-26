@@ -4945,6 +4945,7 @@
   "more-adresskontor": {
    "business": true,
    "email": "office@adresskontor.de",
+   "language": "de",
    "name": "Adresskontor GmbH",
    "only": [
     "eu"
@@ -5160,6 +5161,7 @@
   },
   "more-az-direct": {
    "email": "datenschutz@az-direct.com",
+   "language": "de",
    "name": "AZ Direct GmbH",
    "only": [
     "eu"
@@ -5180,6 +5182,7 @@
   },
   "more-az-direct-sterreich": {
    "email": "datenschutz@bertelsmann.at",
+   "language": "de",
    "name": "AZ Direct Österreich GmbH",
    "only": [
     "eu"
@@ -5202,6 +5205,7 @@
   "more-b2b-datenbank-de": {
    "business": true,
    "email": "datenschutz@b2b-datenbank.de",
+   "language": "de",
    "name": "B2B-Datenbank.de",
    "only": [
     "eu"
@@ -5282,6 +5286,7 @@
   "more-bedirect-kg": {
    "business": true,
    "email": "datenschutz@bedirect.de",
+   "language": "de",
    "name": "beDirect GmbH & Co. KG",
    "only": [
     "eu"
@@ -5429,6 +5434,7 @@
   },
   "more-capaneo": {
    "email": "datenschutz@capaneo.de",
+   "language": "de",
    "name": "Capaneo GmbH",
    "only": [
     "eu"
@@ -5896,6 +5902,7 @@
   },
   "more-deutsche-post-direkt": {
    "email": "datenschutz@postdirekt.de",
+   "language": "de",
    "name": "Deutsche Post Direkt GmbH",
    "only": [
     "eu"
@@ -5946,6 +5953,7 @@
   },
   "more-dpit": {
    "email": "auskunft@dp-it.at",
+   "language": "de",
    "name": "DPIT GmbH",
    "only": [
     "eu"
@@ -6006,6 +6014,7 @@
   "more-dun-bradstreet-deutschland": {
    "business": true,
    "email": "datenschutz.de@dnb.com",
+   "language": "de",
    "name": "Dun & Bradstreet Deutschland GmbH",
    "only": [
     "eu"
@@ -6135,6 +6144,7 @@
   "more-fabian-wolf-data-services": {
    "business": true,
    "email": "datenschutz@adressbar.de",
+   "language": "de",
    "name": "Fabian Wolf – Data Services",
    "only": [
     "eu"
@@ -6183,6 +6193,7 @@
   "more-firmen-radar-ug-haftungsbeschr-nkt": {
    "business": true,
    "email": "datenschutz@firmen-radar.de",
+   "language": "de",
    "name": "Firmen-Radar UG (haftungsbeschränkt)",
    "only": [
     "eu"
@@ -6273,6 +6284,7 @@
   },
   "more-geno-media-circle": {
    "email": "datenschutz@geno-media-circle.de",
+   "language": "de",
    "name": "Geno Media Circle GmbH",
    "only": [
     "eu"
@@ -6753,6 +6765,7 @@
   },
   "more-media-information-systems-deutschland": {
    "email": "datenschutz@mismail.de",
+   "language": "de",
    "name": "Media Information Systems Deutschland GmbH",
    "only": [
     "eu"
@@ -7055,6 +7068,7 @@
   },
   "more-panadress-marketing-intelligence": {
    "email": "datenschutz@panadress.de",
+   "language": "de",
    "name": "panadress marketing intelligence GmbH",
    "only": [
     "eu"
@@ -7349,6 +7363,7 @@
   "more-rb-information-services": {
    "business": true,
    "email": "ruediger.birkenbach@rbinformationservices.de",
+   "language": "de",
    "name": "RB Information Services",
    "only": [
     "eu"
@@ -7591,6 +7606,7 @@
   },
   "more-sterreichische-post-ag": {
    "email": "team-datenschutz@post.at",
+   "language": "de",
    "name": "Österreichische Post AG",
    "only": [
     "eu"
@@ -7873,6 +7889,7 @@
   },
   "more-yasni": {
    "email": "datenschutz@yasni.de",
+   "language": "de",
    "name": "yasni GmbH",
    "only": [
     "eu"
