@@ -121,7 +121,7 @@ def do_setup(state, mail=None, remember=False):
     if rewritten:
         print(str(len(rewritten)) + ' letter' + 's' * (len(rewritten) != 1) + ' not sent yet now carry these details.')
     if person.law_of(state) in templates.GERMAN_LAWS and not saved.get('language'):
-        print('German-speaking brokers can get their first letter in German: run "setup --language de".')
+        print('Read German? German-speaking brokers can get their first letter in German: run "setup --language de".')
     if old['place'] == 'california':
         print('\n' + person.DROP_TIP)
     if mail:
@@ -131,13 +131,15 @@ def do_setup(state, mail=None, remember=False):
 def do_language(state, language):
     profile = person.need_profile(state)
     if language == 'de' and person.law_of(state) not in templates.GERMAN_LAWS:
-        raise errors.Oops('The German letter quotes the GDPR as it applies in the EEA and Austria. Letters under your law stay in English.')
+        raise errors.Oops('The German letter is only for people who chose the European Union or Austria in setup. Letters for the place you chose stay as they are.')
     profile.pop('language', None)
     if language == 'de':
         profile['language'] = language
     rewritten = len(tracker.redraft(state))
-    print('First letters to German-speaking brokers are now written in German. Other brokers, reminders, answers and forms stay in English.' if language == 'de'
-          else 'All letters are now written in English.')
+    # Said where the choice is made: a broker that answers in German is not read yet, and would get a reminder as if it had not answered.
+    print('First letters to German-speaking brokers are now written in German. Other brokers, reminders, answers and forms stay in English.\n'
+          'Most replies in German are not read yet. They are shown to you as unclear: read those yourself.' if language == 'de'
+          else 'First letters are no longer written in German.')
     print(str(rewritten) + ' unsent letter' + 's' * (rewritten != 1) + ' written again.')
 
 

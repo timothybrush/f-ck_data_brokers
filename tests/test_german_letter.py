@@ -76,8 +76,23 @@ class GermanLetterTests(FdbCase):
         storage.save(self.state)
         with mock.patch.object(roster, 'keep_current'), contextlib.redirect_stdout(io.StringIO()) as shown, contextlib.redirect_stderr(shown):
             self.assertNotEqual(cli.main(['setup', '--language', 'de']), 0)
-        self.assertIn('stay in English', shown.getvalue())
+        self.assertIn('stay as they are', shown.getvalue())  # in Türkiye or China they are not in English either
         self.assertNotIn('language', storage.load()['profile'])
+
+    def test_choosing_german_says_that_german_replies_are_yours_to_read(self):
+        """A broker that answers in German is read as unclear and reminded as if it had not answered, so the choice says so."""
+        self.letters()
+        self.assertIn('read those yourself', self.choose('de'))
+        took_back = self.choose('en')
+        self.assertIn('no longer written in German', took_back)
+        self.assertNotIn('read those yourself', took_back)
+
+    def test_a_subject_the_company_asks_for_is_kept_on_the_german_letter(self):
+        self.state['profile']['language'] = 'de'
+        broker = dict(self.state['brokers']['more-adressen'], request_subject='Datenschutzanfrage')
+        subject, body = templates.first_letter(self.state['profile'], broker, 'gdpr', 'req-1a2b3c4d')
+        self.assertEqual(subject, 'Datenschutzanfrage [req-1a2b3c4d]')
+        self.assertTrue(body.startswith(GERMAN))
 
     def test_another_law_or_a_platform_stays_in_english(self):
         broker = self.state['brokers']['more-adressen']

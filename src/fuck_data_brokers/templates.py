@@ -157,7 +157,9 @@ def first_letter(profile, broker, law, ref, everything=None):
         title, _ = optouts.template(regions.PLACES[profile['place']], kind=kind)
         return title + ' / Privacy Request [' + ref + ']', regional_body(profile, law, ref, broker)
     if everything is None and law in GERMAN_LAWS and profile.get('language') == broker.get('language') == 'de':
-        return german_letter(profile, ref)
+        subject, body = german_letter(profile, ref)
+        # A subject the company asks for on its own pages is used whatever the language of the letter (issue 24).
+        return (broker['request_subject'] + ' [' + ref + ']' if broker.get('request_subject') else subject), body
     subject = (broker.get('request_subject') or laws.LAW_NAME[law] + ' from ' + profile['name']) + ' [' + ref + ']'
     body = '\n\n'.join([
         'To the privacy contact at ' + broker['name'] + ',',
