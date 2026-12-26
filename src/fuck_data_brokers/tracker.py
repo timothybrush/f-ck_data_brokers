@@ -226,23 +226,38 @@ def send_queue(state, limit, first_letters=True, *, first_refs=None, scheduled=F
     """A reviewed batch is limited to those exact first letters, even when the set is empty."""
     blocked = held(state)
     items = [item for item in records.unsent(state) if item['ref'] not in blocked and (first_letters or item['label'] != 'request')]
+    # One the mail server refused goes last, so it never takes the place of one that was not tried.
+    refused = lambda item: bool(state['requests'][item['ref']].get('send_refused'))
+    items.sort(key=refused)
     if first_refs is not None:
         items = [i for i in items if i['label'] == 'request' and i['ref'] in first_refs]
     if scheduled:
         items = [i for i in items if i['label'] != 'request' or not state['requests'][i['ref']].get('regional_batch')]
-    return [i for i in items if i['label'] != 'request'] + ([i for i in items if i['label'] == 'request'][:max(0, limit)] if first_letters else [])
+    return sorted([i for i in items if i['label'] != 'request'] + ([i for i in items if i['label'] == 'request'][:max(0, limit)] if first_letters else []), key=refused)
+
+
+REFUSED = ' (refused: '  # marks a result of send_all that did not go out
 
 
 def send_all(state, limit=20, password=None, interactive=False, first_letters=True, *, first_refs=None, scheduled=False):
     """Send what is waiting: follow-ups first, then first letters, up to the limit. Each one is recorded the moment
     the mail server accepts it and the record is saved, so stopping half way never sends anything twice.
-    An address the server refuses is a bounce, as if they had written back, and never holds up the rest."""
+    An address the server refuses is a bounce, as if they had written back, and never holds up the rest. A letter it
+    refuses for another reason stays queued, behind the others, and is named in the result with the server's words."""
     profile = person.need_profile(state)
     items, done = send_queue(state, limit, first_letters=first_letters, first_refs=first_refs, scheduled=scheduled), []
+    not_taken = []
     items = [dict(i, sender=person.for_broker(profile, state['brokers'][state['requests'][i['ref']]['broker']])['email']) for i in items]
 
-    def accepted(item, bounced=False):
+    def accepted(item, bounced=False, refused=''):
         request = state['requests'][item['ref']]
+        if refused:
+            request['send_refused'] = True
+            records.log(request, 'Your mail server refused this email: ' + refused)
+            not_taken.append(item['ref'] + REFUSED + refused + '; still queued)')
+            storage.save(state)
+            return
+        request.pop('send_refused', None)
         if bounced and item.get('relay'):
             raise errors.Oops('The mail server rejected the SimpleLogin reverse alias. The broker address and queued letter are unchanged.')
         if bounced:  # as a bounce reply: their form if they have one, otherwise the address is dead
@@ -282,7 +297,7 @@ def send_all(state, limit=20, password=None, interactive=False, first_letters=Tr
         if outbound.limited(problem):  # said plainly to the person and to an AI over MCP, not as a raw server code
             raise errors.Oops(outbound.explain(problem)) from None
         raise
-    return done
+    return done + not_taken
 
 
 def form_problem(state, ref, reason):
