@@ -2367,14 +2367,14 @@
   },
   {
    "name": "B2B-Datenbank.de",
-   "email": "connect@b2b-datenbank.de",
+   "email": "datenschutz@b2b-datenbank.de",
    "website": "https://www.b2b-datenbank.de",
-   "evidence": "https://www.b2b-datenbank.de/",
+   "evidence": "https://b2b-datenbank.de/datenschutz",
    "only": [
     "eu"
    ],
    "business": true,
-   "checked": "2026-12-11"
+   "checked": "2026-12-25"
   },
   {
    "name": "N.F.O Software Development Ltd. (me.app)",
