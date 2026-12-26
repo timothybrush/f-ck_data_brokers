@@ -156,6 +156,8 @@ def redraft(state):
             del state['requests'][ref]
             continue
         mine = telecom.with_phone(state, request['broker'], person.for_broker(profile, broker))
+        if templates.ID_WALL in request['body']:
+            mine = dict(mine, language='')
         subject, body = write_letter(mine, broker, request['broker'], law, ref, forms, templates.APP_ALL in request['body'])
         if not forms and templates.ID_WALL in request['body']:  # it goes by email because their form demanded ID, and still says so
             body = templates.with_id_wall(body, ref)
@@ -373,7 +375,7 @@ def form_demands_id(state, ref):
         return replies.read_reply(state, request['ref'], 'Your form requires a government-issued photo ID.')
     result = {'ref': request['ref'], 'broker': broker['name'], 'kind': 'wants_id', 'answer': None}
     if broker.get('email'):
-        subject, body = templates.first_letter(profile, broker, request['law'], request['ref'])
+        subject, body = templates.first_letter(dict(profile, language=''), broker, request['law'], request['ref'])
         body = templates.with_id_wall(body, request['ref'])
         request.pop('via', None)
         request.update(state='draft', subject=subject, body=body, draft=outbound.write_draft(profile, broker['email'], subject, body, request['ref'], 'request'))

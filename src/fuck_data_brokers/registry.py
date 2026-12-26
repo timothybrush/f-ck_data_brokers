@@ -166,6 +166,8 @@ def read_more(problems=None):
                 # Some published email routes specify the wording to use in the subject (issue 24).
                 if group in ('brokers', 'carriers') and email and entry.get('request_subject'):
                     brokers[key]['request_subject'] = ' '.join(addresses.printable(entry['request_subject']).split())[:150]
+                if group == 'brokers' and entry.get('language') == 'de':
+                    brokers[key]['language'] = 'de'
             elif problems is not None:
                 if not name_key(name):
                     reason = 'it has no name'
