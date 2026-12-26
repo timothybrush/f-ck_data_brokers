@@ -237,6 +237,9 @@ def do_letters(state, limit=20, match=None, everything=False, my_number=False, r
         print('\n' + name + ' is a phone company. It is written to only once you say it is yours, with the number you have with it: telecom "' + name + '"')
     if everything and made and not regions.region(state['profile']):
         print('\nYou asked for everything. A platform that gets one of these letters is asked to close your account and delete all of it. Download your data first: run "apps".')
+    if not made and limit == 0:
+        print('\nNothing was written: --limit 0 asks for no letters.')
+        return
     if not made:
         scope = ' for this filter' if match or kind else ''
         print('\nNo new letters to write' + scope + '. Run "list" to see existing requests or "forms" for brokers without email.')
@@ -517,8 +520,12 @@ def send_menu(state):
 def do_reply(state, ref=None, file=None):
     if ref and not file and not re.fullmatch(r'req-[0-9a-f]{8}', ref) and Path(ref).is_file():
         ref, file = None, ref  # they gave the file and left the reference to be found in it
+    elif ref and not file and not ref.lower().startswith('req-'):  # a mistyped file name is not a reference: say so before they paste a reply to it
+        raise errors.Oops('There is no file called ' + ref + '. Give the req-... reference, the file with the reply, or both.')
     if file:
-        text = Path(file).read_text(encoding='utf-8', errors='replace')
+        if not Path(file).is_file():
+            raise errors.Oops('There is no file called ' + str(file) + '. Nothing was recorded.')
+        text = inbound.saved_reply(Path(file))
     else:
         print('Paste the reply. Finish with a line containing only a dot.')
         text = ''.join(iter(lambda: (lambda line: '' if line.strip() == '.' else line)(sys.stdin.readline()), ''))
@@ -793,7 +800,7 @@ def do_find(state, text, registered=False, kind='', way=''):
                   + (guidance(broker) if broker.get('evidence') else '')
                   + ''.join('      ' + '  '.join(part for part in (r['ref'], 'sent ' + r['sent'] if r['sent'] else '', shown[r['ref']], 'their number ' + r['theirs'] if r['theirs'] else '') if part) + '\n' for r in broker['requests'])
                   for broker in found['brokers'])
-          + str(found['matching']) + ' brokers match.' + (' Showing the first 50.' if found['matching'] > 50 else ''))
+          + str(found['matching']) + (' broker matches.' if found['matching'] == 1 else ' brokers match.') + (' Showing the first 50.' if found['matching'] > 50 else ''))
     if found.get('self_service'):
         print('\nSelf-service only. No drafts, automatic submissions or follow-ups.')
         for row in found['self_service']:
@@ -824,7 +831,9 @@ def do_skip(state, text, undo):
     if 'set_aside' in done:
         return print('Set aside, not sent: ' + (', '.join(done['set_aside']) or 'nothing was waiting to go for that request') + '.')
     names = done['brokers']
-    print(('No longer skipping ' if undo else 'Skipping ') + str(len(names)) + ' brokers' + (': ' + ', '.join(names[:8]) + (' ...' if len(names) > 8 else '') if names else '.'))
+    if not names:  # a misspelled name would otherwise pass for a company that is never written to
+        raise errors.Oops('No broker on your list has "' + text.strip() + '" in its name, so nothing was changed. "find" shows the names.')
+    print(('No longer skipping ' if undo else 'Skipping ') + str(len(names)) + ' broker' + 's' * (len(names) != 1) + (': ' + ', '.join(names[:8]) + (' ...' if len(names) > 8 else '')))
 
 
 def do_fix(state, text, email, page, undo):

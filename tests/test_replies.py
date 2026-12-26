@@ -1929,3 +1929,60 @@ class ReplyTests(FdbCase):
             'Please disregard my previous message. After further review, we do not maintain consumer data for anyone outside of the United States. Otherwise, we do not have any of your information on file.': 'no_record',
         }.items():
             self.assertEqual(replies.classify(text), kind, text)
+
+    def test_replies_reported_on_issue_199_on_26_december(self):
+        for text, kind in {
+            "Also, to process request via email, we are required to verify the identity of the data subject. For identity verification please provide the following details in connection with data subject rights request: * Confirm data subject's geographical location, while data subject data was collected by Example Co (US, India, SA, Europe, Other please confirm the other country) * Describe the nature of data subject relationship with Example Co (employee, ex-employee, job applicant, contractor, customer or specify if others) * Confirm that the email ID you shared of data subject is registered email ID with Example Co.": 'wants_details',
+            "Also, to process request via email, we are required to verify the identity of the data subject. For identity verification please provide the following details in connection with data subject rights request: * Confirm data subject's geographical location * Describe the nature of data subject relationship with Example Co (employee, customer or specify if others). If you are submitting on behalf of someone else, please provide a signed Letter of Authorization or Power of Attorney.": 'wants_details',
+            'We received your request, but do not have these details in our system. The details will not be published, shared or sold': 'no_record',
+            'I cannot locate a matching record.': 'no_record',
+            'We have not been able to locate or verify any personally identifiable information associated with you in our records. As such, there is no data available for deletion. We will keep a log of this request to ensure your data remains deleted.': 'no_record',
+            'Delete Request: We have searched our records and resolved this request.': 'done',
+            'We have processed your request to opt out of the sale of your personal information, subject to any exceptions provided for in applicable law.': 'suppressed',
+            'We received your request to delete. Because you did not use the confirmation link within 7 days, we could not complete the deletion. We have, however, stopped selling or sharing the personal information in our records that matches this email address.': 'suppressed',
+            'Thank you for your request. Please click here https://forms.example/request to fill out a request form. These requests cannot be made through privacy@broker.example': 'use_form',
+            "Confirmation: You've opted out of the sale/sharing of personal data at Example Co": 'suppressed',
+            'Whether you write for yourself or on behalf of someone else, please send a copy of your passport.': 'wants_id',
+            'If you are writing for yourself or on behalf of someone else, please send your passport.': 'wants_id',
+            'If you are writing on behalf of someone else, send a power of attorney. Please also send a copy of your ID.': 'wants_id',
+            'If you are writing on behalf of someone else, send a power of attorney, and we need your passport.': 'wants_id',
+            'Please send a notarized power of attorney.': 'wants_id',
+            'If you have opted out of the sale of data, that stays. Your request has been completed.': 'done',
+            'Your personal data has been deleted from our records.': 'done',
+            'Hi Avery, I cannot locate a matching record. Thanks, Sam': 'no_record',
+            'Hi. Please click here <https://forms.example/request> to fill out a request form. We received your email. These requests cannot be made through privacy@broker.example': 'use_form',
+            "Privacy Request Update. Confirmation: You've opted out of the sale/sharing of personal data at Example Co.": 'suppressed',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        # A search that lacks something, a question, a condition or a promise closes nothing.
+        for text, never in (
+            ('Without your address we cannot locate a matching record.', ('done', 'no_record', 'suppressed')),
+            ('Hi, without your postal address, we cannot locate a matching record.', ('done', 'no_record', 'suppressed')),
+            ('I cannot locate a matching record. Can you give another email address?', ('done', 'no_record', 'suppressed')),
+            ('I cannot locate a matching record. Please reply with your previous address.', ('done', 'no_record', 'suppressed')),
+            ('We cannot locate a matching record yet.', ('done', 'no_record', 'suppressed')),
+            ('We cannot locate any record of your request.', ('done', 'no_record', 'suppressed')),
+            ('You gave no address, so we cannot locate a matching record.', ('done', 'no_record', 'suppressed')),
+            ('We cannot locate a matching record. Our team is still searching.', ('done', 'no_record', 'suppressed')),
+            ('If we do not have your details in our system, nothing happens.', ('done', 'no_record', 'suppressed')),
+            ('We do not have your information in our system long enough to matter.', ('done', 'no_record', 'suppressed')),
+            ('We stopped selling personal information in 2023.', ('done', 'no_record', 'suppressed')),
+            ('If you have opted out of the sale of your data, we will write to you.', ('done', 'no_record', 'suppressed')),
+            ('We have received your request to opt out of the sale of your personal information.', ('done', 'no_record', 'suppressed')),
+            ('Do Not Sell Request: We have searched our records and resolved this request.', ('done', 'suppressed')),
+            ('We have searched our records and resolved this request. However, your request is denied.', ('done', 'no_record', 'suppressed')),
+            ('We will process your request to opt out of the sale of your personal information within 15 days.', ('done', 'no_record', 'suppressed')),
+            ('We have not stopped selling your personal information.', ('done', 'no_record', 'suppressed')),
+            ('We received your request. If you are writing on behalf of someone else, please provide a power of attorney.', ('wants_id',)),
+            ('We received your request. Requests cannot be made through a third party.', ('use_form',)),
+            ('We received your request. Please click here https://forms.example/x to fill out our feedback form.', ('use_form',)),
+        ):
+            self.assertNotIn(replies.classify(text), never, text)
+
+    def test_a_late_denial_never_reopens_a_deletion(self):
+        """CB Insights sent "Privacy Request Denied" for a link nobody opened, and the deletion notice on its own (issue 199)."""
+        request = self.sent_request()
+        denied, deleted = 'Privacy Request Denied. Your request has been denied.', 'We deleted the personal data.'
+        replies.read_reply(self.state, request['ref'], deleted)
+        replies.read_reply(self.state, request['ref'], denied)
+        self.assertEqual(request['state'], 'done')

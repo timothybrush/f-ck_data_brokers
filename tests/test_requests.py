@@ -167,7 +167,7 @@ class RequestTests(FdbCase):
             self.assertEqual(cli.main(['sent', 'all']), 0)
         state, said = storage.load(), shown.getvalue()
         name = state['brokers'][alpha['broker']]['name']
-        self.assertIn('Skipping 1 brokers: ' + name, said)
+        self.assertIn('Skipping 1 broker: ' + name, said)
         self.assertEqual((alpha['ref'] in state['requests'], state['skip']), (False, [alpha['broker']]), 'thrown away, as when skipped by name')
         self.assertNotIn(name, (Path(self.folder.name) / 'outbox' / 'send.html').read_text(encoding='utf-8'))
         self.assertEqual(said.split('Marked as sent:')[1].split(), [beta['ref']])

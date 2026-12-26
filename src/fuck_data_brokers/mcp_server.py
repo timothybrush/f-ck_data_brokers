@@ -68,7 +68,8 @@ MOST = 500  # letters in one call: enough for the whole list in a few calls, and
 def how_many(args, default):
     """The limit an assistant gave, as a number from 1 to MOST. A negative one once sent all but the last letter."""
     try:
-        number = int(str(args.get('limit') or default).strip())
+        given = args.get('limit')
+        number = int(str(default if given in (None, '') else given).strip())  # a 0 sent as a number is refused like "0", not read as the default
     except ValueError:
         number = 0
     if not 1 <= number <= MOST:

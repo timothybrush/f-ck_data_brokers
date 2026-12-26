@@ -85,7 +85,7 @@ class CliTests(FdbCase):
             self.assertEqual(cli.main(['skip', 'broker 7', '--undo']), 0)
         text = shown.getvalue()
         self.assertIn('Example Broker 7  <privacy@broker7.example.com>  not asked yet', text)
-        self.assertIn('Skipping 1 brokers: Example Broker 7', text)
+        self.assertIn('Skipping 1 broker: Example Broker 7', text)
         self.assertIn('Wrote 29 letters', text)
         self.assertIn('any second email, locality, region and country or territory you supplied', text)
         result = mcp_server.mcp_reply({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'fdb_find_brokers', 'arguments': {'text': 'broker 7'}}})['result']

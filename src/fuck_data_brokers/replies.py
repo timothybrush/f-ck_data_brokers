@@ -25,7 +25,15 @@ SUPPRESSION = (r'\b(?:your (?:personal )?(?:data|information|listing|record|prof
                # not happened.
                r'|(?:has|have) (?:now |already )?been added to (?:our|the|its|their) (?:internal |global |permanent )?(?:suppression|opt[- ]?out) list'
                r"|(?:we(?: have|['’]ve)?|and(?: have)?) (?:now |also )?added (?:you|your|this|the|them|their)\b[^.!?;]{0,60}? to (?:our|the|its) (?:internal |global |permanent )?(?:suppression|opt[- ]?out) list"
-               r'|(?:is|are) suppressed (?:in|from) (?:our|its|their|all)\b)\b')
+               r'|(?:is|are) suppressed (?:in|from) (?:our|its|their|all)\b'
+               # Issue 199: "We have processed your request to opt out of the sale of your personal information", "You've opted out of
+               # the sale/sharing of personal data at [company]" and "We have, however, stopped selling or sharing the personal
+               # information in our records that matches this email address". Only yours: "we stopped selling personal data in 2023"
+               # is about the company, and "if you have opted out" has not happened.
+               r'|we (?:have )?(?:processed|completed|honou?red) your request to opt[- ]?out of (?:the )?(?:sale|sharing)\b'
+               r"|(?<!\bif )(?<!\bonce )(?<!\bwhen )(?<!\bafter )(?<!\buntil )(?<!\bunless )(?<!\bthat )(?<!\bwhether )you(?: have|['’]ve) (?:now |successfully )?opted[- ]?out of (?:the )?(?:sale|sharing)\b"
+               r"|we(?: have|['’]ve)?,?(?: (?:however|also|now|already|since),?)? stopped (?:selling|sharing)(?: (?:or|and) (?:selling|sharing))? "
+               r'(?:your (?:personal )?(?:information|data)|the personal (?:information|data) (?:in our records )?(?:that matches|matching|associated with|about) (?:you|your|this|the)))\b')
 
 EXTRA_DETAILS = r'(?:additional|more|further) (?:information|details|identifiers)\b'
 # More ways a broker asks for details, beside the rule below that reads "we need" and "please provide": a demand it
@@ -88,7 +96,9 @@ KEPT = r'(?:stored|held|processed|used|kept|retained|maintained)'
 A_REQUEST = r'(?:this |your |the )?(?:(?:privacy|deletion|removal|erasure|data) )?request'
 MARKED_COMPLETE = (r'\b(?:(?:we have|we\'ve) (?:now |since |already )?(?:marked ' + A_REQUEST + r' (?:as )?(?:complete|completed|processed)'
                    r'|taken (?:the |appropriate |necessary |required |requested )?action (?:as )?per ' + A_REQUEST + r')'
-                   r'|(?:this|your|the) (?:(?:privacy|deletion|removal|erasure|data) )?request (?:has been|was) (?:now |since |already )?marked (?:as )?(?:complete|completed|processed))'
+                   r'|(?:this|your|the) (?:(?:privacy|deletion|removal|erasure|data) )?request (?:has been|was) (?:now |since |already )?marked (?:as )?(?:complete|completed|processed)'
+                   # Issue 199: "Delete Request: We have searched our records and resolved this request."
+                   r'|we have searched our records and resolved ' + A_REQUEST + r')'
                    r'(?= *(?:[.!?;]|$))')
 # What a broker's reply usually means. Checked in this order; the first match wins.
 # A German reply that nothing about you was found: "konnten wir keinen aktiven, auf die u. g. Person eindeutig zuordenbaren
@@ -154,6 +164,18 @@ TURKISH_FROM = (r'(?:(?:(?:' + TURKISH_US + r' )?(?:sistem(?:ler)?imizden|sistem
 DELETED_IN_TURKISH = (
     TURKISH_START + r'(?:(?:tüm |bütün )?(?:kişisel )?veri(?:leri)?niz|(?:tarafınıza|size|şahsınıza) ait (?:tüm |bütün )?(?:kişisel )?veriler)'
     r'(?: ' + TURKISH_FROM + r'(?:silindi|(?:silinmiş ve )?(?:silinmiştir|yok edilmiştir|imha edilmiştir))|i ' + TURKISH_FROM + r'sildik)(?= *(?:[.!;]|$))')
+# Issue 199: "I cannot locate a matching record", "We received your request, but do not have these details in our system" and "we
+# have not been able to locate or verify any personally identifiable information associated with you in our records". Each
+# ends its sentence. A search that lacks something ("without your address we cannot locate a record") found nothing out, and
+# a reply that also asks a question or asks you to send something is left to the other rules.
+LACKING = r'(?![^.!?;]{0,300}\b(?:without|unless|until|because|since|as|if|so|therefore|only|based|yet|still)\b)'
+NOTHING_LOCATED = (
+    r'^(?!.*\?)(?!.*\b(?:please|kindly|you (?:must|need to|will need to|have to)) (?:\w+ )?(?:provide|send|supply|share|give|reply|respond|confirm|verify|submit|complete|resubmit)\b)'
+    r'(?:.*?[.!?;] )??' + LACKING + r'[^.!?;]{0,160}?'
+    r'(?:\b(?:we|i) (?:cannot|can ?not|can[\'’]?t) (?:locate|find) (?:a|any) (?:matching )?(?:personal )?(?:records?|data|information|match)'
+    r'|\b(?:we|i|but|and) do not have (?:these|those|your) (?:personal )?(?:details|data|information|records?) (?:in|on|within) our (?:systems?|records|databases?|files)'
+    r'|\b(?:we|i) have not been able to (?:locate|find|identify)(?: or (?:locate|find|identify|verify))? any personal(?:ly identifiable)? (?:information|data) (?:associated with|relating to|about|on) you)'
+    r'(?: (?:in|on|within) (?:our|its|their) (?:systems?|records|databases?|files))?(?= *(?:[.!;]|$))')
 REPLY_RULES = [
     ('bounced', r'\b(?:undeliverable|delivery (?:status notification|has failed|failed|incomplete)|could ?n[o\']t be delivered|undelivered mail returned|failed permanently|host or domain name not found|address (?:not found|couldn\'?t be found)|mailbox (?:unavailable|not found|is full)|user unknown|no such (?:user|recipient|address)|recipient address rejected|mailer-daemon)\b'),
     # A deletion they state. "Processed" and "completed" say less and are read further down, after the demands.
@@ -196,6 +218,7 @@ REPLY_RULES = [
     # "Based on the information you provided, we were unable to accurately locate a matching record in our databases."
     ('no_record', r'\bwe (?:were|are|have been) unable to (?:accurately|positively|successfully) (?:locate|find) (?:a|any) matching (?:personal )?(?:records?|data|information)'
                   r'(?: (?:in|on|within) (?:our|its|their) (?:systems?|records|databases?|files))?(?= *(?:[.!?;]|$))'),
+    ('no_record', NOTHING_LOCATED),
     ('no_record', NOTHING_IN_GERMAN),
     ('done', DELETED_IN_TURKISH),
     ('no_record', NOTHING_IN_TURKISH),
@@ -299,6 +322,10 @@ REPLY_RULES = [
     ('use_form', FORM_REDIRECT),
     # Issue 199: Cuebiq's "please resubmit your request with the Mobile Advertising ID of your device via the privacy request form".
     ('use_form', r'\bplease (?:re-?)?submit your (?:privacy |deletion )?request\b[^.!?;]{0,80}?\b(?:via|through|using|on) (?:the|our) (?:privacy |online |web ?)?(?:request )?form\b'),
+    # Issue 199: Zeta Global's "please click here <form> to fill out a request form ... These requests cannot be made through
+    # privacy@...". The link stands between the two halves, and its dots end no sentence.
+    ('use_form', r'\bplease click here\b[^!?]{0,400}?\bto (?:fill (?:out|in)|complete|submit) (?:a|the|our) (?:[\w-]+ ){0,3}?(?:request|privacy|deletion|removal|erasure|opt[- ]?out) form\b'
+                 r'|\brequests? (?:cannot|can ?not|can[\'’]?t) be (?:made|submitted) (?:through|via|by|at) (?:e-?mail\b|this (?:e-?mail|address|mailbox|inbox)\b|[\w.+-]{1,64}@)'),
     ('refused', r'\b(?:unable to (?:process|verify|honou?r|complete|fulfil)|cannot (?:process|verify|honou?r|complete|fulfil)|can\'?t (?:process|verify)|(?:is|has been|are) (?:denied|declined|rejected)|we (?:deny|decline)|we (?:reject|refuse) (?:your|the|this|that|such|any|all)(?: [\w\'-]+){0,3}? (?:requests?|submissions?|inquir(?:y|ies)|enquir(?:y|ies)|applications?|demands?)\b|we(?: are|[\'’]re) (?:denying|declining|rejecting|refusing)(?: (?:your|the|this|that|such|any|all))?(?: [\w\'-]+){0,3}? (?:requests?|submissions?|inquir(?:y|ies)|enquir(?:y|ies)|applications?|demands?)\b|not (?:subject to|covered by|applicable)|does not apply|exempt|(?:only|solely) (?:to|for) residents|will not be (?:taking action|acting) on|(?:have|has|had|was|were) (?:now )?(?:been )?(?:closed|cancell?ed)\b[^.!?;]{0,40}?\bwithout (?:taking|having taken) (?:any )?action)\b|\b(?:have|has) not (?:been )?(?:deleted|removed|erased|processed)\b|\bcannot be (?:deleted|removed|erased|processed|completed|honou?red)\b'
                 # A refusal said outright read as a receipt or as unclear: "your request has been refused", "we have declined
                 # your request", "Example declines your request", "our formal refusal of your deletion request". Only the broker
@@ -578,12 +605,19 @@ QUESTION_POINTER = (
     r'(?:(?!\b(?:submit\w*|opt(?:ing)?[- ]?out|exercis\w*|requests?|requesting|delet\w*|eras\w*|remov\w*|choices|complet\w*|form\b|fill\b)\b)[^.!?;:]){0,120}?'
     r',? (?:please |kindly )?(?:visit|see|review|read|refer to|consult) (?:our|the) privacy (?:cent(?:er|re)|policy|notice|statement|choices|portal)\b'
     r'(?![^.!?;]{0,120}?\b(?:submit\w*|opt(?:ing)?[- ]?out|exercis\w*|requests?|requesting|delet\w*|eras\w*|remov\w*|choices|complet\w*|form\b|fill\b)\b)')
-SET_ASIDE = {'done': NOT_SAID + '|' + NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + ONLY_IF_HELD + '|' + WILL_TELL + '|' + CHECK_LATER, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN,
+# Issue 199: EXL asks for a signed letter of authorization or a power of attorney only from someone who writes for another person.
+# "Whether you write for yourself or on behalf of someone else, send your passport" asks you too, and stays.
+FOR_ANOTHER = r'\b(?:on behalf of|for (?:someone|somebody|anyone) else|for another (?:person|individual)|(?:as )?an? authori[sz]ed agent)\b'
+AGENT_ONLY = (r'\b(?:if|when|where) (?:you|the request|this request|a request|submitting|acting)\b(?![^.!?;]{0,300}\b(?:yourself|your own|or (?:as|on|for|an?)\b))[^.!?;]{0,80}?' + FOR_ANOTHER + TO_THE_END
+              + r'|\b(?:letter of authori[sz]ation|power of attorney)\b[^.!?;,]{0,80}?\b(?:if|when) (?:you|the request|this request|submitting|acting)\b(?![^.!?;]{0,300}\b(?:yourself|your own|or (?:as|on|for|an?)\b))[^.!?;]{0,80}?' + FOR_ANOTHER)
+# "There is no data available for deletion" beside "to ensure your data remains deleted" says nothing was there to delete.
+NOTHING_TO_DELETE = r'\bthere is no (?:personal )?(?:data|information) available (?:for deletion|to delete)\b'
+SET_ASIDE = {'wants_id': AGENT_ONLY, 'done': NOT_SAID + '|' + NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + ONLY_IF_HELD + '|' + WILL_TELL + '|' + CHECK_LATER, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN,
              'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME + '|' + POLICY_POINTER + '|' + QUESTION_POINTER + '|' + MORE_DETAILS_OPTION, 'click_link': UNSUBSCRIBE_OPTION + '|' + OTHER_EMAIL_OPTION + '|' + LINK_AFTER_FORM}
 SET_ASIDE['suppressed'] = SET_ASIDE['done'] + r'|\bwhether\b[^.!?;]*'
 # What rules a reading out wherever it is said in the reply. Both close a request, and a wrong close costs far more than a
 # reply left for you to read, so either one gives way to a denial or a hedge anywhere in it.
-NOT_IF = {'done': DENIED + '|' + HEDGED, 'no_record': HEDGED + '|' + SEARCH_CONTINUES,
+NOT_IF = {'done': DENIED + '|' + HEDGED + '|' + NOTHING_TO_DELETE, 'no_record': HEDGED + '|' + SEARCH_CONTINUES,
           'suppressed': DENIED + '|' + HEDGED + r'|' + STILL_OPEN_WORDS
                         + r'|\b(?:unsuccessful|failed|not (?:yet )?(?:been )?(?:blocked|opted out|successful))\b'
                         + r'|' + SUPPRESSION + r'(?: of [^.!?;]{0,120}?)? *(?:\?|(?:only )?(?:if|once|when|after|unless)\b)'}
