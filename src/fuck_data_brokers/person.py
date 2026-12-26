@@ -33,6 +33,8 @@ def set_profile(state, name, email, city, region, country, place, email2='', rep
             profile['batch_country'] = previous['batch_country']
         if previous.get('batch_state') and not profile['region']:
             profile['batch_state'] = previous['batch_state']
+    if previous.get('language'):
+        profile['language'] = previous['language']
     state['profile'] = profile
     return state['profile']
 

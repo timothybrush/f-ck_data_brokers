@@ -116,6 +116,35 @@ def local_reply(profile, request, kind):
     return optouts.filled(body, clock.day(request['sent_at']) + ' (' + request['ref'] + ')')
 
 
+# The text two German speakers reviewed (issue 122). docs/german-letter-review.md has it too, and a test compares them.
+GERMAN_SUBJECT = 'Antrag auf Löschung (Art. 17 DSGVO) und Widerspruch gegen Direktwerbung (Art. 21 DSGVO): ['
+GERMAN_REQUEST = (
+    'Sehr geehrte Damen und Herren,',
+    'hiermit mache ich als betroffene Person meine Rechte nach der Datenschutz-Grundverordnung (DSGVO) geltend.',
+    'Ich widerspreche gemäß Art. 21 Abs. 2 DSGVO der Verarbeitung meiner personenbezogenen Daten für Zwecke der Direktwerbung, einschließlich des damit verbundenen Profilings. Nach Art. 21 Abs. 3 DSGVO dürfen meine Daten danach „nicht mehr für diese Zwecke verarbeitet“ werden. Soweit Ihre Verarbeitung auf meiner Einwilligung beruht, widerrufe ich diese gemäß Art. 7 Abs. 3 DSGVO mit Wirkung für die Zukunft.',
+    'Ich verlange gemäß Art. 17 Abs. 1 DSGVO, dass Sie alle personenbezogenen Daten, die Sie über mich verarbeiten, „unverzüglich“ löschen, insbesondere nach Art. 17 Abs. 1 lit. c DSGVO aufgrund meines Widerspruchs. Bitte stellen Sie auch jede Veröffentlichung, jeden Verkauf und jede Weitergabe meiner Daten ein. Mein Antrag umfasst alle Einträge, die mich betreffen. Bitte achten Sie darauf, keine Daten namensgleicher Personen zu löschen oder zu verändern. Soweit Sie für eine dauerhafte Werbesperre Angaben über mich aufbewahren müssen, beschränken Sie diese bitte auf das unbedingt Notwendige und verwenden Sie sie ausschließlich für diesen Zweck.',
+    'Bitte teilen Sie die Löschung gemäß Art. 19 DSGVO „allen Empfängern“ mit, denen Sie meine Daten offengelegt haben, es sei denn, dies erweist sich als unmöglich oder ist mit einem unverhältnismäßigen Aufwand verbunden, und nennen Sie mir diese Empfänger. Falls Sie meine Daten öffentlich gemacht haben und zur Löschung verpflichtet sind, ergreifen Sie bitte nach Art. 17 Abs. 2 DSGVO „angemessene Maßnahmen“, um andere Verantwortliche darüber zu informieren, dass ich die Löschung aller Links zu diesen Daten sowie von Kopien oder Replikationen verlange.',
+    'Damit Sie meine Daten finden, nenne ich Ihnen folgende Angaben. Bitte verwenden Sie diese ausschließlich zur Bearbeitung meines Antrags.',
+)
+GERMAN_CLOSING = (
+    'Bitte teilen Sie mir gemäß Art. 12 Abs. 3 DSGVO unverzüglich, spätestens „innerhalb eines Monats nach Eingang des Antrags“, mit, welche Maßnahmen Sie wann ergriffen haben. Sollten Sie eine zulässige Fristverlängerung benötigen, informieren Sie mich bitte innerhalb desselben Monats über die Gründe. Falls Sie meinem Antrag ganz oder teilweise nicht nachkommen, nennen Sie mir bitte die Gründe und die Möglichkeit, Beschwerde bei einer Aufsichtsbehörde einzulegen oder einen gerichtlichen Rechtsbehelf einzulegen (Art. 12 Abs. 4 DSGVO). Falls Sie keine Daten über mich gespeichert haben, genügt eine kurze Bestätigung.',
+    'Mit freundlichen Grüßen',
+)
+GERMAN_LAWS = ('gdpr', 'at_gdpr')
+
+
+def german_letter(profile, ref):
+    emails = person.lookup_emails(profile)
+    found_by = ['- Name: ' + profile['name'], '- E-Mail-Adresse: ' + emails[0]]
+    if emails[1:]:
+        found_by.append('- Weitere E-Mail-Adresse(n): ' + ', '.join(emails[1:]))
+    if where(profile):
+        found_by.append('- Wohnort: ' + where(profile))
+    reply_only = ['Ich verwende ' + profile['email'] + ' ausschließlich für Datenschutzanfragen. Bitte nutzen Sie diese Adresse nur für Ihre Antwort '
+                  'und verknüpfen Sie sie nicht mit anderen Daten über mich.'] if profile.get('reply_only') else []
+    return GERMAN_SUBJECT + ref + ']', '\n\n'.join([*GERMAN_REQUEST, '\n'.join(found_by), *reply_only, *GERMAN_CLOSING, profile['name'], 'Referenz: ' + ref])
+
+
 def first_letter(profile, broker, law, ref, everything=None):
     """`everything` is None for a broker, True or False for a platform (all of it, or leave the account alone), and 'tel'
     for your own phone company."""
@@ -127,6 +156,10 @@ def first_letter(profile, broker, law, ref, everything=None):
         kind = 'marketing' if broker.get('category') == 'marketing' else 'profile'
         title, _ = optouts.template(regions.PLACES[profile['place']], kind=kind)
         return title + ' / Privacy Request [' + ref + ']', regional_body(profile, law, ref, broker)
+    if everything is None and law in GERMAN_LAWS and profile.get('language') == broker.get('language') == 'de':
+        subject, body = german_letter(profile, ref)
+        # A subject the company asks for on its own pages is used whatever the language of the letter (issue 24).
+        return (broker['request_subject'] + ' [' + ref + ']' if broker.get('request_subject') else subject), body
     subject = (broker.get('request_subject') or laws.LAW_NAME[law] + ' from ' + profile['name']) + ' [' + ref + ']'
     body = '\n\n'.join([
         'To the privacy contact at ' + broker['name'] + ',',
@@ -256,5 +289,6 @@ ID_WALL = 'Your web form will not accept this request without a government ident
 
 
 def with_id_wall(body, ref):
-    """A first letter that goes by email because the broker's form demanded ID says why, just before its reference."""
+    """A first letter that goes by email because the broker's form demanded ID says why, just before its reference.
+    That is written in English only, so `body` has to be the English letter."""
     return body.replace('\n\nReference ' + ref + '.', '\n\n' + ID_WALL + '\n\nReference ' + ref + '.')

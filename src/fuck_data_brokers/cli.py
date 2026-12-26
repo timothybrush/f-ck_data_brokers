@@ -24,6 +24,7 @@ COMMANDS = [
     ('setup', 'tell it who you are or configure mail', [
         ('--mail', dict(choices=['smtp', 'bridge', 'graph', 'gmail', 'clear'], help='configure SMTP and IMAP, Proton Mail Bridge or OAuth, or clear saved settings')),
         ('--simplelogin', dict(metavar='auto|ID|off', help='send through a new SimpleLogin alias per broker, a specific alias ID, or switch off')),
+        ('--language', dict(choices=['en', 'de'], help='write first letters to German-speaking brokers in German (EEA and Austria), or everything in English again')),
         ('--remember', dict(action='store_true', help='save mail credentials in the system password manager'))]), ('brokers', 'download the public list of data brokers', []),
     ('add', 'add one broker by hand', [('name', {}), ('email', {}), ('website', dict(nargs='?', default=''))]),
     ('letters', 'write deletion letters as drafts', [('--limit', dict(type=whole_number, default=20)), ('--type', dict(dest='kind', default='', metavar='TYPE', help='only one type of company, for example people-search; run "types" to see them')), ('--match', dict(default='', help='only brokers whose name contains this text')), ('--registered', dict(action='store_true', help='only brokers on a government registry, for this run')), ('--my-number', dict(action='store_true', help='prompt for your own phone number for HKJunkCall or Whoscall only')), ('--everything', dict(action='store_true', help='for a platform you name with --match: ask for all of it, your account included'))]),
@@ -150,9 +151,15 @@ def run_command(args):
     if args.command not in ('brokers', 'auto'):  # these two bring the list up to date themselves, and say what came new
         roster.keep_current(state)
     if args.command == 'setup' and args.simplelogin is not None:
-        if args.mail or args.remember:
-            raise errors.Oops('Configure your mailbox and SimpleLogin in separate setup commands.')
+        if args.mail or args.remember or args.language:
+            raise errors.Oops('Configure your mailbox, SimpleLogin and language in separate setup commands.')
         simplelogin.configure(state, args.simplelogin)
+        storage.save(state)
+        return 0
+    if args.command == 'setup' and args.language:
+        if args.mail or args.remember:
+            raise errors.Oops('Choose the language and configure your mailbox in separate setup commands.')
+        commands.do_language(state, args.language)
         storage.save(state)
         return 0
     run = {

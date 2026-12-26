@@ -98,8 +98,8 @@ def platform(sender):
     return any(under(addresses.plain_domain(sender), base) for base in PLATFORMS)
 
 
-# Replies it changed nothing for and that only the person can judge. A scheduled run may print to nobody, and each
-# message is read once, so these wait in the records until "inbox" shows them.
+# Replies it changed nothing for and that only the person can judge. A scheduled run may print to nobody, a run
+# can stop partway, and each message is read once, so these wait in the records until "inbox" shows them.
 LOOK = ('unconfirmed', 'stranger', 'unreadable', 'unclear')
 
 
@@ -444,6 +444,7 @@ def inbox(state, password=None, connect=None, missing=None, interactive=False):
         if found:
             out.append(found)
 
+    finished = False
     first = min((r['sent_at'] for r in sent.values()), default=0)
     settings = mailsettings.load(profile)
     try:
@@ -454,6 +455,7 @@ def inbox(state, password=None, connect=None, missing=None, interactive=False):
                     pick = match_header(sender, subject, ident, arrived, thread)
                     if pick:
                         consume(pick, download())
+            finished = True
             return out
         host = imap_host(profile)
         options = mailsettings.endpoint(profile, 'IMAP')
@@ -491,10 +493,13 @@ def inbox(state, password=None, connect=None, missing=None, interactive=False):
                     raw = next((item[1] for item in box.fetch(number, '(BODY.PEEK[])')[1] if isinstance(item, tuple)), None)
                     if raw is not None:
                         consume(pick, raw)
+        finished = True
     except ssl.SSLCertVerificationError:
         raise errors.Oops(mailsettings.CERT_HELP) from None
     except imaplib.IMAP4.error as problem:
         raise errors.Oops('Your mailbox said no (' + str(problem)[:120] + '). It wants an app password, and mail-app access (IMAP) switched on in your email settings.')
     finally:  # mail already acted on stays recorded when a run stops partway; read again, a refusal would count twice
         state['read'] = sorted(seen)
+        if not finished:  # the caller never gets the list, and no later run reads this mail again
+            set_aside(state, out)
     return out

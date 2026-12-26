@@ -10,7 +10,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from . import VERSION, addresses, batch, cloudmail, coverage, errors, formcheck, inbound, kinds, laws, mailsettings, outbound, pages, person, prompts, records, regions, registry, replies, roster, storage, telecom, tracker
+from . import VERSION, addresses, batch, cloudmail, coverage, errors, formcheck, inbound, kinds, laws, mailsettings, outbound, pages, person, prompts, records, regions, registry, replies, roster, storage, telecom, templates, tracker
 
 
 def pick_place(default):
@@ -120,10 +120,27 @@ def do_setup(state, mail=None, remember=False):
         print('Use "optout-all --preview" to see brokers with evidence for your location and "optout-all" to review them together.')
     if rewritten:
         print(str(len(rewritten)) + ' letter' + 's' * (len(rewritten) != 1) + ' not sent yet now carry these details.')
+    if person.law_of(state) in templates.GERMAN_LAWS and not saved.get('language'):
+        print('Read German? German-speaking brokers can get their first letter in German: run "setup --language de".')
     if old['place'] == 'california':
         print('\n' + person.DROP_TIP)
     if mail:
         configure(saved, mail, remember)
+
+
+def do_language(state, language):
+    profile = person.need_profile(state)
+    if language == 'de' and person.law_of(state) not in templates.GERMAN_LAWS:
+        raise errors.Oops('The German letter is only for people who chose the European Union or Austria in setup. Letters for the place you chose stay as they are.')
+    profile.pop('language', None)
+    if language == 'de':
+        profile['language'] = language
+    rewritten = len(tracker.redraft(state))
+    # Said where the choice is made: a broker that answers in German is not read yet, and would get a reminder as if it had not answered.
+    print('First letters to German-speaking brokers are now written in German. Other brokers, reminders, answers and forms stay in English.\n'
+          'Most replies in German are not read yet. They are shown to you as unclear: read those yourself.' if language == 'de'
+          else 'First letters are no longer written in German.')
+    print(str(rewritten) + ' unsent letter' + 's' * (rewritten != 1) + ' written again.')
 
 
 def do_import(state):
@@ -486,13 +503,17 @@ def do_send(state, limit=20):
         done = []
     else:
         done = deliver(state, limit, allow_new)
+    refused = [line for line in done if tracker.REFUSED in line]
+    done = [line for line in done if line not in refused]
+    if refused:
+        print('Not sent: ' + ', '.join(refused))
     if done:
         print('Sent: ' + ', '.join(done) + '\nThe clock is running. They hate that.')
     elif declined_new:
         print('\nNothing was sent. Look the companies up with "find", skip any you do not want, then run "send" or "letters" again.')
     elif held_new:
         print('\nNew first letters were not sent: nobody was there to answer. Run "send" at a terminal once to answer; follow-ups are sent without it.')
-    else:
+    elif not refused:
         print('No email to send with this limit.' if limit <= 0 else 'No email is waiting for automatic sending.')
         forms_hint(state)
     if declined_new and done:
@@ -571,7 +592,7 @@ def do_inbox(state):
         found = inbound.inbox(state, mail_password(state['profile'], 'IMAP'), missing=missing)
     print('\n\n'.join(item['broker'] + ': ' + item['meaning'] for item in found) or 'No new replies.')
     if state.get('to_read'):
-        print('\nSet aside by an automatic run, for you to read in your mailbox:\n' + '\n'.join(state.pop('to_read')))
+        print('\nSet aside by an earlier run, for you to read in your mailbox:\n' + '\n'.join(state.pop('to_read')))
     if missing:
         print('\n' + inbound.MISSING_FOLDERS + ', '.join(missing))
     if any(item['answer'] and item['answer'].get('to', True) for item in found):
@@ -949,8 +970,9 @@ def do_checkform(state, ref, url=''):
 def do_auto(state, limit, send, read):
     done = tracker.routine(state, limit, send, read)
     for label, value, page in [('Brokers new to the list: ', done['new_brokers'], None), ('Letters written:         ', done['letters_written'], None), ('Reminders written:       ', done['reminders_written'], None),
-                               ('Sent:                    ', sum('(bounced' not in s for s in done['sent']), None), ('Waiting for you to send: ', done['waiting_to_send'], 'send_page'), ('Forms waiting for you:   ', done['forms_waiting'], 'forms_page')]:
+                               ('Sent:                    ', sum('(bounced' not in s and tracker.REFUSED not in s for s in done['sent']), None), ('Waiting for you to send: ', done['waiting_to_send'], 'send_page'), ('Forms waiting for you:   ', done['forms_waiting'], 'forms_page')]:
         print(label + str(value) + ('   ' + done[page] if page and value else ''))
+    print(''.join('Not sent: ' + line + '\n' for line in done['sent'] if tracker.REFUSED in line), end='')
     if done['complaints_ready']:
         print('Brokers to complain about: ' + str(done['complaints_ready']) + '   run "chase" to see where')
     print('\n'.join(done['notes']), end='\n' if done['notes'] else '')

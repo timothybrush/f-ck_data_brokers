@@ -110,6 +110,8 @@ You do not need to pay for an email service. Pick whichever is easier.
 
 **Let the tool send them.** Run `python fuck_data_brokers.py send`. It knows the servers for Gmail, Yahoo and iCloud. For other providers, enter the sending server when asked. You can include a port, for example `127.0.0.1:1025`. Use your provider’s *app password*. By default the tool forgets it when it exits.
 
+If your mail server refuses one letter, for example as spam or because the broker’s mailbox is full, that letter stays queued, the result says why and the others still go. The next run tries it after the rest. Three refusals in a row stop the run.
+
 ### Proton Mail Bridge and custom servers
 
 Run `python fuck_data_brokers.py setup --mail bridge` to save the servers and usernames shown in Bridge. The defaults are SMTP at `127.0.0.1:1025` and IMAP at `127.0.0.1:1143`, both using STARTTLS. Match the ports and connection modes in [Bridge settings](https://proton.me/support/comprehensive-guide-to-bridge-settings). Use the password Bridge generates. If certificate verification fails, export Bridge’s TLS certificate and choose its PEM file inside your home directory in setup. For a certificate stored elsewhere, set `FDB_MAIL_CA_FILE`. Keep the private key separate. The tool checks the server’s name and certificate before login.
@@ -162,7 +164,17 @@ Run it once a week and the whole list is covered in a few months without you thi
 0 9 * * 1  python3 /path/to/fuck_data_brokers.py auto
 ```
 
-It can read the replies too. `python fuck_data_brokers.py inbox`, or `auto --inbox`, signs in to your mailbox with the same app password, only looks, and acts only on mail from the broker's own domain that names your request. No app password? Paste each reply into `reply`. It reads your spam folder too, because brokers' replies land there. If a mail rule files their replies into a folder, set `FDB_IMAP_FOLDERS` to the folders to read, for example `INBOX,Brokers,Junk` (IMAP only).
+To send from the schedule, put the password and the command in a small script and run that from cron:
+
+```
+#!/bin/sh
+export FDB_SMTP_PASS='your app password'
+python3 /path/to/fuck_data_brokers.py auto --send
+```
+
+Run `send` by hand once first and answer the question it asks. Until then a scheduled run writes letters and holds them. If you write the script on Windows, save it with Unix line endings (LF). Otherwise the shell reads `--send` as `--send` plus an invisible carriage return and fails with "unrecognized arguments" or "invalid choice". On the server, `dos2unix script.sh` fixes it. Keep the script private (`chmod 600`), since it holds your app password.
+
+It can read the replies too. `python fuck_data_brokers.py inbox`, or `auto --inbox`, signs in to your mailbox with the same app password, only looks, and acts only on mail from the broker's own domain that names your request. No app password? Paste each reply into `reply`. It reads your spam folder too, because brokers' replies land there. If a mail rule files their replies into a folder, set `FDB_IMAP_FOLDERS` to the folders to read, for example `INBOX,Brokers,Junk` (IMAP only). If the connection drops partway, mail it already read that needs your own look is kept: `status` lists it and the next `inbox` shows it.
 
 A broker that reports a successful opt-out may still hold your information. The request list shows **opted out, deletion unconfirmed** separately. That finishes an opt-out form like [OpenPeopleSearch’s](https://openpeoplesearch.com/Consumer). An email request for deletion still gets a reminder if the broker never confirms deletion.
 
@@ -426,6 +438,8 @@ Pick where you live in setup. The tool uses that choice to select local brokers 
 **In California?** Use the state's own free service too: [DROP](https://privacy.ca.gov/drop/). One request there reaches every broker registered in California, and they have to check it again at least every 45 days. This tool still covers brokers registered elsewhere, and it reads and answers what brokers write back.
 
 **In Austria?** Choose Austria for the EU broker list and the English GDPR letter. The [DSB explains how to file a complaint in German](https://dsb.gv.at/eingabe-an-die-dsb/beschwerde). For personally addressed advertising mail, `more` explains who receives your details if you join the [WKO Robinsonliste](https://www.wko.at/robinsonliste).
+
+**Letters in German.** If you live in the EEA or Austria, run `python fuck_data_brokers.py setup --language de`. First letters to brokers marked as German-speaking then use the [reviewed German text](docs/german-letter-review.md), and unsent ones are written again. Every other broker still gets English, and so do reminders, answers and forms for now. Most replies in German come back as `unclear`, so read those yourself. `setup --language en` switches back.
 
 **In Türkiye?** Choose Türkiye in setup. The letter asks the broker to erase or destroy your data under Articles 7 and 11 of [Law No. 6698 (KVKK)](https://www.kvkk.gov.tr/Icerik/6649/Personal-Data-Protection-Law). It also asks whether the broker processes your data and which third parties received it. The request is in Turkish and English.
 

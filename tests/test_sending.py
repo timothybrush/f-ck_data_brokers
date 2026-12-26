@@ -4,12 +4,13 @@ import contextlib
 import getpass
 import io
 import os
+import smtplib
 import ssl
 import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import commands, errors, laws, menu, outbound, pages, person, prompts, roster, storage, templates, tracker
+from fuck_data_brokers import commands, errors, laws, mcp_server, menu, outbound, pages, person, prompts, roster, storage, templates, tracker
 
 from .support import FdbCase, REGISTRY
 
@@ -334,3 +335,111 @@ class BrokerAddressTests(FdbCase):
         self.assertTrue(outbound.sending_limit((550, b'5.4.5 Daily user sending limit exceeded.')))
         self.assertTrue(outbound.sending_limit((421, b'4.7.0 Try again later')))
         self.assertFalse(outbound.sending_limit(None))
+
+    def send_refusing(self, refuse, limit=20):
+        seen, server, no_wait = self.mail_server()
+        seen['tried'] = []
+        with server, no_wait:
+            deliver = smtplib.SMTP.send_message
+
+            def send_message(connection, message):
+                seen['tried'].append(message['To'])
+                if message['To'] in refuse:
+                    raise refuse[message['To']]
+                return deliver(connection, message)
+
+            with mock.patch.object(smtplib.SMTP, 'send_message', send_message):
+                try:
+                    return seen['tried'], tracker.send_all(self.state, limit, 'x'), ''
+                except errors.Oops as problem:
+                    return seen['tried'], [], str(problem)
+
+    def five_letters(self):
+        person.set_profile(self.state, 'Avery Exampleton', 'avery@gmail.com', '', '', '', 'other')
+        roster.import_registry(self.state, REGISTRY)
+        made = tracker.prepare(self.state, 5)
+        return made, [self.state['brokers'][r['broker']]['email'] for r in made]
+
+    def test_a_letter_the_mail_server_refuses_stays_queued_and_never_holds_up_the_rest(self):
+        """The first letter in the queue was tried first on every run, so one refused as spam stopped them all for good."""
+        made, to = self.five_letters()
+        spam = {to[0]: smtplib.SMTPDataError(554, b'5.7.1 Message rejected as spam')}
+        tried, done, stopped = self.send_refusing(spam, limit=2)
+        self.assertEqual((tried, stopped), (to[:2], ''))
+        self.assertEqual(done[0], made[1]['ref'])
+        self.assertTrue(done[1].startswith(made[0]['ref'] + ' (refused: ') and 'rejected as spam' in done[1], done)
+        self.assertEqual([r['state'] for r in made], ['draft', 'sent', 'draft', 'draft', 'draft'])
+        self.assertEqual(storage.load()['requests'][made[0]['ref']]['state'], 'draft')
+        # With a limit, a refused letter must not take the place of one that was never tried.
+        self.assertEqual(self.send_refusing(spam, limit=2)[0], to[2:4])
+        self.assertEqual(self.send_refusing({})[0], [to[4], to[0]], 'it is tried again, after the others')
+        self.assertEqual([r['state'] for r in made], ['sent'] * 5)
+
+    def test_a_full_mailbox_is_the_brokers_and_not_your_sending_limit(self):
+        made, to = self.five_letters()
+        full = (552, b'5.2.2 The mailbox is over quota')
+        tried, done, stopped = self.send_refusing({to[0]: smtplib.SMTPRecipientsRefused({to[0]: full}), to[1]: smtplib.SMTPDataError(*full)})
+        self.assertEqual((tried, stopped), (to, ''))
+        self.assertEqual([r['state'] for r in made], ['draft', 'draft', 'sent', 'sent', 'sent'], 'a full mailbox is not a dead address either')
+        self.assertTrue(outbound.sending_limit((550, b'5.2.2 Submission quota exceeded')), 'some providers use this code for your own quota')
+
+    def test_three_refusals_in_a_row_stop_the_run_and_the_next_one_starts_with_other_letters(self):
+        made, to = self.five_letters()
+        spam = {address: smtplib.SMTPDataError(554, b'5.7.1 Message rejected as spam') for address in to[:3]}
+        tried, _, stopped = self.send_refusing(spam)
+        self.assertEqual(tried, to[:3])
+        self.assertIn('rejected as spam', stopped)
+        self.assertEqual([r['state'] for r in made], ['draft'] * 5)
+        self.assertEqual(self.send_refusing(spam)[0][:2], to[3:])
+
+    def test_a_refused_letter_is_not_reported_as_sent(self):
+        made, to = self.five_letters()
+        refused = made[0]['ref'] + ' (refused: 5.7.1 spam; still queued)'
+        tracker.accept_letters_warning(self.state)
+        with mock.patch.object(commands, 'deliver', return_value=[refused]), contextlib.redirect_stdout(io.StringIO()) as shown:
+            commands.do_send(self.state)
+        self.assertNotIn('Sent:', shown.getvalue())
+        self.assertIn(refused, shown.getvalue())
+        report = {'new_brokers': 0, 'letters_written': 0, 'reminders_written': 0, 'waiting_to_send': 0, 'forms_waiting': 0, 'complaints_ready': 0,
+                  'notes': [], 'sent': [made[1]['ref'], refused]}
+        with mock.patch.object(tracker, 'routine', return_value=report), contextlib.redirect_stdout(io.StringIO()) as shown:
+            commands.do_auto(self.state, 5, True, False)
+        self.assertRegex(shown.getvalue(), r'Sent: +1\n')
+        self.assertIn(refused, shown.getvalue())
+        # An assistant is told the same: the key it reads as "sent" holds only what went out.
+        storage.save(self.state)
+        with mock.patch.object(tracker, 'send_all', return_value=[made[1]['ref'], refused]), mock.patch.dict(os.environ, {'FDB_SMTP_PASS': 'app-password-for-test'}):
+            told = mcp_server.call_tool('fdb_send', {})
+        self.assertEqual((told['sent'], told['refused']), ([made[1]['ref']], [refused]))
+        self.assertIn('still queued', told['about_refused'])
+        with mock.patch.object(tracker, 'send_all', return_value=[made[1]['ref']]), mock.patch.dict(os.environ, {'FDB_SMTP_PASS': 'app-password-for-test'}):
+            self.assertNotIn('refused', mcp_server.call_tool('fdb_send', {}))
+
+    def test_a_server_that_hangs_up_after_refusing_a_letter_is_said_in_plain_words(self):
+        """Some servers close the connection with the refusal. The next letter then failed with smtplib's own
+        "please run connect() first", which tells a person nothing."""
+        made, to = self.five_letters()
+        seen, server, no_wait = self.mail_server()
+        with server, no_wait:
+            deliver, gone = smtplib.SMTP.send_message, []
+
+            def send_message(connection, message):
+                if gone:
+                    raise smtplib.SMTPServerDisconnected('please run connect() first')
+                if message['To'] == to[0]:
+                    gone.append(True)
+                    raise smtplib.SMTPDataError(554, b'5.7.1 Message rejected, closing connection')
+                return deliver(connection, message)
+
+            with mock.patch.object(smtplib.SMTP, 'send_message', send_message), self.assertRaises(errors.Oops) as stopped:
+                tracker.send_all(self.state, 20, 'x')
+        said = str(stopped.exception)
+        self.assertIn('closed the connection', said)
+        self.assertIn('Message rejected', said)
+        self.assertNotIn('connect()', said)
+        self.assertEqual([r['state'] for r in made], ['draft'] * 5)
+        self.assertEqual(self.send_refusing({})[0], to[1:] + [to[0]], 'the next run sends the others first')
+        # A connection lost for any other reason is reported as before.
+        seen, server, no_wait = self.mail_server(fail_after=0)
+        with server, no_wait, self.assertRaises(smtplib.SMTPServerDisconnected):
+            outbound.smtp_send(self.state['profile'], [{'ref': 'req-1a2b3c4d', 'label': 'request', 'to': 'privacy@broker.example', 'subject': 'Hello', 'body': 'Hello'}], 'x')

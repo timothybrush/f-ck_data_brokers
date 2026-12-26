@@ -1,6 +1,6 @@
 # Deutsche Vorlage für einen Löschantrag
 
-**Sprachlich geprüfter Entwurf für [Anfrage 122](https://github.com/gary23w/f-ck_data_brokers/issues/122).** Das Programm verwendet diese Vorlage noch nicht für den Versand. In der Diskussion sind die [zweite sprachliche Prüfung](https://github.com/gary23w/f-ck_data_brokers/issues/122#issuecomment-7869882648) und der [Abgleich mit dem Amtsblatt der EU](https://github.com/gary23w/f-ck_data_brokers/issues/122#issuecomment-7875576986) dokumentiert. Maßgeblich sind die Artikel 7, 12, 17, 19 und 21 der [DSGVO](https://eur-lex.europa.eu/legal-content/DE/TXT/PDF/?uri=CELEX%3A32016R0679).
+**Sprachlich geprüfter Entwurf für [Anfrage 122](https://github.com/gary23w/f-ck_data_brokers/issues/122).** Mit `setup --language de` verwendet das Programm diese Vorlage für den ersten Brief an deutschsprachige Unternehmen auf der Liste. Ein Test vergleicht den Brief mit diesem Text. In der Diskussion sind die [zweite sprachliche Prüfung](https://github.com/gary23w/f-ck_data_brokers/issues/122#issuecomment-7869882648) und der [Abgleich mit dem Amtsblatt der EU](https://github.com/gary23w/f-ck_data_brokers/issues/122#issuecomment-7875576986) dokumentiert. Maßgeblich sind die Artikel 7, 12, 17, 19 und 21 der [DSGVO](https://eur-lex.europa.eu/legal-content/DE/TXT/PDF/?uri=CELEX%3A32016R0679).
 
 ## Betreff
 

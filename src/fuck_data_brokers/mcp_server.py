@@ -237,7 +237,7 @@ def run_tool(name, args):
         missing = []
         found = inbound.inbox(state, missing=missing)
         out = {'new_replies': len(found), 'replies': found, **({'folders_not_found': missing} if missing else {}),
-               **({'set_aside_earlier': state.pop('to_read'), 'about_those': 'An automatic run read these and changed nothing. Tell the person to find them in their mailbox.'} if state.get('to_read') else {})}
+               **({'set_aside_earlier': state.pop('to_read'), 'about_those': 'An earlier run read these and changed nothing. Tell the person to find them in their mailbox.'} if state.get('to_read') else {})}
         if any(item['answer'] and item['answer'].get('to', True) for item in found):
             out.update(send_page=pages.write_send_page(state), next='Answers are written, not sent. Show them to the person and ask before fdb_send.')
     elif name == 'fdb_send':
@@ -249,7 +249,11 @@ def run_tool(name, args):
             tracker.accept_letters_warning(state)
             allow_new = True
         waiting_new = any(item['label'] == 'request' for item in tracker.send_queue(state, limit))
-        out = {'sent': tracker.send_all(state, limit, first_letters=allow_new)}
+        results = tracker.send_all(state, limit, first_letters=allow_new)
+        out = {'sent': [line for line in results if tracker.REFUSED not in line]}
+        if len(out['sent']) < len(results):  # never told to the person as sent
+            out.update(refused=[line for line in results if tracker.REFUSED in line],
+                       about_refused='The mail server refused these, with the words shown. They are still queued and are tried again after the others on the next run.')
         if tracker.held(state):
             out.update(not_sent=sorted(set(tracker.held(state).values())), why=tracker.HELD, send_page=pages.write_send_page(state))
         if not allow_new and waiting_new:

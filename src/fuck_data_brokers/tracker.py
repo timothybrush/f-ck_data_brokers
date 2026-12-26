@@ -156,6 +156,8 @@ def redraft(state):
             del state['requests'][ref]
             continue
         mine = telecom.with_phone(state, request['broker'], person.for_broker(profile, broker))
+        if templates.ID_WALL in request['body']:
+            mine = dict(mine, language='')
         subject, body = write_letter(mine, broker, request['broker'], law, ref, forms, templates.APP_ALL in request['body'])
         if not forms and templates.ID_WALL in request['body']:  # it goes by email because their form demanded ID, and still says so
             body = templates.with_id_wall(body, ref)
@@ -226,23 +228,38 @@ def send_queue(state, limit, first_letters=True, *, first_refs=None, scheduled=F
     """A reviewed batch is limited to those exact first letters, even when the set is empty."""
     blocked = held(state)
     items = [item for item in records.unsent(state) if item['ref'] not in blocked and (first_letters or item['label'] != 'request')]
+    # One the mail server refused goes last, so it never takes the place of one that was not tried.
+    refused = lambda item: bool(state['requests'][item['ref']].get('send_refused'))
+    items.sort(key=refused)
     if first_refs is not None:
         items = [i for i in items if i['label'] == 'request' and i['ref'] in first_refs]
     if scheduled:
         items = [i for i in items if i['label'] != 'request' or not state['requests'][i['ref']].get('regional_batch')]
-    return [i for i in items if i['label'] != 'request'] + ([i for i in items if i['label'] == 'request'][:max(0, limit)] if first_letters else [])
+    return sorted([i for i in items if i['label'] != 'request'] + ([i for i in items if i['label'] == 'request'][:max(0, limit)] if first_letters else []), key=refused)
+
+
+REFUSED = ' (refused: '  # marks a result of send_all that did not go out
 
 
 def send_all(state, limit=20, password=None, interactive=False, first_letters=True, *, first_refs=None, scheduled=False):
     """Send what is waiting: follow-ups first, then first letters, up to the limit. Each one is recorded the moment
     the mail server accepts it and the record is saved, so stopping half way never sends anything twice.
-    An address the server refuses is a bounce, as if they had written back, and never holds up the rest."""
+    An address the server refuses is a bounce, as if they had written back, and never holds up the rest. A letter it
+    refuses for another reason stays queued, behind the others, and is named in the result with the server's words."""
     profile = person.need_profile(state)
     items, done = send_queue(state, limit, first_letters=first_letters, first_refs=first_refs, scheduled=scheduled), []
+    not_taken = []
     items = [dict(i, sender=person.for_broker(profile, state['brokers'][state['requests'][i['ref']]['broker']])['email']) for i in items]
 
-    def accepted(item, bounced=False):
+    def accepted(item, bounced=False, refused=''):
         request = state['requests'][item['ref']]
+        if refused:
+            request['send_refused'] = True
+            records.log(request, 'Your mail server refused this email: ' + refused)
+            not_taken.append(item['ref'] + REFUSED + refused + '; still queued)')
+            storage.save(state)
+            return
+        request.pop('send_refused', None)
         if bounced and item.get('relay'):
             raise errors.Oops('The mail server rejected the SimpleLogin reverse alias. The broker address and queued letter are unchanged.')
         if bounced:  # as a bounce reply: their form if they have one, otherwise the address is dead
@@ -282,7 +299,7 @@ def send_all(state, limit=20, password=None, interactive=False, first_letters=Tr
         if outbound.limited(problem):  # said plainly to the person and to an AI over MCP, not as a raw server code
             raise errors.Oops(outbound.explain(problem)) from None
         raise
-    return done
+    return done + not_taken
 
 
 def form_problem(state, ref, reason):
@@ -373,7 +390,7 @@ def form_demands_id(state, ref):
         return replies.read_reply(state, request['ref'], 'Your form requires a government-issued photo ID.')
     result = {'ref': request['ref'], 'broker': broker['name'], 'kind': 'wants_id', 'answer': None}
     if broker.get('email'):
-        subject, body = templates.first_letter(profile, broker, request['law'], request['ref'])
+        subject, body = templates.first_letter(dict(profile, language=''), broker, request['law'], request['ref'])
         body = templates.with_id_wall(body, request['ref'])
         request.pop('via', None)
         request.update(state='draft', subject=subject, body=body, draft=outbound.write_draft(profile, broker['email'], subject, body, request['ref'], 'request'))
