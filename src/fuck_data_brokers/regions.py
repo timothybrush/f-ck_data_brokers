@@ -76,7 +76,8 @@ def private_form(row, key=''):
 def route_ok(row, place):
     """A missing address must not turn an email into a general-purpose web form."""
     mode, kind, email = row.get('mode'), row.get('category'), row.get('email')
-    if not isinstance(email, str) or (email and not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email)):
+    from . import person  # person imports this module
+    if not isinstance(email, str) or (email and not person.address_like(email)):
         return False
     if mode == 'work':
         return kind == 'profile'

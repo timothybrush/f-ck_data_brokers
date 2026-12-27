@@ -246,6 +246,38 @@ class HardeningTests(FdbCase):
         self.assertNotIn('\x1b', formcheck.check_form('https://broker1.example.com/form', {}, read=lambda url, broker: page)['fields'][0]['label'])
         self.assertEqual(person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sample\nville', 'C\r\nA', 'USA', 'california')['city'], 'Sample ville')
 
+    def test_words_from_outside_cannot_turn_the_address_beside_them_around(self):
+        # A mark that turns the letters after it around cannot be seen. In a company's name it would show the address
+        # printed after the name backwards, on the very line where the person checks that address.
+        self.assertEqual(addresses.printable('Data\u202e Co\u2066 of\u202a \u05d0\u200c\u05d1\u2069'), 'Data Co of \u05d0\u200c\u05d1')
+        self.person()
+        failed, text = self.mcp('fdb_add_broker', name='Good\u202eBroker\x1b]0;x\x07 Inc\u2066', email='privacy@elsewhere.example.net', website='https://elsewhere.example.net/\u202egro\x1b[2J')
+        self.assertFalse(failed)
+        added = self.state['brokers'][json.loads(text)['added']]
+        self.assertEqual((added['name'], added['website']), ('GoodBroker ]0;x Inc', 'https://elsewhere.example.net/gro [2J'))
+        self.assertEqual(addresses.web_address(added['website']), '')  # and what is left is no page to open
+        # One saved before this, by an assistant or by the person, is read without them by every command.
+        self.state['brokers']['me-0a1b2c3d'] = {'name': 'Older\u202e Lists\x1b[2J', 'email': 'privacy@older.example.org', 'website': 'https://older.example.org/\u2067x\x9b2J', 'rights_url': '',
+                                                'source': 'added by an assistant', 'unseen': True}
+        listed = {key: dict(broker) for key, broker in self.state['brokers'].items() if not key.startswith('me-')}
+        storage.save(self.state)
+        self.state = storage.load()
+        older = self.state['brokers']['me-0a1b2c3d']
+        self.assertEqual((older['name'], older['website'], older['email'], older['unseen']), ('Older Lists [2J', 'https://older.example.org/x 2J', 'privacy@older.example.org', True))
+        self.assertTrue(listed)
+        self.assertEqual({key: broker for key, broker in self.state['brokers'].items() if not key.startswith('me-')}, listed)  # a listed company is read as it was saved
+        shown = io.StringIO()
+        with contextlib.redirect_stdout(shown):
+            commands.do_find(self.state, 'Lists')
+            commands.do_find(self.state, 'GoodBroker')
+        failed, text = self.mcp('fdb_write_letters', match='GoodBroker')
+        self.assertFalse(failed)
+        written = json.loads(text)
+        for words in (shown.getvalue(), text, Path(written['letters'][0]['draft']).read_text(encoding='utf-8'), Path(written['send_page']).read_text(encoding='utf-8')):
+            self.assertIn('GoodBroker', words)
+            self.assertFalse(set(words) & set('\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\x1b\x9b'))
+        self.assertIn('Older Lists', shown.getvalue())
+
     def mcp(self, tool, **args):
         storage.save(self.state)
         result = mcp_server.mcp_reply({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': tool, 'arguments': args}})['result']

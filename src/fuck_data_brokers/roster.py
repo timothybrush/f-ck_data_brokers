@@ -196,7 +196,7 @@ def add_broker(state, name, email, website='', by_assistant=False):
                 del broker['unseen']
                 return key
     key = 'me-' + secrets.token_hex(4)
-    state['brokers'][key] = {'name': name, 'email': email, 'website': str(website).strip(), 'rights_url': '', 'source': 'added by an assistant' if by_assistant else 'added by you', **({'unseen': True} if by_assistant else {})}
+    state['brokers'][key] = {'name': name, 'email': email, 'website': ' '.join(addresses.printable(website).split()), 'rights_url': '', 'source': 'added by an assistant' if by_assistant else 'added by you', **({'unseen': True} if by_assistant else {})}
     return key
 
 

@@ -11,7 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import errors, pages
+from . import addresses, errors, pages
 
 
 # The lists shipped with the tool: brokers.json, more_brokers.json, platforms.json and learned.json.
@@ -96,6 +96,10 @@ def load():
         from . import person  # pages imports this module, and person with it
         # A detail saved with a control character in it, before those were refused, is read without it by every command.
         state['profile'] = {field: person.shown(detail) if isinstance(detail, str) else detail for field, detail in state['profile'].items()}
+    for key, broker in state['brokers'].items() if isinstance(state['brokers'], dict) else ():
+        # So is a company added by hand, or by an assistant, before those were left out of its name and website.
+        if key.startswith('me-') and isinstance(broker, dict):
+            broker.update({field: ' '.join(addresses.printable(broker[field]).split()) for field in ('name', 'website') if isinstance(broker.get(field), str)})
     return state
 
 

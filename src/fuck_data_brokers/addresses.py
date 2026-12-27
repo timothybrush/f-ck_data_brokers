@@ -31,9 +31,10 @@ def plain_domain(address):
 
 
 def printable(text):
-    """Words from a registry, a web page or a mail, safe to show: a control character in them could redraw or retitle the
-    window they are printed in."""
-    return re.sub(r'[\x00-\x08\x0b-\x1f\x7f-\x9f]', ' ', str(text))
+    """Words from a registry, a web page, a mail or an assistant, safe to show: a control character in them could redraw
+    or retitle the window they are printed in, and a mark that turns the letters after it around could show the address
+    printed beside a name backwards. The marks cannot be seen, so they are left out."""
+    return re.sub(r'[\x00-\x08\x0b-\x1f\x7f-\x9f]', ' ', re.sub(r'[\u202a-\u202e\u2066-\u2069]', '', str(text)))
 
 
 def web_address(value):

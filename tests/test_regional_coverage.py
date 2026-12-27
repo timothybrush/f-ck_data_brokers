@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import time
 from pathlib import Path
 from unittest import mock
 
@@ -122,6 +123,19 @@ class RegionalCoverageTests(FdbCase):
                     if key.startswith('more-dnb-'):
                         self.assertIn('licensed for B2B marketing', made['body'])
                         self.assertNotIn('customer searches', made['body'])
+
+    def test_a_reviewed_address_is_read_once_and_judged_as_before(self):
+        # The address of a reviewed row is judged the way a typed one is: in one pass, with no pattern, with the same answer.
+        row = {'mode': 'work', 'category': 'profile'}
+        for email in ('', 'privacy@broker.example.com', 'a@b.c', 'first.last+tag@mail.example.org'):
+            self.assertTrue(regions.route_ok(dict(row, email=email), 'china'), email)
+        for email in ('privacy', 'privacy@', '@broker.example.com', 'privacy@broker', 'privacy@broker.', 'privacy@.com', 'pri vacy@broker.example.com', 'a@b@c.example.com',
+                      'privacy@broker.example.com\n', None, 5, ['privacy@broker.example.com']):
+            self.assertFalse(regions.route_ok(dict(row, email=email), 'china'), repr(email))
+        started = time.perf_counter()
+        for email in ('a@' + '.' * 200000 + '@', 'a@' + 'b.' * 100000 + ' ', '.' * 200000):
+            self.assertFalse(regions.route_ok(dict(row, email=email), 'china'))
+        self.assertLess(time.perf_counter() - started, 20)
 
     def test_named_requests_keep_their_scope_through_forms_and_followups(self):
         for place, key, scope in [('china', 'more-qixinbao', 'official register'),
