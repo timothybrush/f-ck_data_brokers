@@ -151,6 +151,58 @@ class HardeningTests(FdbCase):
                 self.assertEqual(reached, [(first, 443)] * 2 + ([(last, 443)] if ok else []))
                 self.assertEqual([call[1]['server_hostname'] for call in tls.call_args_list], hosts[:len(reached)])
 
+    @mock.patch.object(urllib.request, 'getproxies', lambda: {})
+    def test_a_form_address_with_a_long_dash_or_an_accent_is_sent_the_way_a_browser_sends_it(self):
+        self.person()
+        broker = self.state['brokers']['ca-1']
+        sent = []
+
+        def connection(address, *args):
+            sock = mock.Mock()
+            sock.sendall.side_effect = sent.append
+            sock.makefile.return_value = io.BytesIO(b'HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nForm')
+            return sock
+
+        for url, line in (('https://broker1.example.com/form/\u2014suite', b'GET /form/%E2%80%94suite HTTP/1.1'),
+                          ('https://broker1.example.com/stra\u00dfe?ort=K\u00f6ln&a=b%20c', b'GET /stra%C3%9Fe?ort=K%C3%B6ln&a=b%20c HTTP/1.1'),
+                          ('https://broker1.example.com?ort=K\u00f6ln', b'GET /?ort=K%C3%B6ln HTTP/1.1'),
+                          ('https://broker1.example.com/privacy?x=1&y=%E2%80%94', b'GET /privacy?x=1&y=%E2%80%94 HTTP/1.1')):
+            del sent[:]
+            with self.subTest(url=url), mock.patch.object(socket, 'getaddrinfo', return_value=[dns_answer('93.184.215.14')]) as lookup, \
+                    mock.patch.object(socket, 'create_connection', side_effect=connection), \
+                    mock.patch.object(ssl.SSLContext, 'wrap_socket', side_effect=lambda sock, **kw: sock):
+                self.assertEqual(formcheck.read_page(url, broker), 'Form')
+                self.assertEqual(b''.join(sent).split(b'\r\n')[0], line)
+                self.assertEqual(lookup.call_args[0][0], 'broker1.example.com')
+
+    def test_an_address_that_cannot_be_sent_is_not_called_a_broken_form(self):
+        self.person()
+        broker = self.state['brokers']['ca-1']
+        request = {'ref': 'req-00000001', 'broker': 'ca-1', 'log': []}
+        self.state['requests'][request['ref']] = request
+        # A site name outside plain letters is not sent at all: the name looked up could differ from the one a browser opens.
+        for host in ('b\u00fccher.broker1.example.com', '\u043f\u0440\u0438\u043c\u0435\u0440.broker1.example.com'):
+            with self.subTest(host=host), mock.patch.object(socket, 'getaddrinfo', side_effect=AssertionError('never looked up')), \
+                    mock.patch.object(socket, 'create_connection', side_effect=AssertionError('never connected')):
+                with self.assertRaises(errors.Oops) as told:
+                    formcheck.read_page('https://' + host + '/privacy', broker)
+                self.assertIn('could not send', str(told.exception))
+                with self.assertRaises(errors.Oops) as told:
+                    formcheck.form_check(self.state, request['ref'], 'https://' + host + '/privacy')
+                self.assertIn('could not send', str(told.exception))
+                self.assertNotIn('broken".', str(told.exception))
+        # Whatever else cannot be written into a request is told the same way, without the codec's own words.
+        failed = UnicodeEncodeError('ascii', '/form/\u2014', 6, 7, 'ordinal not in range(128)')
+        with mock.patch.object(formcheck, 'read_page', side_effect=failed), self.assertRaises(errors.Oops) as told:
+            formcheck.form_check(self.state, request['ref'])
+        self.assertIn('could not send', str(told.exception))
+        self.assertNotIn('ordinal', str(told.exception))
+        self.assertNotIn('broken".', str(told.exception))
+        self.assertNotIn('form_check', request)
+        # A page that really cannot be reached still gets the old advice.
+        with mock.patch.object(formcheck, 'read_page', side_effect=OSError('offline')), self.assertRaisesRegex(errors.Oops, 'formproblem ' + request['ref'] + ' broken'):
+            formcheck.form_check(self.state, request['ref'])
+
     def test_a_proxy_cannot_pick_a_different_address_for_forms(self):
         self.person()
         broker = self.state['brokers']['ca-1']

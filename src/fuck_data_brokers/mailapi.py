@@ -2,6 +2,7 @@
 
 import http.client
 import json
+import re
 import ssl
 from urllib.parse import quote
 
@@ -27,17 +28,29 @@ def message_list(read):
     return checked
 
 
+# The names Google gives a usage limit when it answers 403 (Gmail API guide, "Resolve errors"). Waiting clears them.
+USAGE_LIMITS = ('dailyLimitExceeded', 'rateLimitExceeded', 'userRateLimitExceeded')
+
+
 class Rejected(errors.Oops):
     def __init__(self, service, status, body):
         self.status = status
         self.code = ''
         try:
             value = json.loads(body)
-            if isinstance(value, dict) and isinstance(value.get('error'), str):
-                self.code = value['error']
+            problem = value.get('error') if isinstance(value, dict) else None
+            if isinstance(problem, str):  # a sign-in answer names its error in one word
+                self.code = problem
+            elif isinstance(problem, dict) and isinstance(problem.get('errors'), list):  # Google lists its reasons
+                named = [item.get('reason') for item in problem['errors'] if isinstance(item, dict)]
+                self.code = next((name for name in named if isinstance(name, str) and re.fullmatch(r'[A-Za-z][A-Za-z0-9_.-]{0,39}', name)), '')
         except (ValueError, RecursionError):
             pass
-        super().__init__(service + ' refused the request (HTTP ' + str(status) + '). Check your settings and permissions.')
+        # The answer only picks which of these two sentences is shown. Nothing from it is ever put in one.
+        if status == 429 or self.code in USAGE_LIMITS:
+            super().__init__(service + ' says you have made too many requests for now (HTTP ' + str(status) + '). Wait a while, then run this again.')
+        else:
+            super().__init__(service + ' refused the request (HTTP ' + str(status) + '). Check your settings and permissions.')
 
 
 def request(host, path, headers, body=None, expect=(200,), raw=False, limit=1024 * 1024):

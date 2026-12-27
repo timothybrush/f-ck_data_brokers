@@ -121,6 +121,28 @@ class GmailTests(FdbCase):
         self.assertEqual(letter['state'], 'done')
         self.assertEqual([call.args[1] for call in api.call_args_list if 'format=raw' in call.args[1]], ['/gmail/v1/users/me/messages/spam?format=raw'])
 
+    def test_a_usage_limit_says_to_wait_and_never_blames_your_settings(self):
+        def google(reason, status=403):
+            return json.dumps({'error': {'code': status, 'message': 'Sent to private-value', 'status': 'PERMISSION_DENIED',
+                                         'errors': [{'domain': 'usageLimits', 'reason': reason, 'message': 'Sent to private-value'}]}}).encode()
+        limited = [(403, google('userRateLimitExceeded')), (403, google('rateLimitExceeded')), (403, google('dailyLimitExceeded')),
+                   (429, google('rateLimitExceeded', 429)), (429, b'{"error":{"code":"TooManyRequests","message":"Please retry again later."}}'), (429, b'')]
+        for status, body in limited:
+            with self.subTest(status=status, body=body):
+                problem = mailapi.Rejected('gmail.googleapis.com', status, body)
+                self.assertEqual(str(problem), 'gmail.googleapis.com says you have made too many requests for now (HTTP ' + str(status) + '). Wait a while, then run this again.')
+        self.assertEqual(mailapi.Rejected('gmail.googleapis.com', 403, google('userRateLimitExceeded')).code, 'userRateLimitExceeded')
+        # Anything else is still a matter of settings, and no shape of answer breaks the error itself or is shown.
+        others = [google('domainPolicy'), google('insufficientPermissions'), google('user Rate Limit Exceeded'), google('x' * 60), google(['userRateLimitExceeded']),
+                  b'{"error":{"errors":null}}', b'{"error":{"errors":[null,7]}}', b'{"error":{"errors":"userRateLimitExceeded"}}', b'{"error":["userRateLimitExceeded"]}',
+                  b'["userRateLimitExceeded"]', b'userRateLimitExceeded', b'']
+        for body in others:
+            with self.subTest(body=body):
+                problem = mailapi.Rejected('gmail.googleapis.com', 403, body)
+                self.assertEqual(str(problem), 'gmail.googleapis.com refused the request (HTTP 403). Check your settings and permissions.')
+                self.assertNotIn('private-value', str(problem))
+        self.assertEqual(mailapi.Rejected('login', 400, b'{"error":"slow_down"}').code, 'slow_down')
+
     def test_client_secret_and_refresh_are_only_sent_to_google(self):
         with mock.patch.dict(os.environ, {'FDB_GMAIL_CLIENT_SECRET': 'fake'}), mock.patch.object(mailapi, 'request', return_value={}) as api:
             gmail.google({'client_id': 'test'}, 'refresh')
