@@ -12,9 +12,9 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import addresses, commands, errors, formcheck, inbound, mcp_server, pages, person, records, replies, roster, storage, tracker
+from fuck_data_brokers import addresses, commands, errors, formcheck, inbound, mcp_server, outbound, pages, person, records, replies, roster, storage, tracker
 
-from .support import FdbCase
+from .support import REGISTRY, FdbCase
 
 
 def dns_answer(ip, scope=0):
@@ -284,6 +284,141 @@ class HardeningTests(FdbCase):
         result = mcp_server.mcp_reply({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': tool, 'arguments': args}})['result']
         self.state = storage.load()
         return result['isError'], result['content'][0]['text']
+
+    UNSEEN = set('\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\x1b\x9b')  # the marks that turn letters around, and the two characters that start a command to a terminal
+
+    def copy_of(self, ref):  # the draft file of a first letter, found by its name in the test's own folder
+        return next(file for file in Path(self.folder.name, 'outbox').iterdir() if file.name == ref + '-request.eml').read_bytes()
+
+    def test_a_taught_rule_is_kept_and_shown_as_words_safe_to_print(self):
+        # "share" prints every taught rule, and the assistant that teaches one gets them all back: a reply an assistant
+        # was told to learn from must not reach the person's window, or the next assistant, through its rule.
+        self.person()
+        failed, text = self.mcp('fdb_teach', kind='done', phrase='has been \x1bc\u202e\x9bm fully erased')
+        self.assertFalse(failed)
+        self.assertEqual(self.state['learned'], [['done', 'has been c m fully erased']])
+        self.assertFalse(set(text) & self.UNSEEN)
+        with self.assertRaisesRegex(errors.Oops, 'almost every reply'):  # the checks read the words as they are kept
+            replies.teach(self.state, 'done', 'your requ\u202eest')
+        # One taught before this is shown without them, and still reads the reply it was taught from.
+        self.state['learned'].append(['done', 'wiped\x1b[k from\u202e our files'])
+        self.assertEqual(replies.share(self.state), ['done: has been c m fully erased', 'done: wiped [k from our files'])
+        self.assertEqual(replies.classify('Your data was wiped\x1b[K from\u202e our files.', self.state['learned']), 'done')
+        # A rule is taught from the words on the screen. A reply that sets a name apart with such marks is read as it
+        # is shown, so the rule taught from it reads that reply, and the same words in a reply without the marks.
+        reply = 'Dear \u2068Avery Exampleton\u2069, the records we kept were expunged \u2068entirely\u2069 last week.'
+        self.assertEqual(replies.classify(reply, self.state['learned']), 'unclear')
+        replies.teach(self.state, 'done', 'were expunged \u2068entirely\u2069 last week')
+        self.assertEqual(self.state['learned'][-1], ['done', 'were expunged entirely last week'])
+        for said in (reply, reply.replace('\u2068', '').replace('\u2069', ''), reply.replace('\u2068entirely\u2069', 'entirely\u202c')):
+            self.assertEqual(replies.classify(said, self.state['learned']), 'done')
+        # The newest rule is read first, so a rule after it that is not a rule at all is never reached.
+        self.assertEqual(replies.classify(reply, [['done', 'a b', 'c'], ['done', 'were expunged entirely last week']]), 'done')
+        # A rule saved earlier whose words leave little without those characters is not read without them: nothing,
+        # one word or everyday words would be a rule in every reply, closing or moving requests it was never taught for.
+        for kind, saved, said, reads in (('use_form', '\u202e \u202e', 'Your personal information has been deleted from our systems.', 'done'),
+                                         ('done', 'ok \x07', 'Thank you. A broker specialist will look at it.', 'unclear'),
+                                         ('done', 'your requ\u202eest', 'We have received your request and will respond within 45 days.', 'received')):
+            self.assertEqual((replies.classify(said), replies.classify(said, [[kind, saved]])), (reads, reads), saved)
+            with self.assertRaises(errors.Oops):
+                replies.teach(self.state, kind, saved)
+
+    def test_a_letter_written_before_the_marks_were_left_out_goes_without_them(self):
+        # A letter names the company it goes to. One written while a company's name still held such a character waits
+        # with it in its first line: in the record, in the draft file and on the send page.
+        went = self.sent_request()
+        key = roster.add_broker(self.state, 'Older Lists', 'privacy@older.example.org')
+        waiting = tracker.prepare(self.state, 1, 'Older Lists')[0]
+        ref, broker, older = waiting['ref'], self.state['brokers'][key], 'Older\u202e Lists\x1b[2J'
+        self.assertIn('To the privacy contact at Older Lists,', waiting['body'])
+        waiting['body'] = waiting['body'].replace('Older Lists', older)  # as the version before wrote it
+        outbound.write_draft(self.state['profile'], broker['email'], waiting['subject'], waiting['body'], ref, 'request')
+        records.queue(self.state, self.state['profile'], broker, ref, 'reminder', 'Re: ' + waiting['subject'], 'To the privacy contact at ' + older + ',\n\nI am still waiting.')
+        self.state['requests'][went['ref']]['body'] += '\n\u202e'  # one that already went is the record of what was sent
+        # One went by email and the company then asked for its form: the request now holds the form sheet, and the
+        # file under its name is still the copy of the letter that went.
+        roster.add_broker(self.state, 'Form Mover', 'privacy@mover.example.org')
+        moved = tracker.prepare(self.state, 1, 'Form Mover')[0]
+        tracker.mark_sent(self.state, [moved['ref']])
+        moved.update(state='form', via='form', body='Fill in the form of Form\u202e Mover\x1b[2J.')
+        copy_that_went = self.copy_of(moved['ref'])
+        storage.save(self.state)
+        self.state = storage.load()
+        self.assertEqual(self.state['requests'][moved['ref']]['body'], 'Fill in the form of Form Mover [2J.')
+        self.assertEqual(self.copy_of(moved['ref']), copy_that_went)
+        self.assertIn(b'To the privacy contact at Form Mover,', copy_that_went)
+        request, reminder = self.state['requests'][ref], self.state['mail'][-1]
+        self.assertIn('To the privacy contact at Older Lists [2J,\n', request['body'])
+        self.assertEqual(reminder['body'], 'To the privacy contact at Older Lists [2J,\n\nI am still waiting.')
+        self.assertTrue(self.state['requests'][went['ref']]['body'].endswith('\n\u202e'))
+        pages.write_send_page(self.state)
+        outbox = {file.name: file.read_text(encoding='utf-8') for file in Path(self.folder.name, 'outbox').iterdir() if not file.name.startswith((went['ref'], moved['ref']))}
+        self.assertEqual(sorted(outbox), sorted([ref + '-reminder.eml', ref + '-request.eml', 'send.html']))
+        self.assertEqual(Path(request['draft']).name, ref + '-request.eml')
+        for words in [item['subject'] + item['body'] for item in records.unsent(self.state)] + list(outbox.values()):
+            self.assertIn('Older', words)
+            self.assertFalse(set(words) & self.UNSEEN)
+        again = storage.load()  # nothing left to change: the letter is read as it is, line breaks and all
+        self.assertEqual((again['requests'][ref], again['mail']), (request, self.state['mail']))
+
+    def test_a_state_changed_by_hand_is_still_read_when_a_waiting_letter_holds_such_a_character(self):
+        # Reading a waiting letter without them writes its draft again. That must never stop a command, and never
+        # write a file the tool would not have written: a state file changed by hand was read before.
+        went = self.sent_request()
+        key = roster.add_broker(self.state, 'Older Lists', 'privacy@older.example.org')
+        ref = tracker.prepare(self.state, 1, 'Older Lists')[0]['ref']
+        records.queue(self.state, self.state['profile'], self.state['brokers'][key], ref, 'reminder', 'Re: my request', 'Still\u202e waiting.')
+        self.state['requests'][ref]['body'] += '\u202e'
+        storage.save(self.state)
+        file = Path(self.folder.name, 'state.json')
+        saved, outbox, copy_that_went = file.read_text(encoding='utf-8'), Path(self.folder.name, 'outbox'), self.copy_of(went['ref'])
+        changes = {
+            'mail is not a list': lambda state: state.update(mail=5),
+            'a follow-up names no request': lambda state: state['mail'][0].update(ref={'x': 1}),
+            'a request names no company': lambda state: state['requests'][ref].update(broker={'x': 1}),
+            'a subject is not words': lambda state: state['requests'][ref].update(subject=['x']),
+            'half a character': lambda state: state['mail'][0].update(body='Still\u202e waiting \ud800.'),
+            'no profile': lambda state: state.update(profile=None),
+            'an address that adds a header': lambda state: state['brokers'][key].update(email='privacy@older.example.org\nBcc: other@elsewhere.example.org'),
+            'an address no mail header can hold': lambda state: state['brokers'][key].update(email='x' * 80 + '" '),
+            'a follow-up that calls itself the first letter': lambda state: state['mail'].append({'ref': went['ref'], 'label': 'request', 'subject': 'Re: my request', 'body': 'Not\u202e the letter that went.'}),
+        }
+        for what, change in changes.items():
+            state = json.loads(saved)
+            change(state)
+            file.write_text(json.dumps(state), encoding='utf-8')
+            with self.subTest(what):
+                read = storage.load()
+                self.assertFalse(set(read['requests'][ref]['body']) & self.UNSEEN)
+                self.assertEqual(self.copy_of(went['ref']), copy_that_went)
+                self.assertFalse([draft.name for draft in outbox.iterdir() if b'elsewhere.example.org' in draft.read_bytes()])
+
+    def test_a_page_a_registry_gives_is_kept_as_words_safe_to_show(self):
+        # A registry file is written by whoever keeps it. The two pages it gives for a company are shown on the forms
+        # page and handed to an assistant, so they are kept like the company's name.
+        person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', 'CA', 'USA', 'california')
+        roster.import_registry(self.state, REGISTRY + '40,Form Only Listed,,https://broker40.example.com/\u202e\x9b2J\x1b[2J,,US,https://broker40.example.com/privacy\u202e\x9b2J\n'
+                               '42,Two Page Listed,,"https://broker42.example.com\nhttps://other42.example.com",,US,https://broker42.example.com/privacy\n')
+        listed = self.state['brokers']['ca-40']
+        self.assertEqual((listed['website'], listed['rights_url']), ('https://broker40.example.com/ 2J [2J', 'https://broker40.example.com/privacy'))
+        # A page cell without them is kept as the registry wrote it, and read as it was saved.
+        self.assertEqual(self.state['brokers']['ca-42']['website'], 'https://broker42.example.com\nhttps://other42.example.com')
+        # A row saved before this is read without them by every command; the rest are read as they were saved.
+        before = {key: dict(broker) for key, broker in self.state['brokers'].items()}
+        self.state['brokers']['ca-41'] = dict(listed, name='Later\u2066 Listed', website='https://broker41.example.com/\u202e\x9b2J', rights_url='https://broker41.example.com/privacy\x1b[2J')
+        storage.save(self.state)
+        self.state = storage.load()
+        later = self.state['brokers'].pop('ca-41')
+        self.assertEqual((later['name'], later['website'], later['rights_url']), ('Later Listed', 'https://broker41.example.com/ 2J', 'https://broker41.example.com/privacy [2J'))
+        self.assertEqual(self.state['brokers'], before)
+        self.state['brokers']['ca-41'] = later
+        answers = [self.mcp('fdb_forms'), self.mcp('fdb_find_brokers', text='Listed')]
+        self.assertEqual([failed for failed, text in answers], [False, False])
+        pages_written = [file.read_text(encoding='utf-8') for file in Path(self.folder.name, 'outbox').glob('*.html')]
+        self.assertTrue(pages_written)
+        for words in [text for failed, text in answers] + pages_written:
+            self.assertIn('Listed', words)
+            self.assertFalse(set(words) & self.UNSEEN)
 
     def test_a_company_an_assistant_adds_is_never_mailed_by_the_tool_on_its_own(self):
         person.set_profile(self.state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', 'CA', 'USA', 'california')

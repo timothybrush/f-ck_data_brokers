@@ -98,9 +98,45 @@ def load():
         state['profile'] = {field: person.shown(detail) if isinstance(detail, str) else detail for field, detail in state['profile'].items()}
     for key, broker in state['brokers'].items() if isinstance(state['brokers'], dict) else ():
         # So is a company added by hand, or by an assistant, before those were left out of its name and website.
-        if key.startswith('me-') and isinstance(broker, dict):
+        if not isinstance(broker, dict):
+            continue
+        if key.startswith('me-'):
             broker.update({field: ' '.join(addresses.printable(broker[field]).split()) for field in ('name', 'website') if isinstance(broker.get(field), str)})
+        # And so is a name or a page a registry gave, saved as the registry wrote it: read the way a registry is read now.
+        for field in ('name', 'website', 'rights_url'):
+            saved = broker.get(field)
+            if isinstance(saved, str) and not saved.isprintable() and addresses.printable(saved) != saved:
+                broker[field] = ' '.join(addresses.printable(saved).split()) if field == 'name' else addresses.printable(saved).strip()
+    # And so is a letter still waiting to go, written when a company's name still held them: it goes without them.
+    asked = state['requests'] if isinstance(state['requests'], dict) else {}
+    waiting = state['mail'] if isinstance(state.get('mail'), list) else ()
+    for letter in [r for r in asked.values() if isinstance(r, dict) and r.get('state') in ('draft', 'form')] + [m for m in waiting if isinstance(m, dict)]:
+        fresh = {field: addresses.printable(letter[field]) for field in ('subject', 'body') if isinstance(letter.get(field), str) and not letter[field].replace('\n', ' ').isprintable()}
+        if any(words != letter[field] for field, words in fresh.items()):
+            letter.update(fresh)
+            draft_again(state, letter)
     return state
+
+
+def draft_again(state, letter):
+    """The draft file of a letter still waiting to go by email, which load() has just read without those characters:
+    written again, so the copy to send by hand matches the letter. `letter` is a request, or one follow-up waiting in
+    state['mail']. A form sheet has no draft file of its own: where a letter went by email and the company then asked
+    for its form, the file under the request's name is the copy of the letter that went, and it is left as it is."""
+    from . import outbound, person  # both import this module
+    # The letter is already right. A file that cannot be written, or a state changed by hand, must not stop the run.
+    with contextlib.suppress(Exception):
+        request = state['requests'][letter['ref']]
+        if letter is request and not (request['state'] == 'draft' and request.get('via') != 'form' and request.get('draft')):
+            return
+        if letter is not request and letter['label'] == 'request':
+            return  # the file under that name belongs to the first letter
+        broker = state['brokers'][request['broker']]
+        if not broker['email']:
+            return  # nothing is written to nobody
+        path = outbound.write_draft(person.for_broker(state['profile'], broker), broker['email'], letter['subject'], letter['body'], letter['ref'], 'request' if letter is request else letter['label'])
+        if letter is request:
+            request['draft'] = path
 
 
 def damaged(file, backup):

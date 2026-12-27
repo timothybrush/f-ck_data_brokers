@@ -691,24 +691,40 @@ EVERYDAY_WORDS = set('''a an the and or but of to in on at for from by with as i
 LEARNED = json.loads((storage.DATA / 'learned.json').read_text(encoding='utf-8')) if (storage.DATA / 'learned.json').exists() else []
 
 
-def teach(state, kind, phrase):
-    phrase = ' '.join(str(phrase).lower().split())
+def not_a_rule(kind, phrase):
+    """Why these words cannot be taught as a rule for this meaning, or nothing where they can."""
     if kind not in MEANING or kind == 'unclear':
-        raise errors.Oops('What it meant must be one of: ' + ', '.join(k for k in MEANING if k != 'unclear') + '.')
+        return 'What it meant must be one of: ' + ', '.join(k for k in MEANING if k != 'unclear') + '.'
     if not 2 <= len(phrase.split()) <= 12:
-        raise errors.Oops('Give 2 to 12 words from the reply; that was ' + str(len(phrase.split())) + '. A short piece that carries the meaning is enough.')
+        return 'Give 2 to 12 words from the reply; that was ' + str(len(phrase.split())) + '. A short piece that carries the meaning is enough.'
     if re.search(r'[\d@/]', phrase):
-        raise errors.Oops('Leave out numbers, addresses and links: a rule is meant to be shared, so it carries nothing about anyone.')
+        return 'Leave out numbers, addresses and links: a rule is meant to be shared, so it carries nothing about anyone.'
     if (kind in SETTLED or kind == 'suppressed') and set(re.findall(r"[\w'’]+", phrase)) <= EVERYDAY_WORDS:
         # "your request" taught as done would close every request whose next reply says "we received your request".
-        raise errors.Oops('"' + phrase + '" is in almost every reply, so as a rule that closes a request it would close requests that are still open. '
-                          'Give the words that say it is ' + {'done': 'deleted', 'suppressed': 'suppressed', 'no_record': 'not held'}[kind] + '.')
+        return ('"' + phrase + '" is in almost every reply, so as a rule that closes a request it would close requests that are still open. '
+                'Give the words that say it is ' + {'done': 'deleted', 'suppressed': 'suppressed', 'no_record': 'not held'}[kind] + '.')
+    return ''
+
+
+def teach(state, kind, phrase):
+    phrase = ' '.join(addresses.printable(phrase).lower().split())  # a rule is printed and passed on, so it is kept as words safe to show
+    if not_a_rule(kind, phrase):
+        raise errors.Oops(not_a_rule(kind, phrase))
     state['learned'] = [rule for rule in state.get('learned', []) if rule[1] != phrase] + [[kind, phrase]]
     return {'rules_you_taught': len(state['learned']), 'share': share(state)}
 
 
+def as_taught(kind, phrase):
+    """A rule saved before its words were kept without those characters, as teach() keeps it now. Where little is left of
+    it without them (nothing, one word, or words in almost every reply), teach() would refuse it: it stays as it was
+    saved, and reads no reply, because one read without them would close or move requests it was never taught for."""
+    words = ' '.join(addresses.printable(phrase).split())
+    return phrase if words != phrase and not_a_rule(kind, words) else words
+
+
 def share(state):  # what you taught it, with nothing about you in it; post it as an issue and every copy learns it
-    return [kind + ': ' + phrase for kind, phrase in state.get('learned', [])]
+    # A rule taught before its words were kept that way is shown without what they held; as_taught() says how it is read.
+    return [' '.join(addresses.printable(kind + ': ' + phrase).split()) for kind, phrase in state.get('learned', [])]
 
 
 # What is read of one reply from a mailbox or a paste. A broker's answer is a page or two; a rule that looks ahead through
@@ -741,7 +757,9 @@ def short_answer(text, letter, company):
 
 
 def classify(text, learned=(), automatic=False, *, letter='', company=''):
-    flat = re.sub(NOT_ASKED, ' ', re.sub(NOT_NEEDED, ' ', ' '.join(str(text).lower().split())))
+    # A reply is read as it is shown, without a control character or a mark that turns letters around: a rule is taught
+    # from the words on the screen, and it has to find them here.
+    flat = re.sub(NOT_ASKED, ' ', re.sub(NOT_NEEDED, ' ', ' '.join(addresses.printable(text).lower().split())))
     said = {}
 
     def words_for(kind):  # the reply as a rule for this meaning reads it, or None where something in it rules the meaning out
@@ -776,6 +794,8 @@ def classify(text, learned=(), automatic=False, *, letter='', company=''):
     def receipts_last(rules):
         return sorted(rules, key=lambda rule: rule[0] == 'received')
     for kind, phrase in [*receipts_last(reversed(learned)), *receipts_last(LEARNED)]:
+        if isinstance(phrase, str) and not phrase.isprintable():
+            phrase = as_taught(kind, phrase)  # a rule taught before its words were kept without those characters
         if kind in MEANING and phrase in (words_for(kind) or ''):
             if (kind in SETTLED or kind == 'suppressed') and built_in() in HOLDS_OPEN:
                 return built_in()
