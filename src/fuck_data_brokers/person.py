@@ -5,22 +5,63 @@ import re
 from . import errors, laws, regions
 
 
-ADDRESS, DOMAIN = r'[^@\s]+@[^@\s]+\.[^@\s]+', r'([a-z0-9-]+\.)+[a-z]{2,}'
+LETTERS = frozenset('abcdefghijklmnopqrstuvwxyz')
+LABEL = LETTERS | frozenset('0123456789-')
+
+
+def domain_like(text):
+    """Whether text, already in lower case, has the shape of a domain: one or more labels of a-z, 0-9 and "-" with a dot
+    after each, then an ending of two or more letters. Read once from left to right, like an address below."""
+    *labels, ending = text.split('.')
+    return bool(labels) and all(label and LABEL.issuperset(label) for label in labels) and len(ending) > 1 and LETTERS.issuperset(ending)
+
+
+def address_like(text):
+    """Whether text has the shape of an email address: something, one "@", then a domain with a dot inside it, and no
+    space anywhere. Read once from left to right. A pattern for the same shape tried every way to split the text, which
+    took seconds on a long run of dots, and an assistant can hand setup such a run."""
+    local, at, domain = text.partition('@')
+    return bool(local and at) and '@' not in domain and '.' in domain[1:-1] and not any(c.isspace() for c in text)
+
+
+UNSHOWABLE = 'That has a control character in it, which cannot be shown or sent. Type it again without it.'
+
+
+def showable(text):
+    """False when text holds a control character. Printed at a prompt, one can clear or rename the window, and an
+    assistant could save one in your details. Asked of a detail as it is saved, with its tabs and line ends already
+    made into spaces."""
+    return not any(c < ' ' or '\x7f' <= c <= '\x9f' for c in text)
+
+
+def unmarked(text):
+    """text without the marks that turn the letters after them around. They cannot be seen, they come along with an
+    address copied from a page, and one can show an address backwards. Left out, so nobody has to type an answer again
+    for a character they cannot see."""
+    return ''.join(c for c in text if not ('\u202a' <= c <= '\u202e' or '\u2066' <= c <= '\u2069'))
+
+
+def shown(text):
+    """A detail saved before control characters were refused, as every command reads it from now on: each of them a
+    space, and those marks gone."""
+    return ''.join(c if showable(c) else ' ' for c in unmarked(text))
 
 
 def slip(field, answer, email=''):
     """What is wrong with one setup answer taken on its own, or '' when nothing is. Setup asks that question again at
     once, so a slip is put right where it was made and not after the last question. `email` is the first address."""
-    answer = str(answer or '').strip()
+    answer, email = unmarked(str(answer or '')).strip(), unmarked(str(email))
     addresses = [part.strip() for part in answer.split(',') if part.strip()] if field == 'email2' else [answer]
     if field == 'name' and not any(c.isalpha() for c in answer):
         return 'Enter your full legal name as you use it.'
-    if field in ('email', 'email2') and not all(re.fullmatch(ADDRESS, address) for address in addresses):
+    if field in ('email', 'email2') and not all(address_like(address) for address in addresses):
         return 'That does not look like an email address.'
-    if field == 'email2' and str(email).strip().lower() in (address.lower() for address in addresses):
+    if field == 'email2' and email.strip().lower() in (address.lower() for address in addresses):
         return 'The other email has to be different from the first one.'
-    if field == 'alias_domain' and answer and not re.fullmatch(DOMAIN, answer.lower().lstrip('@')):
+    if field == 'alias_domain' and answer and not domain_like(answer.lower().lstrip('@')):
         return 'That does not look like a domain, such as optout.example.com.'
+    if not showable(' '.join(answer.split())):
+        return UNSHOWABLE
     return ''
 
 
@@ -28,6 +69,7 @@ def set_profile(state, name, email, city, region, country, place, email2='', rep
     """reply_only: `email` is a mailbox made only for these requests, so no broker can hold it. Letters then give
     brokers only the addresses in `email2` to find you by, and ask them not to add the new address to your records.
     alias_domain: your own catch-all domain; each broker is then written from an address of its own there."""
+    name, email, email2, city, region, country, alias_domain = (unmarked(detail) if isinstance(detail, str) else detail for detail in (name, email, email2, city, region, country, alias_domain))
     place = regions.alias(str(place)) or place
     location = regions.alias(str(country))
     if location and location != place:
@@ -36,10 +78,11 @@ def set_profile(state, name, email, city, region, country, place, email2='', rep
     email, reply_only, alias_domain = str(email).strip(), reply_only is True, str(alias_domain or '').strip().lower().lstrip('@')
     others = [address.strip() for address in str(email2 or '').split(',') if address.strip()]  # brokers may hold several
     email2 = ', '.join(others)
-    checks = [(any(c.isalpha() for c in name), 'Enter your full legal name as you use it.'), (all(re.fullmatch(ADDRESS, address) for address in [email] + others), 'That does not look like an email address.'),
+    checks = [(any(c.isalpha() for c in name), 'Enter your full legal name as you use it.'), (all(address_like(address) for address in [email] + others), 'That does not look like an email address.'),
               (email.lower() not in (address.lower() for address in others), 'The other email has to be different from the first one.'), (place in laws.PLACES, 'Where you live must be one of: ' + ', '.join(laws.PLACES)),
               (email2 or not reply_only, 'An address used only for privacy requests needs the address brokers know as the other email, so they can find you.'),
-              (not alias_domain or re.fullmatch(DOMAIN, alias_domain), 'That does not look like a domain, such as optout.example.com.')]
+              (not alias_domain or domain_like(alias_domain), 'That does not look like a domain, such as optout.example.com.'),
+              (all(showable(' '.join(str(detail).split())) for detail in (name, email, email2, city, region, country)), UNSHOWABLE)]
     if not all(fine for fine, _ in checks):
         raise errors.Oops(next(why for fine, why in checks if not fine))
     previous = state.get('profile') or {}

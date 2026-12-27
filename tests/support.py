@@ -33,6 +33,11 @@ class FdbCase(unittest.TestCase):
                     'FDB_SMTP_SECURITY', 'FDB_IMAP_PORT', 'FDB_IMAP_SECURITY', 'FDB_IMAP_SSL', 'FDB_IMAP_USER', 'FDB_IMAP_PASS', 'FDB_MAIL_CA_FILE', 'FDB_SIMPLELOGIN_API_KEY',
                     'FDB_GRAPH_ACCESS_TOKEN', 'FDB_GMAIL_ACCESS_TOKEN', 'FDB_GMAIL_CLIENT_SECRET'):
             os.environ.pop(key, None)
+        # Nothing is downloaded. A test that does not stand in for the network itself is told the computer is offline, the
+        # way the tool is told when it really is; a test that needs an answer puts its own in place of this one.
+        offline = mock.patch('urllib.request.urlopen', side_effect=OSError('the tests do not use the network'))
+        offline.start()
+        self.addCleanup(offline.stop)
         self.state = storage.load()
         # The tests build their own lists; the platform file shipped with the tool is used only by the tests that say so.
         self.platforms, registry.APPS_LIST = registry.APPS_LIST, Path(self.folder.name, 'no-platforms.json')

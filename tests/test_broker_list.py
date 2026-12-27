@@ -578,6 +578,19 @@ class BrokerListTests(FdbCase):
         self.assertEqual(counts['from'], 'the list shipped with this tool')
         self.assertGreater(len(self.state['brokers']), 100)
 
+    def test_a_test_that_does_not_stand_in_for_the_network_is_offline(self):
+        # Four tests ran a scheduled run or a list refresh with no stand-in, one of them in a second copy of the tool, and
+        # each asked the California registry for its file. A test with a temporary home now starts offline, and the list
+        # shipped with the tool stands in as it does for a person offline.
+        with self.assertRaises(OSError):
+            urllib.request.urlopen('https://registry.example.com/list.csv')
+        with self.assertRaises(OSError):
+            registry.fetch('https://registry.example.com/list.csv')
+        if registry.BUNDLED_LIST.exists():
+            self.assertEqual(roster.load_brokers(self.state)['from'], 'the list shipped with this tool')
+        self.person('california')
+        self.assertEqual(tracker.routine(self.state, 0)['sent'], [], 'a scheduled run goes on without the registry')
+
     def test_a_company_merged_or_left_out_later_leaves_a_copy_of_the_list_made_before(self):
         self.person('california')
         self.state['brokers'] = {key: {'name': name, 'email': 'privacy@' + key + '.example.com', 'website': ''}

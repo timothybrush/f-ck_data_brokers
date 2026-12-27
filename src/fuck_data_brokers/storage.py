@@ -92,6 +92,10 @@ def load():
         state = damaged(file, file.with_suffix('.bak'))
     for key, empty in (('profile', None), ('brokers', {}), ('requests', {})):
         state.setdefault(key, empty)
+    if isinstance(state['profile'], dict):
+        from . import person  # pages imports this module, and person with it
+        # A detail saved with a control character in it, before those were refused, is read without it by every command.
+        state['profile'] = {field: person.shown(detail) if isinstance(detail, str) else detail for field, detail in state['profile'].items()}
     return state
 
 

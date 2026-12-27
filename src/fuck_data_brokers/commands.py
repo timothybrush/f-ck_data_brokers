@@ -96,6 +96,7 @@ def do_setup(state, mail=None, remember=False):
                 continue
             old[field] = answer.strip().lower() in ('y', 'yes')
         else:
+            answer = person.unmarked(answer)  # a mark nobody can see is no answer, here as where it is saved
             answer = '' if field in ('city', 'region', 'country', 'email2', 'alias_domain') and answer == '-' else answer
             wrong = person.slip(field, answer, old.get('email', ''))
             if wrong:  # asked again here, while it is one answer to retype; an earlier answer stays the one Enter keeps
