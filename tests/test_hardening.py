@@ -391,7 +391,7 @@ class HardeningTests(FdbCase):
                 read = storage.load()
                 self.assertFalse(set(read['requests'][ref]['body']) & self.UNSEEN)
                 self.assertEqual(self.copy_of(went['ref']), copy_that_went)
-                self.assertFalse([draft.name for draft in outbox.iterdir() if b'elsewhere.example.org' in draft.read_bytes()])
+                self.assertFalse([draft.name for draft in outbox.iterdir() if b'\nBcc:' in draft.read_bytes()])  # no header the tool did not write
 
     def test_a_page_a_registry_gives_is_kept_as_words_safe_to_show(self):
         # A registry file is written by whoever keeps it. The two pages it gives for a company are shown on the forms
