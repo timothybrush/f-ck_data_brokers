@@ -110,6 +110,8 @@ def form_link(text, broker, profile, ref=''):
         url = found.group(0).rstrip('.,;:!?')
         before = text[max(previous, found.start() - 120):found.start()].lower()
         previous = found.end()
+        if '\u2026' in found.group(0) or '..' in found.group(0)[len(url):]:
+            continue  # shown cut short, with "…" or dots where the rest was: not the address of their form (issue 297)
         try:
             if not form_host_allowed(url, broker) or any(v in urllib.parse.unquote(url).lower() for v in mine):
                 continue
@@ -454,7 +456,9 @@ def request_form(state, request):
         return broker['rights_url']
     if regions.private_form(broker, request['broker']):
         return addresses.form_url(broker)
-    return deletion_page(request.get('form_url') or addresses.form_url(broker), broker)
+    named = request.get('form_url') or ''
+    # A link kept from a mail that showed it cut short is no address: their own page is used, as if the mail named none.
+    return deletion_page(('' if '\u2026' in named else named) or addresses.form_url(broker), broker)
 
 
 def saved_check(state, request):

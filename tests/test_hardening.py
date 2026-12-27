@@ -272,8 +272,9 @@ class HardeningTests(FdbCase):
             commands.do_find(self.state, 'GoodBroker')
         failed, text = self.mcp('fdb_write_letters', match='GoodBroker')
         self.assertFalse(failed)
-        written = json.loads(text)
-        for words in (shown.getvalue(), text, Path(written['letters'][0]['draft']).read_text(encoding='utf-8'), Path(written['send_page']).read_text(encoding='utf-8')):
+        outbox = sorted(Path(self.folder.name, 'outbox').iterdir())
+        self.assertEqual([file.suffix for file in outbox], ['.eml', '.html'])  # the draft and the send page
+        for words in [shown.getvalue(), text] + [file.read_text(encoding='utf-8') for file in outbox]:
             self.assertIn('GoodBroker', words)
             self.assertFalse(set(words) & set('\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\x1b\x9b'))
         self.assertIn('Older Lists', shown.getvalue())

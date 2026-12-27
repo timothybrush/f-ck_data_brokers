@@ -243,6 +243,15 @@ class InboxTests(FdbCase):
             self.assertEqual([(item['ref'], item['kind']) for item in found], [(request['ref'], 'unconfirmed')])
             self.assertEqual(request['state'], 'sent')
             self.assertEqual(inbound.named_request(self.state, {request['ref']: request}, 'A message from Someone Else Entirely'), '')
+        # Issue 298: a platform wrote "Digitalvikingmedia" for Digital Viking Media. The name as one word names the broker;
+        # the words of a notice are never joined to make a name, so "has been verified" names nobody.
+        self.state['brokers'].update({'more-a': {'name': 'Sample Viking Media, Inc.', 'email': 'privacy@viking.example.com'}, 'more-b': {'name': 'BeenVerified', 'email': 'privacy@verified.example.com'},
+                                      'more-c': {'name': 'Ab Cd', 'email': 'privacy@abcd.example.com'}, 'more-d': {'name': 'sampl.es', 'email': 'privacy@sampl.example.com'}})
+        sent = {'req-0000000' + key[-1]: {'broker': key, 'state': 'sent'} for key in ('more-a', 'more-b', 'more-c', 'more-d')}
+        for text, ref in (('A message from Samplevikingmedia\nRequest Resolved', 'req-0000000a'), ('On behalf of Sample Viking Media', 'req-0000000a'), ('On behalf of SAMPLEVIKINGMEDIA, Inc.', 'req-0000000a'),
+                          ('Your request has been verified.', ''), ('A message from BeenVerified', 'req-0000000b'), ('Samplevikingmediagroup wrote', ''), ('Sample Vikingmedia wrote', ''),
+                          ('A message from Abcd', ''), ('Samplevikingmedia and Beenverified', ''), ('We hold no samples of your data.', ''), ('A message from sampl.es', 'req-0000000d')):
+            self.assertEqual(inbound.named_request(self.state, sent, text), ref, text)
 
     def test_the_junk_folder_is_read_unless_folders_are_named(self):
         request = self.sent_request('california')

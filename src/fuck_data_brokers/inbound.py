@@ -87,10 +87,19 @@ def core_name(name):
 
 def named_request(state, sent, text):
     """The open request whose broker a platform's notice names, when it names exactly one broker (several entries of
-    one broker in the list share its mail domain). A name of under five letters is too likely to be a word."""
+    one broker in the list share its mail domain). A name of under five letters is too likely to be a word. A platform
+    may write a name of several words as one ("Digitalvikingmedia", issue 298), which names the broker too; a name in
+    the list is never split to fit the notice, or "has been verified" would name a broker. Only words the list
+    separates with spaces are run together: "arre.st" as one word is a word."""
     words = ' ' + core_name(text) + ' '
+
+    def named(name):
+        core = core_name(name)
+        spaced = len(SUFFIXES.sub(' ', str(name or '').lower()).split()) == len(core.split())
+        return len(core) >= 5 and any(' ' + written + ' ' in words for written in ((core, core.replace(' ', '')) if spaced else (core,)) if len(written) >= 5)
+
     found = [(addresses.email_domain(state['brokers'][r['broker']].get('email')), ref) for ref, r in sent.items() if r['state'] not in CLOSED
-             and len(core_name(state['brokers'][r['broker']].get('name'))) >= 5 and ' ' + core_name(state['brokers'][r['broker']].get('name')) + ' ' in words]
+             and named(state['brokers'][r['broker']].get('name'))]
     return found[0][1] if len({domain for domain, _ in found}) == 1 else ''
 
 
