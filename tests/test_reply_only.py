@@ -104,16 +104,17 @@ class ReplyOnlyTests(FdbCase):
         self.assertEqual(state['requests'][sent['ref']]['body'], old_sent_body, 'what went out stays as it went out')
 
     def test_a_no_kept_with_enter_when_setup_asks_again_stays_no(self):
-        # The name is missing, so setup asks again; Enter keeps every earlier answer, the "n" included.
-        answers = iter(['', NEW, KNOWN, 'n', '', '', '', '', '1', 'Avery Exampleton', '', '', '', '', '', '', '', ''])
+        # The country names another place than the one picked, so setup asks again; Enter keeps every earlier answer, the "n" included.
+        answers = iter(['Avery Exampleton', NEW, KNOWN, 'n', '', 'Taiwan', '', '', '1', '', '', '', '', '', '-', '', '', ''])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
+        self.assertIn('Try again; press Enter to keep an answer.', shown.getvalue())
         self.assertEqual(self.state['profile']['name'], 'Avery Exampleton')
         self.assertNotIn('reply_only', self.state['profile'])
         self.assertIn('both email addresses', shown.getvalue())
         # And a "y" kept the same way stays yes; setup run again later shows it as the default.
         self.state['profile'] = None
-        answers = iter(['', NEW, KNOWN, 'y', '', '', '', '', '1', 'Avery Exampleton', '', '', '', '', '', '', '', ''])
+        answers = iter(['Avery Exampleton', NEW, KNOWN, 'y', '', 'Taiwan', '', '', '1', '', '', '', '', '', '-', '', '', ''])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         self.assertTrue(self.state['profile']['reply_only'])

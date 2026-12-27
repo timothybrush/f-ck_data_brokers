@@ -63,7 +63,7 @@ def do_setup(state, mail=None, remember=False):
     fields = [('name', 'Your full legal name'), ('email', 'Your email address (brokers reply here)'),
               ('email2', 'Other emails brokers may have, separated by commas (optional; - to clear)'),
               ('reply_only', 'Is your first address new, made only for these requests? Then letters give brokers only the other one (y/n)'),
-              ('alias_domain', 'Your own catch-all domain, to give each broker its own address (optional; - to clear)'),
+              ('alias_domain', 'Your own catch-all domain, such as optout.example.com, to give each broker its own address (optional; - to clear)'),
               ('country', 'Country or territory (optional)'), ('city', 'Town, city, village or other locality (optional)'),
               ('region', ''), ('place', '')]
     index, back = 0, False
@@ -96,7 +96,12 @@ def do_setup(state, mail=None, remember=False):
                 continue
             old[field] = answer.strip().lower() in ('y', 'yes')
         else:
-            old[field] = '' if field in ('city', 'region', 'country', 'email2', 'alias_domain') and answer == '-' else answer
+            answer = '' if field in ('city', 'region', 'country', 'email2', 'alias_domain') and answer == '-' else answer
+            wrong = person.slip(field, answer, old.get('email', ''))
+            if wrong:  # asked again here, while it is one answer to retype; an earlier answer stays the one Enter keeps
+                print(wrong + ' Press Enter to leave it blank.' * (field in ('email2', 'alias_domain') and not old.get(field)))
+                continue
+            old[field] = answer
         index += 1
         if index < len(fields):
             continue
