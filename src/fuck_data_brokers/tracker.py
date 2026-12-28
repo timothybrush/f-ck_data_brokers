@@ -148,6 +148,9 @@ def redraft(state: State) -> list[str]:
     for ref, request in list(state.get('requests', {}).items()):
         broker, forms = state.get('brokers', {}).get(request['broker']), records.form_waiting(request) or request['state'] == 'form_blocked'
         if not broker or not not_gone_out(request):
+            if broker and request['law'] != law and request['law'] in laws.EU_LETTER and law in laws.EU_LETTER and regions.allowed(state, request):
+                request['law'] = law  # the letter they have is this one word for word; what changes is where you complain
+                records.log(request, 'Follow-ups now use the complaint route for ' + laws.PLACES[profile['place']][0] + '.')
             continue
         if roster.apps_avoided(state) and roster.is_app(request['broker']):
             del state['requests'][ref]

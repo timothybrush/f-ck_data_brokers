@@ -375,6 +375,52 @@ class LetterTests(FdbCase):
             self.assertIn(words, complaint['how'])
         self.assertEqual(self.state['mail'], [])
 
+    def test_netherlands_keeps_the_gdpr_letter_and_names_the_ap(self):
+        self.assertEqual(laws.PLACES['netherlands'], ('Netherlands', 'nl_gdpr'))
+        request = self.sent_request('netherlands')
+        self.assertEqual(request['law'], 'nl_gdpr')
+        self.assertIn(laws.LAW_TEXT['gdpr'], request['body'])
+        self.assertIn(laws.LAW_TEXT['gdpr'], templates.form_text(self.state['profile'], request['law'], request['ref']))
+        self.assertEqual((laws.LAW_NAME['nl_gdpr'], laws.DEADLINE_DAYS['nl_gdpr']), (laws.LAW_NAME['gdpr'], 30))
+        steps = person.more(self.state)
+        postfilter, = [step for step in steps if 'Postfilter' in step]
+        for words in ('free', 'unsolicited addressed advertising mail', 'shares the address you register', 'participating companies and organisations', 'unaddressed leaflets', 'customer of', '2 years', '6 years'):
+            self.assertIn(words, postfilter)
+        self.assertEqual([word for word in postfilter.split() if word.startswith('https://')], ['https://postfilter.nl/over-postfilter'])
+        self.assertFalse([step for step in steps if 'Robinson' in step], 'the Austrian and Spanish registers are for those places')
+        elsewhere = {'profile': None, 'brokers': {}, 'requests': {}}
+        for place in ('eu', 'austria', 'spain'):
+            person.set_profile(elsewhere, 'Avery Exampleton', 'avery@example.com', '', '', '', place)
+            self.assertFalse([step for step in person.more(elsewhere) if 'Postfilter' in step], place)
+        ref = request['ref']
+        self.assertNotIn('Uitvoeringswet', replies.read_reply(self.state, ref, 'We have received your request.')['meaning'], 'an acknowledgement turns nothing down')
+        first = replies.read_reply(self.state, ref, 'Your request has been denied.')
+        # The six weeks for the court start with the company's answer, so the route is shown when the first refusal is read.
+        self.assertEqual(first['meaning'].count(laws.REGULATOR['nl_gdpr'][1]), 1)
+        tracker.mark_sent(self.state, [ref])
+        answer = replies.read_reply(self.state, ref, 'Your request has been denied.')['answer']
+        tracker.mark_sent(self.state, [ref])
+        self.assertIn('Autoriteit Persoonsgegevens', answer['body'])
+        request['notice_due'] = 1
+        complaint, = tracker.chase(self.state)['complaints']
+        self.assertEqual(complaint['regulator'], 'the Autoriteit Persoonsgegevens (AP)')
+        for words in ('the form is in Dutch', 'write the complaint in Dutch or English', 'your request and any reply', 'its Dutch page says it cannot handle a complaint without enough of it',
+                      'shares your complaint and your identity', 'head office in another country', 'six months on average', 'a petition to the district court is faster',
+                      'article 35 of the Uitvoeringswet AVG', 'order the company to grant your request', 'No lawyer is required', 'within six weeks of receiving', 'there is no time limit',
+                      'Under article 36 you can also ask the AP', 'mediate or advise', 'up to six weeks after the AP tells you it has finished',
+                      'Article 4 limits the act to companies with an establishment in the Netherlands', 'outside the EU'):
+            self.assertIn(words, complaint['how'])
+        self.assertEqual([word for word in complaint['how'].split() if word.startswith('https://')],
+                         ['https://klachten.autoriteitpersoonsgegevens.nl', 'https://www.autoriteitpersoonsgegevens.nl/een-tip-of-klacht-indienen-bij-de-ap', 'https://wetten.overheid.nl/BWBR0040940'])
+        self.assertEqual(self.state['mail'], [])
+        for place, law in (('eu', 'gdpr'), ('austria', 'at_gdpr'), ('spain', 'es_gdpr')):  # their routes have no period that starts with the answer
+            other = self.sent_request(place)
+            self.assertEqual(other['law'], law)
+            self.assertNotIn(laws.REGULATOR[law][1], replies.read_reply(self.state, other['ref'], 'Your request has been denied.')['meaning'], place)
+        settled = self.sent_request('netherlands')
+        replies.read_reply(self.state, settled['ref'], 'Your data has been deleted.')
+        self.assertNotIn('Uitvoeringswet', replies.read_reply(self.state, settled['ref'], 'Your request has been denied.')['meaning'], 'nothing is left to complain about')
+
     def test_western_balkans_ukraine_and_moldova_requests(self):
         cases = [
             ('albania', 'Article 19(2)', 'Article 15(2)', 'idp.al'),

@@ -33,6 +33,7 @@ PLACES = {
     'eu': ('European Union, Norway, Iceland or Liechtenstein', 'gdpr'),  # the GDPR applies in all of the EEA
     'spain': ('Spain', 'es_gdpr'),
     'austria': ('Austria', 'at_gdpr'),
+    'netherlands': ('Netherlands', 'nl_gdpr'),
     'uk': ('United Kingdom', 'uk_gdpr'),
     'brazil': ('Brazil', 'lgpd'),
     'australia': ('Australia', 'au_privacy'),
@@ -120,7 +121,7 @@ US_PLACES = ('california', 'colorado', 'connecticut', 'delaware', 'indiana', 'io
 # Thailand: section 30 paragraph four gives thirty days to answer an access request; the Act fixes no period for erasure or objection, so thirty days is the reminder interval.
 # South Korea, Singapore and Hong Kong: 30 days is a reminder interval only.
 # Philippines: NPC Advisory No. 2021-01 section 5(E) allows 30 working days to comply, extendable by 15 working days for a complex request with notice; the tool waits 45 days.
-# Spain and Austria use the EU reminder interval. Article 12(3) counts a calendar month.
+# Spain, Austria and the Netherlands use the EU reminder interval. Article 12(3) counts a calendar month.
 # Costa Rica: five business days to decide under Article 7. The tool waits 30 days before reminding.
 # Barbados: 21 days to stop direct marketing (section 17). The Bahamas: 40 days under section 11.
 # The Bahamas still lists the 2025 replacement as not in force. Check https://laws.bahamas.gov.bs/cms/legislation/acts_only/not-in-force.html before changing the letter.
@@ -310,10 +311,12 @@ LAW_TEXT = {
     'policy': 'Under your privacy policy and any privacy law that applies where I live, I request that you delete the personal information you hold about me, stop publishing it, and confirm the action taken or the reason it is declined.',
 }
 
-# Austria has its own complaint route. Keep the existing English GDPR wording and reminder interval.
-LAW_NAME['at_gdpr'] = LAW_NAME['gdpr']
-LAW_TEXT['at_gdpr'] = LAW_TEXT['gdpr']
-DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['gdpr']
+# Austria and the Netherlands have their own complaint routes. Keep the existing English GDPR wording and reminder interval.
+LAW_NAME['at_gdpr'] = LAW_NAME['nl_gdpr'] = LAW_NAME['gdpr']
+LAW_TEXT['at_gdpr'] = LAW_TEXT['nl_gdpr'] = LAW_TEXT['gdpr']
+DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['nl_gdpr'] = DEADLINE_DAYS['gdpr']
+# These send one letter, word for word. Only the complaint route differs, so a letter that went out follows the route for where you live now.
+EU_LETTER = ('gdpr', 'at_gdpr', 'nl_gdpr')
 
 # Where to complain when a broker refuses. Read from each regulator's own pages.
 REGULATOR = {
@@ -333,6 +336,21 @@ REGULATOR = {
                 'Complaints are normally free. The DSB can decline cases unrelated to data protection or charge up to EUR 400. '
                 'Use the general complaint form, post or email. See https://dsb.gv.at/eingabe-an-die-dsb/beschwerde for the requirements '
                 'and https://dsb.gv.at/eingabe-an-die-dsb/formulare for the forms.'),
+    # The AP's pages on complaints and on how it handles them, and articles 4, 35 and 36 of the Uitvoeringswet AVG, as in force from 1 September 2026.
+    'nl_gdpr': ('the Autoriteit Persoonsgegevens (AP)',
+                'Under GDPR Article 77, complain about your own personal data at https://klachten.autoriteitpersoonsgegevens.nl (the form is in Dutch) or by post. '
+                'You can write the complaint in Dutch or English. Contact the company first (your letter did) and attach your request and any reply. '
+                'The AP asks for that evidence, and its Dutch page says it cannot handle a complaint without enough of it. '
+                'It shares your complaint and your identity with the company. '
+                'If the company has its (European) head office in another country, the AP passes the complaint to the privacy authority there and stays your contact. '
+                'The AP says it takes six months on average before it can start on a complaint, and that a petition to the district court is faster for a refused rights request. '
+                'Under article 35 of the Uitvoeringswet AVG you can ask the court (rechtbank) in writing to order the company to grant your request. No lawyer is required. '
+                'File within six weeks of receiving the company\'s answer. If it did not answer within the periods in GDPR Article 12(3), there is no time limit. '
+                'Under article 36 you can also ask the AP, within that same period, to mediate or advise, '
+                'and can still go to court up to six weeks after the AP tells you it has finished. '
+                'Article 4 limits the act to companies with an establishment in the Netherlands, and to companies outside the EU that offer goods or services '
+                'to people in the Netherlands or monitor their behaviour there. '
+                'See https://www.autoriteitpersoonsgegevens.nl/een-tip-of-klacht-indienen-bij-de-ap and https://wetten.overheid.nl/BWBR0040940 .'),
     'es_gdpr': ('the Agencia Española de Protección de Datos (AEPD)', 'GDPR Article 77 gives you the right to lodge a complaint. The AEPD says you can complain about a rights request if you asked the company first and its reply was unsatisfactory or it missed the deadline. Include your request and any reply. File online at https://sedeaepd.gob.es/sede-electronica/home or read the AEPD guidance at https://www.aepd.es/preguntas-frecuentes/13-reclamaciones-ante-aepd-y-ante-otros-organismos-competentes/FAQ-1303-puedo-interponer-una-reclamacion-respecto-al-ejercicio-de-los-derechos-de-proteccion-de-datos'),
     'lgpd': ('the Agência Nacional de Proteção de Dados (ANPD)', 'Read https://www.gov.br/anpd/pt-br/canais_atendimento/cidadao-titular-de-dados/denuncia-peticao-de-titular-referente-lgpd . A petition has to name you and include proof that you asked the company first; your letter is that proof. It is filed with a gov.br login. The ANPD says it usually does not reply to each person.'),
     'au_privacy': ('the Office of the Australian Information Commissioner (OAIC)', 'Complain to the company first (your letter is that complaint) and give it 30 days to respond. Then lodge a written complaint at https://www.oaic.gov.au/privacy/privacy-complaints/lodge-a-privacy-complaint-with-us . Name the company, say what happened and when, attach your request and their replies, and say what outcome you want. If the online form does not work, email the downloadable form to oaicintake@oaic.gov.au .'),
@@ -402,6 +420,9 @@ REGULATOR = {
 }
 
 NOTICE_DAYS = 7
+# A period that starts when the company answers. The route is shown as soon as an answer that refuses the request or sets a condition is read,
+# not weeks later with the complaint.
+ROUTE_WITH_REFUSAL = ('ley_7593', 'nl_gdpr')
 
 
 def covers(place: str, entry: Broker, key: str = '') -> bool:
@@ -411,7 +432,7 @@ def covers(place: str, entry: Broker, key: str = '') -> bool:
     if key.startswith('step-') or entry.get('regional'):
         return False
     only = entry.get('only', PLACES)
-    return place in only or (place in ('spain', 'austria') and 'eu' in only)
+    return place in only or (place in ('spain', 'austria', 'netherlands') and 'eu' in only)
 
 
 def applicable(law: str) -> str:

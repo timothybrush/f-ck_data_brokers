@@ -24,7 +24,7 @@ TOOLS = [
       'my_number': 'Only their own +852 or +886 number if explicitly supplied for a flagged request. Omit to skip that provider.'}, []),
     ('fdb_status', 'Where things stand: who the person is, how many brokers are known, how many letters are out and what came back.', {}, []),
     ('fdb_setup', 'Save who the person is. Ask for their name, email and legal jurisdiction. Offer the optional fields; never guess any value. place is one of: ' + ', '.join(laws.PLACES) + '.',
-     {'name': 'Full legal name', 'email': 'Their own email address; brokers reply here, and letters are sent from it', 'email2': 'Optional other emails brokers may also hold, separated by commas; leave out if none', 'reply_only': '"yes" only if email is a new address made just for privacy requests, which no broker can hold; email2 is then the address brokers know, and letters give only that one to find the person by. Ask the person; never guess', 'city': 'Optional city, town, village or other locality', 'alias_domain': 'Leave out. A catch-all domain of the person\'s own is set only by the person, with "setup"; it is kept as they set it', 'region': 'Optional county, state, province or other local equivalent, if applicable', 'country': 'Optional country or territory', 'place': 'Legal jurisdiction used for the request'},
+     {'name': 'Full legal name', 'email': 'Their own email address; brokers reply here, and letters are sent from it', 'email2': 'Optional other emails brokers may also hold, separated by commas; leave out if none', 'reply_only': '"yes" only if email is a new address made just for privacy requests, which no broker can hold; email2 is then the address brokers know, and letters give only that one to find the person by. Ask the person; never guess', 'city': 'Optional city, town, village or other locality', 'alias_domain': 'Leave out. A catch-all domain of the person\'s own is set only by the person, with "setup"; it is kept as they set it', 'own_domain': 'Leave out. A domain only the person uses is set only by the person, with "setup"; it is kept as they set it', 'region': 'Optional county, state, province or other local equivalent, if applicable', 'country': 'Optional country or territory', 'place': 'Legal jurisdiction used for the request'},
      ['name', 'email', 'place']),
     ('fdb_import_brokers', 'Get the broker list: the California, Oregon and Texas data broker registries, companies reported and checked against their own pages, and big platforms.', {}, []),
     ('fdb_add_broker', 'Add one broker by hand. Use only a privacy email address published on the broker\'s own site.', {'name': 'Broker name', 'email': 'Privacy email address', 'website': 'Website'}, ['name', 'email']),
@@ -187,8 +187,11 @@ def run_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         own = (state.get('profile') or {}).get('alias_domain', '')
         if str(args.get('alias_domain') or '').strip().lower().lstrip('@') not in ('', own):
             raise errors.Oops('Only the person can choose the domain their letters are sent from. Ask them to run "setup" themselves and enter it there.')
+        only_mine = (state.get('profile') or {}).get('own_domain', '')  # likewise: someone else's would ask for their records
+        if person.bare_domain(args.get('own_domain')) not in ('', only_mine):
+            raise errors.Oops('Only the person can say which domain nobody else uses. Ask them to run "setup" themselves and enter it there.')
         out = dict(person.set_profile(state, args.get('name', ''), args.get('email', ''), args.get('city', ''), args.get('region', ''), args.get('country', ''), args.get('place', ''), args.get('email2', ''),
-                                    str(args.get('reply_only', '')).strip().lower() in ('yes', 'true', '1'), own))
+                                    str(args.get('reply_only', '')).strip().lower() in ('yes', 'true', '1'), own, only_mine))
         out['rewritten'] = tracker.redraft(state)  # letters not sent yet, written again with these details
         if out['place'] in regions.PLACES:
             out['tell_the_person'] = regions.TIP

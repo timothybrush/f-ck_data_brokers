@@ -73,6 +73,7 @@ def do_setup(state: State, mail: str | None = None, remember: bool = False) -> N
               ('email2', 'Other emails brokers may have, separated by commas (optional; - to clear)'),
               ('reply_only', 'Is your first address new, made only for these requests? Then letters give brokers only the other one (y/n)'),
               ('alias_domain', 'Your own catch-all domain, such as optout.example.com, to give each broker its own address (optional; - to clear)'),
+              ('own_domain', 'A domain only you use, such as example.com, to also ask for records under any address at it (optional; - to clear)'),
               ('country', 'Country or territory (optional)'), ('city', 'Town, city, village or other locality (optional)'),
               ('region', ''), ('place', '')]
     index, back = 0, False
@@ -106,10 +107,11 @@ def do_setup(state: State, mail: str | None = None, remember: bool = False) -> N
             old[field] = answer.strip().lower() in ('y', 'yes')
         else:
             answer = person.unmarked(answer)  # a mark nobody can see is no answer, here as where it is saved
-            answer = '' if field in ('city', 'region', 'country', 'email2', 'alias_domain') and answer == '-' else answer
-            wrong = person.slip(field, answer, old.get('email', ''))
+            answer = '' if field in ('city', 'region', 'country', 'email2', 'alias_domain', 'own_domain') and answer == '-' else answer
+            wrong = person.slip(field, answer, old.get('email', ''), old.get('email2', ''), old.get('reply_only') is True, old.get('alias_domain', ''))
             if wrong:  # asked again here, while it is one answer to retype; an earlier answer stays the one Enter keeps
-                print(wrong + ' Press Enter to leave it blank.' * (field in ('email2', 'alias_domain') and not old.get(field)))
+                print(wrong + ' Press Enter to leave it blank.' * (field in ('email2', 'alias_domain', 'own_domain') and not old.get(field))
+                      + ' Type - to clear it.' * (field == 'own_domain' and bool(old.get(field))))  # another answer can make the saved one wrong
                 continue
             old[field] = answer
         index += 1
@@ -118,7 +120,7 @@ def do_setup(state: State, mail: str | None = None, remember: bool = False) -> N
         index = 0
         try:
             person.set_profile(state, old['name'], old['email'], old['city'], old['region'], old['country'], old['place'], '' if old['email2'].strip() == '-' else old['email2'],
-                               old.get('reply_only') is True, old.get('alias_domain', ''))
+                               old.get('reply_only') is True, old.get('alias_domain', ''), old.get('own_domain', ''))
             break
         except errors.Oops as problem:
             print('\n' + str(problem) + ' Try again; press Enter to keep an answer.\n')
@@ -128,6 +130,8 @@ def do_setup(state: State, mail: str | None = None, remember: bool = False) -> N
              + ', '.join(known) + ' to find you by.' if saved.get('alias_domain')
              else '\nLetters give brokers only ' + ', '.join(known) + ' to find you by, and are sent from ' + saved['email'] + ', which they are asked not to add to your records.' if saved.get('reply_only')
              else ('\nLetters will list both email addresses so brokers can find either one.' if len(known) == 2 else '\nLetters will list all ' + str(len(known)) + ' email addresses so brokers can find any of them.') * ('email2' in saved)))
+    if saved.get('own_domain') and saved['place'] not in regions.PLACES:
+        print('Letters also ask for records under any other address at ' + saved['own_domain'] + '.' + ' Letters in German do not yet.' * (saved.get('language') == 'de'))
     rewritten = tracker.redraft(state)
     if saved['place'] in regions.PLACES:
         print('\n' + regions.TIP)
@@ -146,7 +150,7 @@ def do_setup(state: State, mail: str | None = None, remember: bool = False) -> N
 def do_language(state: State, language: str) -> None:
     profile = person.need_profile(state)
     if language == 'de' and person.law_of(state) not in templates.GERMAN_LAWS:
-        raise errors.Oops('The German letter is only for people who chose the European Union or Austria in setup. Letters for the place you chose stay as they are.')
+        raise errors.Oops('The German letter is only for people who chose the European Union, Austria or the Netherlands in setup. Letters for the place you chose stay as they are.')
     profile.pop('language', None)
     if language == 'de':
         profile['language'] = language
@@ -169,7 +173,7 @@ def do_import(state: State) -> None:
 BROKER_REGIONS = {
     'Africa': {'south_africa'},
     'Asia': {'india', 'nepal', 'bhutan', 'israel', 'japan', 'turkey', 'south_korea', 'singapore', 'hong_kong', 'taiwan', 'thailand', 'china', 'macao', 'philippines'},  # Türkiye with Israel under Western Asia, as the UN M49 regions place them
-    'Europe': {'eu', 'spain', 'austria', 'uk', 'switzerland', 'albania', 'bosnia_herzegovina', 'kosovo', 'montenegro', 'north_macedonia', 'serbia', 'ukraine', 'moldova'},
+    'Europe': {'eu', 'spain', 'austria', 'netherlands', 'uk', 'switzerland', 'albania', 'bosnia_herzegovina', 'kosovo', 'montenegro', 'north_macedonia', 'serbia', 'ukraine', 'moldova'},
     'North America': {*laws.US_PLACES, 'quebec', 'canada_other', 'mexico', 'costa_rica', 'el_salvador', 'nicaragua', 'panama', 'dominican_republic', 'jamaica', 'barbados', 'bahamas',
                       'belize', 'guatemala', 'honduras', 'trinidad_tobago'},
     'Oceania': {'australia', 'new_zealand'},

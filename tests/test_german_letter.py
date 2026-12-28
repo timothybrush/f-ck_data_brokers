@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import cli, person, registry, replies, roster, storage, templates, tracker
+from fuck_data_brokers import cli, commands, errors, person, registry, replies, roster, storage, templates, tracker
 
 from .support import FdbCase
 
@@ -93,6 +93,26 @@ class GermanLetterTests(FdbCase):
         subject, body = templates.first_letter(self.state['profile'], broker, 'gdpr', 'req-1a2b3c4d')
         self.assertEqual(subject, 'Datenschutzanfrage [req-1a2b3c4d]')
         self.assertTrue(body.startswith(GERMAN))
+
+    def test_choosing_the_netherlands_keeps_the_german_letter(self):
+        """The Netherlands sends the EU letter word for word, so someone who had German letters under the EU choice keeps them."""
+        self.choose('de')
+        self.assertIn(GERMAN, self.letters()['more-adressen']['body'])
+        self.live_in('netherlands')
+        self.assertEqual(self.state['profile'].get('language'), 'de')
+        tracker.redraft(self.state)
+        letters = self.letters()
+        self.assertEqual(letters['more-adressen']['law'], 'nl_gdpr')
+        self.assertIn(GERMAN, letters['more-adressen']['body'], 'still in German after the switch')
+        self.assertNotIn(GERMAN, letters['more-adresses']['body'])
+        self.choose('en')
+        self.assertNotIn('language', self.state['profile'])
+        self.choose('de')
+        self.assertEqual(self.state['profile'].get('language'), 'de')
+        self.live_in('spain')  # its letter cites the Spanish act, which the German text does not
+        with self.assertRaises(errors.Oops) as refused:
+            commands.do_language(self.state, 'de')
+        self.assertIn('the European Union, Austria or the Netherlands', str(refused.exception))
 
     def test_another_law_or_a_platform_stays_in_english(self):
         broker = self.state['brokers']['more-adressen']

@@ -101,7 +101,7 @@ class ProfileTests(FdbCase):
             self.assertTrue(all('https://' in step for step in steps), place)
             self.assertEqual(bool(steps), place in laws.US_PLACES or place in (
                 'canada_other', 'quebec', 'eu', 'uk', 'australia', 'new_zealand', 'india', 'turkey',
-                'south_korea', 'singapore', 'hong_kong', 'taiwan', 'china', 'macao', 'philippines', 'spain', 'austria'), place)
+                'south_korea', 'singapore', 'hong_kong', 'taiwan', 'china', 'macao', 'philippines', 'spain', 'austria', 'netherlands'), place)
         direct = {b['rights_url'] for place in regions.PLACES for b in regions.manual(place)}
         self.assertEqual(len(seen), len(person.MORE) + len(direct))
         self.assertTrue(all(place in laws.PLACES for places, _ in person.MORE for place in places))
@@ -119,7 +119,7 @@ class ProfileTests(FdbCase):
             with self.subTest(country=country):
                 state = {}
                 prompts = []
-                answers = iter(['Example Person', 'tester@example.org', '', '', country, '', region, 'other'])
+                answers = iter(['Example Person', 'tester@example.org', '', '', '', country, '', region, 'other'])
 
                 def respond(prompt):
                     prompts.append(prompt)
@@ -130,13 +130,13 @@ class ProfileTests(FdbCase):
                 self.assertTrue(any(region_label + ' (optional)' in prompt for prompt in prompts))
                 profile = state['profile']
                 self.assertEqual((profile['country'], profile['region'], profile['place']), (country, region, 'other'))
-                answers = iter(['', '', '', '', '-', '-', '-', ''])
+                answers = iter(['', '', '', '', '', '-', '-', '-', ''])
                 with mock.patch('builtins.input', respond), contextlib.redirect_stdout(io.StringIO()):
                     commands.do_setup(state)
                 self.assertEqual(templates.where(state['profile']), '')
 
     def test_setup_asks_again_when_someone_says_they_live_everywhere(self):
-        answers = iter(['Avery Exampleton', 'avery@example.com', '', '', '', '', '', 'everywhere', 'the moon', str(list(laws.PLACES).index('canada_other') + 1)])  # Canada, outside Quebec, wherever the US states put it
+        answers = iter(['Avery Exampleton', 'avery@example.com', '', '', '', '', '', '', 'everywhere', 'the moon', str(list(laws.PLACES).index('canada_other') + 1)])  # Canada, outside Quebec, wherever the US states put it
         shown = io.StringIO()
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(shown):
             commands.do_setup(self.state)
@@ -146,7 +146,7 @@ class ProfileTests(FdbCase):
         # One check needs two answers, so it runs after the last question: a country that names another place than the one
         # picked. On a fresh profile setup then keeps every answer and asks again.
         self.state['profile'] = None
-        answers = iter(['Avery Exampleton', 'avery@example.com', '', '', 'Taiwan', '', '', str(list(laws.PLACES).index('other') + 1), '', '', '', '', '', '', '', str(list(laws.PLACES).index('taiwan') + 1)])
+        answers = iter(['Avery Exampleton', 'avery@example.com', '', '', '', 'Taiwan', '', '', str(list(laws.PLACES).index('other') + 1), '', '', '', '', '', '', '', '', str(list(laws.PLACES).index('taiwan') + 1)])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         self.assertEqual((self.state['profile']['name'], self.state['profile']['country'], self.state['profile']['place']), ('Avery Exampleton', 'Taiwan', 'taiwan'))
@@ -157,7 +157,7 @@ class ProfileTests(FdbCase):
         # again at the name. Every answer that can be judged on its own is now judged where it is given.
         asked = []
         answers = iter(['', 'Avery Exampleton', 'avery at example', 'avery@example.com', 'avery@example.com', 'other@example', 'other@example.org', 'n',
-                        'y', 'optout.example.net', '', '', '', str(list(laws.PLACES).index('other') + 1)])
+                        'y', 'optout.example.net', '', '', '', '', str(list(laws.PLACES).index('other') + 1)])
         with mock.patch('builtins.input', lambda prompt='': asked.append(prompt) or next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         said = shown.getvalue()
@@ -171,7 +171,7 @@ class ProfileTests(FdbCase):
         profile = self.state['profile']
         self.assertEqual((profile['name'], profile['email'], profile['email2'], profile['alias_domain']), ('Avery Exampleton', 'avery@example.com', 'other@example.org', 'optout.example.net'))
         # A wrong answer never takes the place of a saved one: Enter at the question asked again keeps the saved domain.
-        answers = iter(['', '', '', '', 'y', '', '', '', '', ''])
+        answers = iter(['', '', '', '', 'y', '', '', '', '', '', ''])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         self.assertEqual(self.state['profile']['alias_domain'], 'optout.example.net')
@@ -179,7 +179,7 @@ class ProfileTests(FdbCase):
         self.assertNotIn('Press Enter to leave it blank', shown.getvalue(), 'Enter keeps the saved domain here, and "-" clears it')
         # With nothing saved, Enter at the question asked again leaves it blank.
         self.state['profile'] = None
-        answers = iter(['Avery Exampleton', 'avery@example.com', '', 'n', '', '', '', '', str(list(laws.PLACES).index('other') + 1)])
+        answers = iter(['Avery Exampleton', 'avery@example.com', '', 'n', '', '', '', '', '', str(list(laws.PLACES).index('other') + 1)])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()):
             commands.do_setup(self.state)
         self.assertNotIn('alias_domain', self.state['profile'])
@@ -260,7 +260,7 @@ class ProfileTests(FdbCase):
             self.assertEqual(person.set_profile({}, 'Avery Exampleton', 'avery@example.com', '', '', '', 'other', alias_domain=domain).get('alias_domain'), kept)
         # A mark alone is no answer: setup takes it for a blank, and does not go on to ask about an address that is not there.
         fresh, asked = {'profile': None, 'brokers': {}, 'requests': {}}, []
-        answers = iter(['Avery Exampleton', '\u202aavery@example.com\u202c', '\u202e', '\u202e', '', '', '', str(list(laws.PLACES).index('other') + 1)])
+        answers = iter(['Avery Exampleton', '\u202aavery@example.com\u202c', '\u202e', '\u202e', '', '', '', '', str(list(laws.PLACES).index('other') + 1)])
         with mock.patch('builtins.input', lambda prompt='': asked.append(prompt) or next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(fresh)
         self.assertFalse(any(prompt.startswith('Is your first address') for prompt in asked) or 'Try again' in shown.getvalue())
@@ -274,7 +274,7 @@ class ProfileTests(FdbCase):
             self.assertEqual(cli.main(['status']), 0)
         self.assertIn('Avery ]0;renamed  Example 2Jton', shown.getvalue())
         self.assertTrue(person.showable(shown.getvalue().replace('\n', '')) and '\u202e' not in shown.getvalue())
-        asked, answers = [], iter([''] * 8)
+        asked, answers = [], iter([''] * 9)
         with mock.patch('builtins.input', lambda prompt='': asked.append(prompt) or next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         self.assertEqual(asked[0], 'Your full legal name [Avery ]0;renamed  Example 2Jton]: ')
@@ -282,12 +282,12 @@ class ProfileTests(FdbCase):
         self.assertEqual((self.state['profile']['name'], self.state['profile']['city']), ('Avery ]0;renamed Example 2Jton', 'Sample [2Jville'))
 
     def test_a_californian_is_told_about_the_states_own_service(self):
-        answers = iter(['Avery Exampleton', 'avery@example.com', '', '', '', '', '', '1'])
+        answers = iter(['Avery Exampleton', 'avery@example.com', '', '', '', '', '', '', '1'])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         self.assertIn('https://privacy.ca.gov/drop/', shown.getvalue())
         self.assertIn('every 45 days', shown.getvalue())
-        answers = iter(['Avery Exampleton', 'avery@example.com', 'avery.other@example.com', 'n', '', '', '', '', '6'])
+        answers = iter(['Avery Exampleton', 'avery@example.com', 'avery.other@example.com', 'n', '', '', '', '', '', '6'])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         self.assertNotIn('DROP', shown.getvalue())
@@ -298,13 +298,13 @@ class ProfileTests(FdbCase):
         self.assertIn('privacy.ca.gov/drop', result['content'][0]['text'])
 
     def test_setup_says_where_letters_go_from_with_your_own_domain_and_several_addresses(self):
-        answers = iter(['Avery Exampleton', 'avery@example.com', 'a@example.org, b@example.net', 'n', 'optout.example.net', '', '', '', '6'])
+        answers = iter(['Avery Exampleton', 'avery@example.com', 'a@example.org, b@example.net', 'n', 'optout.example.net', '', '', '', '', '6'])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         self.assertIn('Each broker is written from an address of its own at optout.example.net', shown.getvalue())
         self.assertIn('Letters give brokers avery@example.com, a@example.org, b@example.net to find you by.', shown.getvalue())
         self.assertNotIn('both email addresses', shown.getvalue())
-        answers = iter(['', '', '', '', '-', '', '', '', ''])
+        answers = iter(['', '', '', '', '-', '', '', '', '', ''])
         with mock.patch('builtins.input', lambda prompt='': next(answers)), contextlib.redirect_stdout(io.StringIO()) as shown:
             commands.do_setup(self.state)
         self.assertNotIn('alias_domain', self.state['profile'])

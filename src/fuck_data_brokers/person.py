@@ -50,9 +50,79 @@ def shown(text: str) -> str:
     return ''.join(c if showable(c) else ' ' for c in unmarked(text))
 
 
-def slip(field: str, answer: object, email: object = '') -> str:
+# Mail providers and internet companies where anyone can have an address. Only setup reads this list, as a second check on
+# the domain only you use: no list is complete, so that domain must also be one you have an address at.
+PROVIDERS = frozenset("""
+    gmail.com googlemail.com icloud.com me.com mac.com aol.com aol.de aol.co.uk aol.fr aim.com proton.me protonmail.com protonmail.ch pm.me passmail.net
+    outlook.com outlook.de outlook.at outlook.fr outlook.es outlook.it outlook.pt outlook.dk outlook.be outlook.ie outlook.jp outlook.co.id outlook.com.br outlook.com.au
+    hotmail.com hotmail.co.uk hotmail.de hotmail.fr hotmail.it hotmail.es hotmail.nl hotmail.be hotmail.ca hotmail.se hotmail.no hotmail.dk hotmail.ch hotmail.com.br hotmail.com.au hotmail.co.jp
+    live.com live.co.uk live.de live.at live.fr live.it live.nl live.be live.ca live.se live.no live.dk live.ie live.jp live.com.au live.com.pt msn.com passport.com windowslive.com
+    yahoo.com yahoo.co.uk yahoo.de yahoo.fr yahoo.it yahoo.es yahoo.ca yahoo.ie yahoo.gr yahoo.se yahoo.no yahoo.dk yahoo.pl yahoo.ro yahoo.in yahoo.co.in yahoo.co.jp yahoo.co.id
+    yahoo.co.nz yahoo.co.za yahoo.co.kr yahoo.com.au yahoo.com.br yahoo.com.mx yahoo.com.ar yahoo.com.sg yahoo.com.hk yahoo.com.tw yahoo.com.ph yahoo.com.vn yahoo.com.tr ymail.com rocketmail.com myyahoo.com
+    gmx.com gmx.net gmx.de gmx.at gmx.ch gmx.eu gmx.org gmx.info gmx.biz gmx.li gmx.fr gmx.es gmx.co.uk gmx.us web.de email.de mail.de mail.com email.com mail.ru inbox.ru list.ru bk.ru internet.ru
+    t-online.de magenta.de freenet.de arcor.de vodafone.de vodafonemail.de online.de onlinehome.de kabelmail.de unitybox.de o2online.de o2mail.de alice.de alice-dsl.net netcologne.de ewetel.net ewe.net
+    osnanet.de versanet.de posteo.de posteo.net posteo.at posteo.ch mailbox.org mail.ch bluewin.ch hispeed.ch sunrise.ch aon.at a1.net chello.at drei.at inode.at utanet.at
+    fastmail.com fastmail.fm fastmail.co.uk fastmail.de zoho.com zoho.eu zohomail.com zohomail.eu hey.com hushmail.com tutanota.com tutanota.de tutamail.com tuta.io tuta.com keemail.me runbox.com
+    disroot.org riseup.net mailfence.com startmail.com duck.com mozmail.com simplelogin.com simplelogin.co slmail.me aleeas.com anonaddy.com anonaddy.me addy.io relay.firefox.com privaterelay.appleid.com
+    comcast.net xfinity.com att.net sbcglobal.net bellsouth.net pacbell.net ameritech.net verizon.net cox.net charter.net spectrum.net roadrunner.com rr.com earthlink.net mindspring.com netzero.net juno.com
+    centurylink.net centurytel.net windstream.net frontier.com frontiernet.net optonline.net optimum.net suddenlink.net embarqmail.com q.com
+    rogers.com bell.net sympatico.ca shaw.ca telus.net videotron.ca cogeco.ca eastlink.ca
+    btinternet.com btopenworld.com bt.com sky.com talktalk.net tiscali.co.uk virginmedia.com virgin.net ntlworld.com blueyonder.co.uk plusnet.com plus.net o2.co.uk eircom.net
+    orange.fr wanadoo.fr free.fr sfr.fr neuf.fr laposte.net bbox.fr numericable.fr club-internet.fr libero.it virgilio.it alice.it tin.it tim.it tiscali.it fastwebnet.it inwind.it iol.it email.it
+    telefonica.net movistar.es orange.es ono.com terra.es sapo.pt mail.pt ziggo.nl kpnmail.nl kpnplanet.nl planet.nl hetnet.nl home.nl xs4all.nl upcmail.nl casema.nl chello.nl tele2.nl
+    telenet.be skynet.be proximus.be scarlet.be telia.com bredband.net spray.se comhem.se online.no tele2.se mail.dk tdcadsl.dk jubii.dk ofir.dk elisanet.fi kolumbus.fi luukku.com suomi24.fi
+    wp.pl o2.pl onet.pl onet.eu op.pl poczta.onet.pl interia.pl interia.eu gazeta.pl tlen.pl seznam.cz email.cz centrum.cz post.cz volny.cz centrum.sk azet.sk zoznam.sk freemail.hu citromail.hu
+    abv.bg mail.bg dir.bg yandex.com yandex.ru ya.ru rambler.ru ukr.net i.ua mail.ee otenet.gr mynet.com
+    bigpond.com bigpond.net.au optusnet.com.au iinet.net.au tpg.com.au internode.on.net westnet.com.au xtra.co.nz slingshot.co.nz
+    qq.com foxmail.com 163.com 126.com yeah.net sina.com sina.cn sohu.com aliyun.com 139.com 189.cn naver.com daum.net hanmail.net kakao.com nate.com docomo.ne.jp ezweb.ne.jp au.com softbank.ne.jp i.softbank.jp nifty.com
+    rediffmail.com singnet.com.sg pchome.com.tw hinet.net netvigator.com uol.com.br bol.com.br terra.com.br ig.com.br globo.com walla.co.il walla.com
+""".split())
+# Endings that domains are registered under, such as co.uk: nobody owns one, so nobody is alone at one.
+ENDINGS = frozenset(('ac', 'co', 'com', 'edu', 'gob', 'gov', 'mil', 'net', 'org'))  # with any two-letter country after it
+MORE_ENDINGS = frozenset(('me.uk', 'ltd.uk', 'plc.uk', 'nhs.uk', 'sch.uk', 'or.at', 'gv.at', 'id.au', 'asn.au', 'ne.jp', 'or.jp', 'go.jp', 'ne.kr', 'or.kr', 'go.kr', 'pe.kr',
+                          'nom.br', 'nom.es', 'web.za', 'gen.nz', 'geek.nz', 'in.th', 'firm.in', 'gen.in', 'ind.in', 'uk.com', 'us.com', 'eu.com', 'de.com', 'uk.net', 'eu.org'))
+
+
+def ending_only(domain: str) -> bool:
+    first, _, rest = domain.partition('.')
+    return domain in MORE_ENDINGS or first in ENDINGS and len(rest) == 2
+
+
+def institution(domain: str) -> bool:
+    """A school, university, government or armed force, such as example.edu, example.ac.uk or example.gov.au. Nobody is
+    alone at one, and an address there is often the one a person uses for everything."""
+    *_, before, last = [''] + domain.split('.')
+    return last in ('edu', 'gov', 'mil') or len(last) == 2 and before in ('ac', 'edu', 'gov', 'gob', 'mil') or domain.endswith(('.sch.uk', '.nhs.uk'))
+
+
+def bare_domain(answer: object) -> str:
+    return unmarked(str(answer or '')).strip().lower().lstrip('*').lstrip('@')
+
+
+def own_domain_slip(domain: str, email: object, email2: object = '', reply_only: object = False, alias_domain: object = '') -> str:
+    """What is wrong with the domain you say only you use, or ''. The letter says so in your name and asks for every record
+    under it, so at a shared domain it would be untrue and would ask for other people's records."""
+    if not domain:
+        return ''
+    if not domain_like(domain):
+        return 'That does not look like a domain, such as example.com.'
+    if ending_only(domain):
+        return 'Many domains end in ' + domain + '. Enter yours in full, such as example.' + domain + '.'
+    if domain in PROVIDERS or institution(domain):
+        return 'Other people have addresses at ' + domain + ' too. Enter only a domain nobody else uses.'
+    at = '@' + domain
+    if reply_only and unmarked(str(email or '')).strip().lower().endswith(at) or bare_domain(alias_domain) == domain:
+        return ('Your letters are sent from an address at ' + domain + ' and say that it is not in the broker\'s records, so they cannot also ask for every address there. '
+                'Send them from another domain, or leave ' + domain + ' out here.')
+    if not any(address.lower().endswith(at) for address in own_emails({'email': unmarked(str(email or '')), 'email2': unmarked(str(email2 or ''))})):
+        return 'None of the email addresses you gave is at ' + domain + '. Enter a domain that one of them is at.'
+    return ''
+
+
+def slip(field: str, answer: object, email: object = '', email2: object = '', reply_only: object = False, alias_domain: object = '') -> str:
     """What is wrong with one setup answer taken on its own, or '' when nothing is. Setup asks that question again at
-    once, so a slip is put right where it was made and not after the last question. `email` is the first address."""
+    once, so a slip is put right where it was made and not after the last question. `email` is the first address; the
+    answers after it are read only to judge the domain only you use."""
     answer, email = unmarked(str(answer or '')).strip(), unmarked(str(email))
     addresses = [part.strip() for part in answer.split(',') if part.strip()] if field == 'email2' else [answer]
     if field == 'name' and not any(c.isalpha() for c in answer):
@@ -63,15 +133,18 @@ def slip(field: str, answer: object, email: object = '') -> str:
         return 'The other email has to be different from the first one.'
     if field == 'alias_domain' and answer and not domain_like(answer.lower().lstrip('@')):
         return 'That does not look like a domain, such as optout.example.com.'
+    if field == 'own_domain':
+        return own_domain_slip(bare_domain(answer), email, email2, reply_only, alias_domain)
     if not showable(' '.join(answer.split())):
         return UNSHOWABLE
     return ''
 
 
-def set_profile(state: State, name: object, email: object, city: object, region: object, country: object, place: str, email2: object = '', reply_only: object = False, alias_domain: object = '') -> Profile:
+def set_profile(state: State, name: object, email: object, city: object, region: object, country: object, place: str, email2: object = '', reply_only: object = False, alias_domain: object = '', own_domain: object = '') -> Profile:
     """reply_only: `email` is a mailbox made only for these requests, so no broker can hold it. Letters then give
     brokers only the addresses in `email2` to find you by, and ask them not to add the new address to your records.
-    alias_domain: your own catch-all domain; each broker is then written from an address of its own there."""
+    alias_domain: your own catch-all domain; each broker is then written from an address of its own there.
+    own_domain: a domain only you use; letters then also ask for records under any other address at it."""
     name, email, email2, city, region, country, alias_domain = (unmarked(detail) if isinstance(detail, str) else detail for detail in (name, email, email2, city, region, country, alias_domain))
     place = regions.alias(str(place)) or place
     location = regions.alias(str(country))
@@ -79,6 +152,7 @@ def set_profile(state: State, name: object, email: object, city: object, region:
         raise errors.Oops(regions.CHECK + ' Country or territory matches ' + laws.PLACES[location][0] + '.')
     name = ' '.join(name.split()) if isinstance(name, str) else ''
     email, reply_only, alias_domain = str(email).strip(), reply_only is True, str(alias_domain or '').strip().lower().lstrip('@')
+    own_domain = bare_domain(own_domain)
     others = [address.strip() for address in str(email2 or '').split(',') if address.strip()]  # brokers may hold several
     email2 = ', '.join(others)
     checks = [(any(c.isalpha() for c in name), 'Enter your full legal name as you use it.'), (all(address_like(address) for address in [email] + others), 'That does not look like an email address.'),
@@ -86,13 +160,15 @@ def set_profile(state: State, name: object, email: object, city: object, region:
               (email2 or not reply_only, 'An address used only for privacy requests needs the address brokers know as the other email, so they can find you.'),
               (not alias_domain or domain_like(alias_domain), 'That does not look like a domain, such as optout.example.com.'),
               (all(showable(' '.join(str(detail).split())) for detail in (name, email, email2, city, region, country)), UNSHOWABLE)]
+    wrong_domain = own_domain_slip(own_domain, email, email2, reply_only, alias_domain)
+    checks.append((not wrong_domain, wrong_domain))
     if not all(fine for fine, _ in checks):
         raise errors.Oops(next(why for fine, why in checks if not fine))
     previous = state.get('profile') or {}
     if previous.get('place') != place and (place in regions.PLACES or regions.region(previous)):
         state.pop('regional_work', None)
         state['business'] = False  # no carry-over of a broad work-contact choice to a new region
-    profile = {'name': name, 'email': email, **({'email2': email2} if email2 else {}), **({'alias_domain': alias_domain} if alias_domain else {}), 'city': ' '.join(str(city).split()), 'region': ' '.join(str(region).split()), 'country': ' '.join(str(country).split()), 'place': place, **({'reply_only': True} if reply_only else {})}
+    profile = {'name': name, 'email': email, **({'email2': email2} if email2 else {}), **({'alias_domain': alias_domain} if alias_domain else {}), **({'own_domain': own_domain} if own_domain else {}), 'city': ' '.join(str(city).split()), 'region': ' '.join(str(region).split()), 'country': ' '.join(str(country).split()), 'place': place, **({'reply_only': True} if reply_only else {})}
     if previous.get('place') == place:
         if previous.get('batch_country') and not profile['country']:
             profile['batch_country'] = previous['batch_country']
@@ -130,6 +206,11 @@ def lookup_emails(profile: Profile) -> list[str]:
 def reply_only_note(profile: Profile) -> str:
     return ('I am writing from ' + profile['email'] + ', an address I use only for privacy requests. It is not in your records; '
             'please do not add it to them or link it to me, and use it only to reply to this request.') if profile.get('reply_only') else ''
+
+
+def own_domain_note(profile: Profile) -> str:
+    return ('I am the only person who uses the domain ' + profile['own_domain'] + '. This request also covers records under any other email address ending in @'
+            + profile['own_domain'] + ', including variants such as name+tag.') if profile.get('own_domain') else ''
 
 
 DROP_TIP = ('You live in California, so use the state\'s own free service as well: DROP, at https://privacy.ca.gov/drop/ . One request there reaches every data broker '
@@ -178,6 +259,10 @@ MORE = [(('california',), DROP_TIP),  # more than brokers: each step is free, an
         (('austria',), 'The free WKO Robinsonliste covers personally addressed advertising mail from address publishers and direct marketing companies based in Austria. '
                        'WKO shares the contact details you register with those firms so they can suppress your address. '
                        'It does not cover unaddressed leaflets, email or companies based abroad. Register yourself at https://www.wko.at/robinsonliste'),
+        (('netherlands',), 'The free Postfilter register covers unsolicited addressed advertising mail. '
+                           'Postfilter shares the address you register, and your name if you add it, with participating companies and organisations so they can remove you from their mailing files. '
+                           'It does not cover unaddressed leaflets. A company you are a customer of can still send advertising until you object to that company directly. '
+                           'A registration without an account lasts 2 years, and one with an account 6 years. Register yourself at https://postfilter.nl/over-postfilter'),
         (('spain',), 'To limit unwanted advertising, you can sign up for free with Lista Robinson or Lista Stop Publicidad. Registration takes effect from the second month. Under Article 23(4) of the LOPDGDD, direct marketers must check the relevant lists unless you consented to receive their messages. The AEPD links to both lists at https://www.aepd.es/areas-de-actuacion/publicidad-no-deseada')]
 
 

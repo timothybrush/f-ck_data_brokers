@@ -66,6 +66,14 @@ class SimpleLoginTests(FdbCase):
         self.assertEqual(self.broker['email'], self.contact['contact'])
         self.assertFalse(records.unsent(self.state))
 
+    def test_an_alias_at_the_domain_only_you_use_is_not_sent_from(self):
+        # The letter asks for every address at that domain and says the alias is not in the broker's records: not both.
+        self.state['profile']['own_domain'] = 'example.net'
+        seen, server, no_wait = self.mail_server()
+        with server, no_wait, mock.patch.object(simplelogin, 'api', side_effect=[self.alias, self.contact]), self.assertRaisesRegex(errors.Oops, 'at example.net'):
+            tracker.send_all(self.state, password='app-password-for-test')
+        self.assertFalse(seen['messages'])
+
     def test_failure_never_sends_directly_or_marks_an_address_dead(self):
         seen, server, no_wait = self.mail_server(refuse=[self.contact['reverse_alias_address']])
         with server, no_wait:

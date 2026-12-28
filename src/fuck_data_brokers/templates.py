@@ -133,7 +133,7 @@ GERMAN_CLOSING = (
     'Bitte teilen Sie mir gemäß Art. 12 Abs. 3 DSGVO unverzüglich, spätestens „innerhalb eines Monats nach Eingang des Antrags“, mit, welche Maßnahmen Sie wann ergriffen haben. Sollten Sie eine zulässige Fristverlängerung benötigen, informieren Sie mich bitte innerhalb desselben Monats über die Gründe. Falls Sie meinem Antrag ganz oder teilweise nicht nachkommen, nennen Sie mir bitte die Gründe und die Möglichkeit, Beschwerde bei einer Aufsichtsbehörde einzulegen oder einen gerichtlichen Rechtsbehelf einzulegen (Art. 12 Abs. 4 DSGVO). Falls Sie keine Daten über mich gespeichert haben, genügt eine kurze Bestätigung.',
     'Mit freundlichen Grüßen',
 )
-GERMAN_LAWS = ('gdpr', 'at_gdpr')
+GERMAN_LAWS = laws.EU_LETTER  # the EU letter word for word, so its reviewed German text
 
 
 def german_letter(profile: Profile, ref: str) -> tuple[str, str]:
@@ -170,7 +170,7 @@ def first_letter(profile: Profile, broker: Broker, law: str, ref: str, everythin
         laws.request_text(law),
         tel_keep(broker) if everything == 'tel' else BROKER_ASK if everything is None else APP_ALL if everything else APP_KEEP,
         'Details, provided only so that you can locate my records:\n' + '\n'.join(details(profile)),
-        *filter(None, [person.reply_only_note(profile)]),
+        *filter(None, [person.own_domain_note(profile), person.reply_only_note(profile)]),
         'Please reply to this address with confirmation of the action taken and the date it was completed, or the specific reason any part of this request is declined. Please do not use these details for any purpose other than processing this request.',
         'Reference ' + ref + '.',
         profile['name'],

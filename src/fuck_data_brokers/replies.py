@@ -1022,7 +1022,7 @@ def read_reply(state: State, ref: str | None, text: str, automatic: bool = False
     settled = SETTLED.get(request['state'])
     if request['state'] == 'suppressed' and tracker.opt_out_settles(request):
         settled = 'the opt-out was successful'
-    if request['law'] == 'ley_7593' and kind in templates.ANSWERS and not settled:
+    if request['law'] in laws.ROUTE_WITH_REFUSAL and kind in templates.ANSWERS and not settled:
         result['meaning'] += ' ' + laws.REGULATOR[request['law']][1]
     records.log(request, 'Reply: ' + kind + '.')
     if kind == 'bounced':

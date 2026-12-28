@@ -367,6 +367,7 @@ Pick where you live in setup. The tool uses that choice to select local brokers 
 | European Union, Norway, Iceland or Liechtenstein | GDPR, Articles 17, 19 and 21 | Your national data protection authority |
 | Spain | GDPR, Articles 17, 19 and 21, with [Ley Orgánica 3/2018](https://www.boe.es/eli/es/lo/2018/12/05/3) | [Agencia Española de Protección de Datos (AEPD)](https://www.aepd.es/preguntas-frecuentes/13-reclamaciones-ante-aepd-y-ante-otros-organismos-competentes/FAQ-1303-puedo-interponer-una-reclamacion-respecto-al-ejercicio-de-los-derechos-de-proteccion-de-datos) |
 | Austria | GDPR, Articles 17, 19 and 21 | [Österreichische Datenschutzbehörde (DSB)](https://dsb.gv.at/eingabe-an-die-dsb/beschwerde) |
+| Netherlands | GDPR, Articles 17, 19 and 21 | [Autoriteit Persoonsgegevens (AP)](https://www.autoriteitpersoonsgegevens.nl/een-tip-of-klacht-indienen-bij-de-ap) |
 | United Kingdom | UK GDPR, Articles 17, 19 and 21 | Information Commission's Office (ICO) |
 | Brazil | LGPD, Article 18 | ANPD |
 | Australia | Privacy Act 1988, Australian Privacy Principles 7 and 11 | Office of the Australian Information Commissioner |
@@ -439,6 +440,8 @@ Pick where you live in setup. The tool uses that choice to select local brokers 
 
 **In Austria?** Choose Austria for the EU broker list and the English GDPR letter. The [DSB explains how to file a complaint in German](https://dsb.gv.at/eingabe-an-die-dsb/beschwerde). For personally addressed advertising mail, `more` explains who receives your details if you join the [WKO Robinsonliste](https://www.wko.at/robinsonliste).
 
+**In the Netherlands?** Choose Netherlands for the EU broker list and the English GDPR letter. The AP explains how to file a complaint [in Dutch](https://www.autoriteitpersoonsgegevens.nl/een-tip-of-klacht-indienen-bij-de-ap) and [in English](https://www.autoriteitpersoonsgegevens.nl/en/submitting-a-tip-off-or-a-complaint-to-the-ap). For unsolicited addressed advertising mail, `more` explains who receives your details if you register with [Postfilter](https://postfilter.nl/over-postfilter).
+
 **Letters in German.** If you live in the EEA or Austria, run `python fuck_data_brokers.py setup --language de`. First letters to brokers marked as German-speaking then use the [reviewed German text](docs/german-letter-review.md), and unsent ones are written again. Every other broker still gets English, and so do reminders, answers and forms for now. Most replies in German come back as `unclear`, so read those yourself. `setup --language en` switches back.
 
 **In Türkiye?** Choose Türkiye in setup. The letter asks the broker to erase or destroy your data under Articles 7 and 11 of [Law No. 6698 (KVKK)](https://www.kvkk.gov.tr/Icerik/6649/Personal-Data-Protection-Law). It also asks whether the broker processes your data and which third parties received it. The request is in Turkish and English.
@@ -458,6 +461,12 @@ Yes, if you can send from that address and receive replies there. A new alias ca
 **The broker can see both the sender and the addresses in the letter.** With only one address, the tool uses it for matching too. Review a draft before you send it.
 
 [Apple’s Hide My Email](https://support.apple.com/en-ca/guide/iphone/iphf277f837e/ios) can forward replies. Check the **From** field when sending manually. For automatic sending, use a mailbox that lets the tool send from the address you chose over SMTP. Forwarding alone is not enough.
+
+### I use a different address for every account. Do I have to list them all?
+
+Not if they are all at a domain only you use. Give at least one address at it, then enter the domain in setup under **A domain only you use**. Letters then also ask for records under any other address ending in it, such as `shop@example.com` or `name+shop@example.com`, without listing those addresses. The letter does name the domain.
+
+Leave it blank if anyone else has an address there, such as family, colleagues or other customers of your mail provider. It cannot be the domain of a first address you made only for these requests, or your catch-all domain. Some brokers can only search for exact addresses, so still list the ones they are most likely to have. Letters in German, and the special letters for mainland China, Hong Kong, Macao and Taiwan, do not use this setting.
 
 ### Am I handing my details to brokers who never heard of me?
 

@@ -46,7 +46,7 @@ def country_names() -> dict[str, str]:
     names.update({'usa': 'US', 'unitedstatesofamerica': 'US', 'can': 'CA', 'uk': 'GB', 'greatbritain': 'GB',
                   'unitedkingdom': 'GB', 'england': 'GB', 'wales': 'GB', 'scotland': 'GB', 'northernireland': 'GB',
                   'turkiye': 'TR', 'thebahamas': 'BS', 'czechrepublic': 'CZ', 'deutschland': 'DE', 'espana': 'ES',
-                  'osterreich': 'AT', 'italia': 'IT', 'nederland': 'NL', 'brasil': 'BR', 'newzealand': 'NZ'})
+                  'osterreich': 'AT', 'italia': 'IT', 'nederland': 'NL', 'thenetherlands': 'NL', 'holland': 'NL', 'brasil': 'BR', 'newzealand': 'NZ'})
     return names
 
 
@@ -239,6 +239,12 @@ def permitted(profile: Profile, key: str, current: Broker) -> bool:
         return False
 
 
+def same_home(place: str, asked: Any, code: str) -> bool:
+    """The EU choice with a country named and that country's own choice are one home, so a request made under one is still followed up under the other."""
+    own = next((name for name, iso in markets()['places'].items() if iso == code), '') if code in EEA else ''
+    return asked == place or (bool(own) and (asked, place) in (('eu', own), (own, 'eu')))
+
+
 def allowed(profile: Profile, key: str, current: Broker, request: Request) -> bool:
     """Recheck all saved batch requests at delivery, after moving or refreshing, and on a retry."""
     try:
@@ -246,7 +252,7 @@ def allowed(profile: Profile, key: str, current: Broker, request: Request) -> bo
         expected = reviewed(code).get(key)
     except errors.Oops:
         return False
-    if not expected or request.get('batch_place') != profile['place'] or request.get('batch_market') != code:
+    if not expected or not same_home(profile['place'], request.get('batch_place'), code) or request.get('batch_market') != code:
         return False
     return (same_route(current, expected)
             and request.get('regional_target') == (expected['email'] or addresses.form_url(expected))

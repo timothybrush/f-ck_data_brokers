@@ -66,6 +66,8 @@ def route(state: State, item: dict[str, Any]) -> dict[str, Any]:
         # Persist before asking for a contact, so retrying a failed send reuses this broker's identity.
         state.setdefault('simplelogin_aliases', {})[broker] = {'id': alias['id'], 'email': source}
         storage.save(state)
+    if profile.get('reply_only') and profile.get('own_domain') and source.lower().endswith('@' + profile['own_domain']):
+        raise errors.Oops('This SimpleLogin alias is at ' + profile['own_domain'] + ', where the letter asks for every address. Use an alias at another domain, or clear that domain in setup.')
     contact = api('aliases/' + str(alias['id']) + '/contacts', {'contact': item['to']})
     reverse: Any = contact.get('reverse_alias_address')
     if (not plain(reverse) or addresses.sender(contact.get('contact')) != item['to'].lower()
