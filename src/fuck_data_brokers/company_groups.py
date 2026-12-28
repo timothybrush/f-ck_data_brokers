@@ -4,6 +4,12 @@ An ownership disclosure says nothing about who receives each letter or whose
 requests a reply settles. Never use these groups to send or match mail.
 """
 
+from __future__ import annotations
+
+from typing import Any
+
+from .shapes import State
+
 
 DISCLOSURES = (
     ('TransUnion', '2025-12-31', 'https://www.sec.gov/Archives/edgar/data/1552033/000155203326000012/exhibit21subsidiarieslist2.htm', {
@@ -54,7 +60,7 @@ DISCLOSURES = (
 )
 
 
-def for_requests(state):
+def for_requests(state: State) -> list[dict[str, Any]]:
     """Show only companies in this file. A reused registration number alone proves nothing."""
     requested = {r['broker'] for r in state['requests'].values()}
     groups = []

@@ -1,5 +1,7 @@
 """Reading replies straight from your own mailbox, read-only, with the same app password as sending."""
 
+from __future__ import annotations
+
 import base64
 import email
 import email.policy
@@ -12,14 +14,22 @@ import socket
 import ssl
 import time
 import urllib.parse
+from collections.abc import Callable, Iterable
+from typing import TYPE_CHECKING, Any
 
 from . import addresses, clock, cloudmail, errors, formcheck, mailsettings, outbound, person, registry, replies
+from .shapes import Broker, Profile, Request, State
+
+
+if TYPE_CHECKING:
+    from email.message import EmailMessage, Message
+    from pathlib import Path
 
 
 reading_server = mailsettings.reading_server
 
 
-def imap_host(profile):  # the reading server is the sending server's twin: smtp.example.com, imap.example.com
+def imap_host(profile: Profile) -> str:  # the reading server is the sending server's twin: smtp.example.com, imap.example.com
     outbound.check_sign_in(profile)
     host = mailsettings.endpoint(profile, 'IMAP')['host']
     if not host:
@@ -30,7 +40,7 @@ def imap_host(profile):  # the reading server is the sending server's twin: smtp
 MAILBOX_WAIT = 120  # seconds of silence from the mail server before the run gives up
 
 
-def reach(connect, host, options=None):
+def reach(connect: Callable[..., imaplib.IMAP4] | None, host: str, options: dict[str, Any] | None = None) -> imaplib.IMAP4:
     """The connection to your mailbox, with a limit on how long the server may stay silent. One run works at a time, so
     a server that never answers must not hold up every run after it."""
     before = socket.getdefaulttimeout()
@@ -55,7 +65,7 @@ def reach(connect, host, options=None):
         socket.setdefaulttimeout(before)
 
 
-def imap_day(stamp):
+def imap_day(stamp: float) -> str:
     """The day before a moment, as a mail server's search wants it, such as 28-Nov-2026, whatever language the computer
     speaks. A server searches by its own date for a message, in its own timezone (RFC 3501, 6.4.4), so a bounce that came
     minutes after an evening letter can carry an earlier date than the letter's. Starting a day early misses nothing."""
@@ -81,11 +91,11 @@ HOSTED = ('saymine.io', 'termly.io', 'trustarc.eu', 'privacypillar.com', 'usepyl
 SUFFIXES = re.compile(r'\b(?:the|llc|l\.?l\.?c|inc|incorporated|ltd|limited|corp|corporation|co|company|plc|group|gmbh|s\.?a)\b\.?')
 
 
-def core_name(name):
+def core_name(name: object) -> str:
     return ' '.join(re.findall(r'[a-z0-9]+', SUFFIXES.sub(' ', str(name or '').lower())))
 
 
-def named_request(state, sent, text):
+def named_request(state: State, sent: dict[str, Request], text: str) -> str:
     """The open request whose broker a platform's notice names, when it names exactly one broker (several entries of
     one broker in the list share its mail domain). A name of under five letters is too likely to be a word. A platform
     may write a name of several words as one ("Digitalvikingmedia", issue 298), which names the broker too; a name in
@@ -103,7 +113,7 @@ def named_request(state, sent, text):
     return found[0][1] if len({domain for domain, _ in found}) == 1 else ''
 
 
-def platform(sender):
+def platform(sender: str) -> bool:
     return any(under(addresses.plain_domain(sender), base) for base in PLATFORMS)
 
 
@@ -112,18 +122,18 @@ def platform(sender):
 LOOK = ('unconfirmed', 'stranger', 'unreadable', 'unclear')
 
 
-def set_aside(state, found):
+def set_aside(state: State, found: Iterable[dict[str, Any]]) -> None:
     waiting = state.setdefault('to_read', [])
     waiting += [clock.day(clock.now()) + '  ' + item['broker'] + ': ' + item['meaning'] + (' Subject: "' + item['subject'] + '".' if item.get('subject') else '')
                 for item in found if item.get('kind') in LOOK]
     del waiting[:-50]
 
 
-def under(domain, base):
+def under(domain: str, base: str) -> bool:
     return bool(domain and base) and (domain == base or domain.endswith('.' + base))
 
 
-def own_domains(broker):
+def own_domains(broker: Broker) -> set[str]:
     """The domains a broker writes from: its mail domain and the sites in its record. A mail provider anyone can sign
     up at, a request platform and a Google Form are not its own."""
     home = addresses.email_domain(broker.get('email'))
@@ -143,7 +153,7 @@ def own_domains(broker):
     return found | {domain for domain in sites if not any(under(domain, base) for base in blocked)}
 
 
-def provider_domains(profile):
+def provider_domains(profile: Profile) -> set[str]:
     """The domains your own mail provider writes from: your addresses', your sending and reading servers' (mail.example.org
     is example.org's), and their sister domains."""
     found = {addresses.email_domain(address) for address in person.own_emails(profile)}
@@ -157,29 +167,29 @@ def provider_domains(profile):
     return {domain for domain in found if domain}
 
 
-def carries_sent_id(request, full):
+def carries_sent_id(request: Request, full: str) -> bool:
     """Whether a mail quotes the ID one of the request's letters went out with."""
     return any(ident.strip('<> ').lower() in full for ident in request.get('sent_ids') or () if ident.strip('<> '))
 
 
-def thread_ids(value):
+def thread_ids(value: object) -> list[str]:
     """The message IDs in In-Reply-To or References, lowercased and without the angle brackets."""
     text = str(value or '')
     parts = re.findall(r'<([^<>]+)>', text) or text.split()
     return [clean for clean in (part.strip().strip('<>').strip().lower() for part in parts) if clean]
 
 
-def quoted_ids(message):
+def quoted_ids(message: Message) -> set[str]:
     """The message IDs a mail answers, by its own In-Reply-To and References headers."""
     return set(thread_ids(' '.join(str(value) for name in ('In-Reply-To', 'References') for value in message.get_all(name, ()))))
 
 
-def answers_letter(request, quoted):
+def answers_letter(request: Request, quoted: set[str]) -> bool:
     """Whether those IDs include the one a letter of this request went out with."""
     return any(clean in quoted for clean in (str(ident or '').strip().strip('<>').strip().lower() for ident in request.get('sent_ids') or ()) if clean)
 
 
-def automatic_reply(message):
+def automatic_reply(message: Message) -> bool:
     """Whether the mail says in its headers that an automatic responder sent it: RFC 3834's auto-replied, or the common
     X-Autoreply. A machine's label says nothing about what the mail asks for or refuses."""
     if any(str(value).split(';', 1)[0].strip().lower() == 'auto-replied' for value in message.get_all('Auto-Submitted') or ()):
@@ -187,7 +197,7 @@ def automatic_reply(message):
     return any(str(value).strip().lower() == 'yes' for value in message.get_all('X-Autoreply') or ())
 
 
-def passed_for(top):
+def passed_for(top: str) -> list[str]:
     """The domains an SPF or DKIM pass in a provider's line was given for: the envelope sender's and the signer's."""
     found = []
     for part in re.sub(r'\([^()]*\)', ' ', top).split(';'):
@@ -198,7 +208,7 @@ def passed_for(top):
     return [domain for domain in found if domain]
 
 
-def fails_sender_checks(message):
+def fails_sender_checks(message: Message) -> bool:
     """Whether your mail provider found that a mail does not come from the domain it names. A provider writes what its
     checks found (SPF, DKIM, DMARC) at the top of each mail it takes in; only that top line is its own, a sender can add
     lines below it. A pass is for the domain it names: without a DMARC pass, one given only for other domains says
@@ -212,7 +222,7 @@ def fails_sender_checks(message):
     return bool(others and home) and not re.search(r'\bdmarc=(?:bestguess)?pass\b', top) and not any(registry.domains({'email': 'x@' + domain}) & home for domain in others)
 
 
-def believed_bounce(profile, request, broker, sender, full, forged=False):
+def believed_bounce(profile: Profile, request: Request, broker: Broker, sender: str, full: str, forged: bool = False) -> bool:
     """Whether a bounce can be acted on. Anyone can write "mailer-daemon" in front of their own domain, so that alone
     proves nothing. It is believed when it carries the ID one of the request's letters went out with, which only your
     provider, the broker's mail server and the broker ever saw; or when it comes from your own provider's mail server,
@@ -227,7 +237,7 @@ def believed_bounce(profile, request, broker, sender, full, forged=False):
     return home not in SHARED_MAIL and under(domain, home)
 
 
-def unreadable(state, sent, seen, ref, raw, problem):
+def unreadable(state: State, sent: dict[str, Request], seen: set[str], ref: str | None, raw: bytes, problem: BaseException) -> dict[str, Any] | None:
     """One message the reader cannot take apart, such as one in a character set nobody knows. It is listed once, and
     the rest are still read: one odd message, or one made to trip the reader, must not stop every run after it."""
     try:
@@ -246,19 +256,19 @@ def unreadable(state, sent, seen, ref, raw, problem):
                        'so check it yourself: open it in your mail app, and if it answers your request, paste it with "reply".'}
 
 
-def yours(profile, mine, sender):
+def yours(profile: Profile, mine: set[str], sender: str) -> bool:
     """Mail you sent: from one of your addresses, or your own copy of a letter sent from a per-broker address."""
     return sender in mine or bool(profile.get('alias_domain')) and sender.endswith('@' + profile['alias_domain'])
 
 
-def message_text(message):
+def message_text(message: EmailMessage) -> str:
     """A mail as the reply rules read it: its subject, then its words, decoded and without HTML tags."""
     part = message.get_body(('plain', 'html'))
     body = part.get_content() if part else ''
     return str(message['Subject'] or '') + '\n' + (html.unescape(re.sub(r'<[^<>]+>', ' ', body)) if part and part.get_content_subtype() == 'html' else body)[:replies.READ_LIMIT]
 
 
-def saved_reply(path):
+def saved_reply(path: Path) -> str:
     """A reply saved to a file, as text. A mail program's .eml often holds its words in base64, and Windows PowerShell's
     ">" writes UTF-16: read as plain UTF-8, either one was a reply nobody could make sense of."""
     raw = path.read_bytes()
@@ -274,7 +284,7 @@ def saved_reply(path):
     return raw.decode('utf-8-sig', 'replace')
 
 
-def read_message(state, profile, sent, mine, seen, ref, how, raw, fallback=None):
+def read_message(state: State, profile: Profile, sent: dict[str, Request], mine: set[str], seen: set[str], ref: str | None, how: str, raw: bytes, fallback: str | None = None) -> dict[str, Any] | None:
     """What one downloaded message means for your requests: an item to list, or None for mail that is not about them."""
     message = email.message_from_bytes(raw, policy=email.policy.default)
     sender, part = addresses.sender(message['From']), message.get_body(('plain', 'html'))
@@ -347,14 +357,14 @@ def read_message(state, profile, sent, mine, seen, ref, how, raw, fallback=None)
 MISSING_FOLDERS = 'Not read, because your mailbox has no folder by this name (check FDB_IMAP_FOLDERS): '
 
 
-def mail_folders():
+def mail_folders() -> list[str]:
     """The folders to read, from FDB_IMAP_FOLDERS (comma separated), INBOX when it is not set (the junk folder is then
     read after it, see junk_folders). A mail rule can file the brokers' replies into a folder of their own, where a look
     at INBOX alone never finds them."""
     return [name.strip() for name in os.environ.get('FDB_IMAP_FOLDERS', 'INBOX').split(',') if name.strip()]
 
 
-def junk_folders(box):
+def junk_folders(box: imaplib.IMAP4) -> list[str]:
     """The folders the server flags as junk (RFC 6154 \\Junk: Gmail's [Gmail]/Spam, many others' Junk), as it names them.
     Brokers' replies land there, notices from privacy-request platforms most of all. Read when FDB_IMAP_FOLDERS is not set."""
     try:
@@ -369,7 +379,7 @@ def junk_folders(box):
     return found
 
 
-def imap_folder(name):
+def imap_folder(name: str) -> str:
     """The folder name in the form IMAP takes (RFC 3501, 5.1.3). Plain ASCII stays as written, "&" becomes "&-", and
     every other run of letters goes into modified UTF-7, so "Données" becomes "Donn&AOk-es". imaplib sends a name as
     ASCII and stops at an accent. A name with a space, a quote or a backslash is quoted."""
@@ -391,7 +401,7 @@ def imap_folder(name):
     return '"' + wire.replace('\\', '\\\\').replace('"', '\\"') + '"' if re.search(r'[ "\\]', wire) else wire
 
 
-def inbox(state, password=None, connect=None, missing=None, interactive=False):
+def inbox(state: State, password: str | None = None, connect: Callable[..., imaplib.IMAP4] | None = None, missing: list[str] | None = None, interactive: bool = False) -> list[dict[str, Any]]:
     """Read the brokers' replies straight from your own mailbox, the way a mail app does: this computer to your
     provider, nobody in between. It only looks, it changes nothing there, and it asks only for mail about your requests:
     mail whose subject carries one of your references or whose In-Reply-To or References header quotes a letter's
@@ -487,7 +497,7 @@ def inbox(state, password=None, connect=None, missing=None, interactive=False):
                 numbers = (found_ids[0] or b'').split() if status == 'OK' and found_ids else []
                 wanted = []
                 for start in range(0, len(numbers), 500):
-                    for item in box.fetch(b','.join(numbers[start:start + 500]), '(INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID IN-REPLY-TO REFERENCES)])')[1]:
+                    for item in box.fetch(b','.join(numbers[start:start + 500]), '(INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID IN-REPLY-TO REFERENCES)])')[1]:  # type: ignore
                         if not isinstance(item, tuple):  # a server may slip another message's flag change in
                             continue
                         try:  # header lines no parser takes are passed over, and the rest still looked at

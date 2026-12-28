@@ -1,6 +1,9 @@
 """The law: which law a letter quotes for where you live, how long a broker gets, and where to complain."""
 
+from __future__ import annotations
+
 from . import clock, optouts, regions
+from .shapes import Broker
 
 
 # Where you live decides which law your letter quotes.
@@ -401,7 +404,7 @@ REGULATOR = {
 NOTICE_DAYS = 7
 
 
-def covers(place, entry, key=''):
+def covers(place: str, entry: Broker, key: str = '') -> bool:
     """An EU-wide listing includes each EU setup choice. A country-only listing stays local."""
     if place in regions.PLACES:
         return regions.matches(place, key, entry)
@@ -411,7 +414,7 @@ def covers(place, entry, key=''):
     return place in only or (place in ('spain', 'austria') and 'eu' in only)
 
 
-def applicable(law):
+def applicable(law: str) -> str:
     # Paraguay, Gaceta Oficial 287 of 27 November 2025, p. 7. Article 57 gives 24 months.
     # Choose once per request so a pre-commencement letter cannot later acquire a statutory complaint route.
     if law == 'ley_7593' and clock.day(clock.now() - 3 * 3600) < '2027-11-27':
@@ -419,7 +422,7 @@ def applicable(law):
     return law
 
 
-def request_text(law):
+def request_text(law: str) -> str:
     law = applicable(law)
     # G.S.R. 843(E)(c), 13 November 2025. Use the date in India even when the computer is elsewhere.
     if law == 'dpdp' and clock.day(clock.now() + 5 * 3600 + 30 * 60) < '2027-05-13':

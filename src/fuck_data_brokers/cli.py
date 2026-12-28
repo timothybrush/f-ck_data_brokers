@@ -1,13 +1,18 @@
 """The command line: every command, its options, and the entry point."""
 
+from __future__ import annotations
+
 import argparse
 import sys
 from contextlib import contextmanager, suppress
+from collections.abc import Iterator, Sequence
+from typing import Any
 
 from . import commands, errors, kinds, mcp_server, menu, prompts, regions, registry, replies, roster, simplelogin, storage, tracker
+from .shapes import State
 
 
-def whole_number(text):
+def whole_number(text: str) -> int:
     """A --limit: 0 or more. A negative one did nothing and said there was nothing left to do."""
     number = int(text)
     if number < 0:
@@ -16,7 +21,7 @@ def whole_number(text):
 
 
 # Every command: its name, what it does, and what it takes.
-COMMANDS = [
+COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
     ('optout', 'print a blank opt-out to copy and edit, without a profile or any sending', [
         ('region', dict(choices=['cn', 'hk', 'mo', 'tw', 'general'], help='mainland China, Hong Kong, Macao, Taiwan, or general if unsure which law applies')),
         ('--lang', dict(choices=['zh-Hans', 'zh-Hant', 'en', 'pt'], help='defaults to Simplified Chinese for cn, Traditional Chinese for hk/mo/tw, English for general. Portuguese for mo/general')),
@@ -75,14 +80,14 @@ EPILOGS = {'optout': 'Replace the brackets in your own copy. Contact only a veri
                     'for example INBOX,Brokers. A name your mailbox does not have is reported. Microsoft Graph and Gmail sign-in read the Inbox only.'}
 
 
-def main(argv=None):
+def main(argv: Sequence[str] | None = None) -> int | None:
     try:
         return run_cli(argv)
     except errors.QuitRequested:
         return 0
 
 
-def run_cli(argv=None):
+def run_cli(argv: Sequence[str] | None = None) -> int | None:
     parser = argparse.ArgumentParser(prog='fuck_data_brokers', description='Make data brokers delete you. Run with no command for the menu.',
                                      epilog='Set FDB_HOME to choose the folder for your records, drafts and pages. The default is ~/.fuck_data_brokers.')
     parser.add_argument('--version', action='version', version=commands.version_line())
@@ -126,24 +131,24 @@ def run_cli(argv=None):
 
 
 @contextmanager
-def regional_output(state, force=False):
+def regional_output(state: State, force: bool = False) -> Iterator[None]:
     """Keep Chinese names intact when a Windows pipe uses a legacy encoding."""
     output = sys.stdout
     encoding = getattr(output, 'encoding', None)
     if ((force or regions.region(state.get('profile'))) and encoding and not output.isatty()
             and hasattr(output, 'reconfigure') and encoding.lower() not in ('utf-8', 'utf8')):
         with suppress(ValueError):
-            output.reconfigure(encoding='utf-8')
+            output.reconfigure(encoding='utf-8')  # type: ignore
         try:
             yield
         finally:
             with suppress(ValueError):
-                output.reconfigure(encoding=encoding)
+                output.reconfigure(encoding=encoding)  # type: ignore
     else:
         yield
 
 
-def run_command(args):
+def run_command(args: argparse.Namespace) -> int:
     state = storage.load()
     if args.command == 'optout-all':
         with regional_output(state, force=True):

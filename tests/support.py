@@ -1,6 +1,7 @@
 """Shared by the tests: a made-up registry, a temporary home for every test, and a stand-in mail server."""
 
 import os
+import re
 import smtplib
 import tempfile
 import time
@@ -19,6 +20,21 @@ REGISTRY = (
               + str(n) + '.example.com/privacy\n' for n in range(1, 31))
     + 'x,Not A Row,,,,,\n'
 )
+
+
+def reference_seconds():
+    """How long this machine takes for plain linear work the size of a stall test's replies: nine passes of a simple
+    pattern over 600 KB. It grows with a slower computer exactly as the replies' reading does."""
+    text = 'for more information ' * 30000
+    started = time.perf_counter()
+    for _ in range(9):
+        re.findall(r'\b\w+\b', text.lower())
+    return time.perf_counter() - started
+
+
+def timed_budget(minimum, runs):
+    """Seconds a test of linear regex work may take on this machine, with the least it gets on a fast one."""
+    return max(minimum, runs * reference_seconds())
 
 
 class FdbCase(unittest.TestCase):

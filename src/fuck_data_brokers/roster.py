@@ -1,13 +1,17 @@
 """Your copy of the broker list: who is on it, who you skip, and what changed since your copy was made."""
 
+from __future__ import annotations
+
 import copy
 import json
 import secrets
+from typing import Any
 
 from . import addresses, clock, errors, kinds, laws, outbound, person, records, regions, registry, templates
+from .shapes import Broker, State
 
 
-def import_registry(state, text=None):
+def import_registry(state: State, text: str | None = None) -> dict[str, Any]:
     """With text: read one California registry file (used by the tests). Without: fetch every source."""
     if text is None or regions.region(state.get('profile')):
         return load_brokers(state)
@@ -18,7 +22,7 @@ def import_registry(state, text=None):
     return take(state, registry.usable(found))
 
 
-def take(state, found):
+def take(state: State, found: dict[str, Broker]) -> dict[str, Any]:
     if regions.region(state.get('profile')):
         return load_regional(state)
     added = sum(1 for key in found if key not in state['brokers'])
@@ -89,7 +93,7 @@ def take(state, found):
     return {'in_registry': len(found), 'new': added, 'with_email': sum(1 for b in found.values() if b['email'])}
 
 
-def load_regional(state):
+def load_regional(state: State) -> dict[str, Any]:
     """Use the shipped snapshot independently of the worldwide registry and cached addresses."""
     place = state['profile']['place']
     found = {k: copy.deepcopy(b) for k, b in regions.reviewed(place).items() if b['mode'] != 'manual'}
@@ -103,7 +107,7 @@ def load_regional(state):
             'dropped': 0, 'from': 'reviewed regional coverage' if place in regions.PLACES else regions.CHECK}
 
 
-def load_brokers(state):
+def load_brokers(state: State) -> dict[str, Any]:
     """Get the broker list: live from every registry, with the copy shipped with this tool standing in for any
     registry that cannot be reached."""
     if regions.region(state.get('profile')):
@@ -129,7 +133,7 @@ def load_brokers(state):
     return {**taken, 'dropped': dropped, 'from': where}
 
 
-def keep_current(state):
+def keep_current(state: State) -> State:
     """Issue 104: your copy of the list is what letters are written from and sent to, and only "brokers" and "auto" used
     to bring it up to date. Someone who updated the tool and went on with "letters" and "send" kept writing to addresses
     the new lists had found dead. Now the copy is brought up to date first, whenever outdated() says so."""
@@ -145,7 +149,7 @@ def keep_current(state):
     return state
 
 
-def outdated(state):
+def outdated(state: State) -> bool:
     """Whether your copy of the list must be brought up to date before this run uses it. Bringing it up to date
     downloads California's registry again (the other lists come with the tool), so it costs a few seconds and a
     connection. state['lists'] is registry.shipped() as it was when the copy was last brought up to date, if ever:
@@ -156,7 +160,7 @@ def outdated(state):
     return any(not key.startswith('me-') for key in state['brokers']) and state.get('lists') != registry.shipped()
 
 
-def forget(state, gone):
+def forget(state: State, gone: dict[str, str]) -> int:
     """A company found to be one already listed, or left out on purpose, after your copy of the list was made leaves
     your copy too, so it is not written to twice. A letter for it not yet sent is thrown away. One that already went out
     keeps the broker's record for its replies. A merged copy marks its other registration as asked.
@@ -181,7 +185,7 @@ def forget(state, gone):
     return dropped
 
 
-def add_broker(state, name, email, website='', by_assistant=False):
+def add_broker(state: State, name: object, email: object, website: object = '', by_assistant: bool = False) -> str:
     """A company on no list. One an AI assistant adds is `unseen`: its letter carries your name, email and city to an address
     nobody has checked, so the tool never sends it on its own. It waits on your send page, where you see the address and
     press send yourself; adding the same address yourself ("add") says you have seen it."""
@@ -207,15 +211,15 @@ APP_PLATFORMS = ('Social media, shops and big tech (entries starting "app-", suc
                  'stay available under "apps".')
 
 
-def is_app(key):
+def is_app(key: object) -> bool:
     return str(key or '').startswith('app-')
 
 
-def apps_avoided(state):
+def apps_avoided(state: State) -> bool:
     return bool(state.get('avoid_apps'))
 
 
-def unwanted_apps(state):
+def unwanted_apps(state: State) -> int:
     """When app-* platforms are avoided, discard only unsent first-letter drafts and form sheets for them.
     Requests that already went out (and any queued answers or reminders for them) carry on."""
     if not apps_avoided(state):
@@ -227,7 +231,7 @@ def unwanted_apps(state):
     return len(gone)
 
 
-def app_policy(state, avoid=None):
+def app_policy(state: State, avoid: bool | None = None) -> dict[str, Any]:
     """Say whether app-* platforms are avoided, or turn avoiding all app-* emails and forms on or off."""
     if avoid is not None:
         state['avoid_apps'] = bool(avoid)
@@ -245,7 +249,7 @@ def app_policy(state, avoid=None):
     }
 
 
-def apps(state, text=''):
+def apps(state: State, text: object = '') -> list[dict[str, Any]]:
     """Social media, shops and big tech. Nothing is ever written to one of these unless you name it: letters --match NAME.
     That letter leaves your account alone. With --everything it asks for all of it, account included; download your data first.
     When avoid_apps is enabled, all app-* entries are excluded from letters and forms even if named."""
@@ -261,17 +265,17 @@ def apps(state, text=''):
 TEL_STATUS = 'phone company (tel-*); written to only once it is yours: telecom NAME'
 
 
-def registered_keys(state):
+def registered_keys(state: State) -> set[str]:
     """The companies on a government registry of data brokers. One registered in several places, or under a second entry, counts once."""
     return {key for k, b in state['brokers'].items() if str(b.get('source', '')).endswith(' registry') for key in (k, b.get('same_as')) if key}
 
 
-def chosen_by_name(key, broker, want, keys=None):
+def chosen_by_name(key: str, broker: Broker, want: str, keys: object = None) -> bool:
     """With only registered brokers wanted, a company you name in full still gets its letter, and so does the phone company you said is yours."""
     return want == broker['name'].lower() or (key.startswith('tel-') and keys is not None)
 
 
-def registered(state, on=None):
+def registered(state: State, on: bool | None = None) -> dict[str, Any]:
     """Say whether only brokers on a government registry are written to, or turn that on or off. Turned on, a first letter or
     form sheet for any other broker that has not gone out is thrown away, as skip does; one that went out carries on.
     Phone companies and app-* platforms are there because you named them, so theirs stay."""
@@ -293,7 +297,7 @@ REGISTERED = ('Some states make data brokers sign a public registry. The rest of
               'You can write to all of them, or only to the ones on a registry.')
 
 
-def find_brokers(state, text='', limit=50, registered=False, kind='', way=''):
+def find_brokers(state: State, text: str = '', limit: int = 50, registered: bool = False, kind: str = '', way: str = '') -> dict[str, Any]:
     """Look through the list by name, so you can see who is on it before you write to anyone."""
     kind = kinds.chosen(kind)
     if way and way not in kinds.OPTOUTS:
@@ -338,7 +342,7 @@ WORK_CONTACTS = ('Some companies sell the contact details of people at work: nam
                  'They are on the list, but nobody writes to them unless they choose to. Turn it on if a work address of yours could be in such a list.')
 
 
-def business(state, on=None):
+def business(state: State, on: bool | None = None) -> dict[str, Any]:
     """Companies that sell work contacts (issue #94): say where things stand, or turn letters to them on or off.
     Turned off, a first letter written for one of them and not yet sent is thrown away, as skip does; one that went out carries on."""
     place = (state.get('profile') or {}).get('place')
@@ -351,7 +355,7 @@ def business(state, on=None):
     return {'written_to': bool(state.get('business')), 'companies': sum(1 for b in regions.available(state).values() if b.get('business') and b.get('mode') != 'named' and not b.get('same_as')), 'what': regions.TIP if place in regions.PLACES else WORK_CONTACTS}
 
 
-def unwanted_business(state, refresh=False):
+def unwanted_business(state: State, refresh: bool = False) -> int:
     """Unless the person turned work-contact sellers on, a first letter to one that nobody has seen yet is thrown away:
     after "business off", and after a list update marks a company already on their list as one. Returns how many."""
     if state.get('business'):
@@ -363,7 +367,7 @@ def unwanted_business(state, refresh=False):
     return len(gone)
 
 
-def skip_brokers(state, text, undo=False):
+def skip_brokers(state: State, text: str, undo: bool = False) -> dict[str, Any]:
     """Leave brokers out. You decide who gets a letter: a broker you skip is never written to, and a letter
     already written for it but not yet sent is thrown away. Given a request's reference instead: a first letter not yet
     sent leaves that one broker out the same way; after that, it sets aside only the answer, reminder or notice written
@@ -395,7 +399,7 @@ def skip_brokers(state, text, undo=False):
     return {'brokers': sorted(state['brokers'][key]['name'] for key in keys), 'skipped_now': not undo}
 
 
-def fix_broker(state, text, email=None, page=None, undo=False):
+def fix_broker(state: State, text: str, email: str | None = None, page: str | None = None, undo: bool = False) -> dict[str, Any]:
     """Correct one broker's privacy email address or request page, for good. A registry can be wrong: an inbox that no
     longer takes requests, a "privacy page" that is only the policy. The list is read again on every run (take), so a
     correction made by editing your copy would be gone by the next one. One made here is kept apart in state['fixed'] and

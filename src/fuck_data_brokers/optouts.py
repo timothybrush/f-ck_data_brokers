@@ -4,6 +4,8 @@ The blank template command never uses a saved profile. Language changes the
 words, never the law or recipient list. See docs/regional-opt-outs.md.
 """
 
+from __future__ import annotations
+
 # The first language in each group is the local default. Each pair is a stand-alone
 # marketing objection and the optional extra paragraph for a removal request.
 REQUESTS = {
@@ -222,7 +224,7 @@ TAIWAN_REPLIES = {
 }
 
 
-def filled(body, value):
+def filled(body: str, value: str) -> str:
     """Fill the one lookup or reference field without interpreting the user's input as a format."""
     before, start, rest = body.partition('[')
     placeholder, end, after = rest.partition(']')
@@ -231,7 +233,7 @@ def filled(body, value):
     return before + value + after
 
 
-def template(region, language=None, kind='marketing'):
+def template(region: str, language: str | None = None, kind: str = 'marketing') -> tuple[str, str]:
     """Return the subject and body. Do not silently substitute a different language or law."""
     languages = REQUESTS[region]
     language = language or next(iter(languages))

@@ -1,11 +1,15 @@
 """MCP, so an AI can do the boring part: JSON-RPC over stdin and stdout."""
 
+from __future__ import annotations
+
 import hashlib
 import json
 import os
 import sys
+from typing import Any
 
 from . import VERSION, batch, cloudmail, coverage, errors, formcheck, inbound, kinds, laws, mailsettings, optouts, pages, person, records, regions, registry, replies, roster, storage, telecom, tracker
+from .shapes import State
 
 
 TOOLS = [
@@ -65,7 +69,7 @@ TOOLS = [
 MOST = 500  # letters in one call: enough for the whole list in a few calls, and a number a provider's limits can take
 
 
-def how_many(args, default):
+def how_many(args: dict[str, Any], default: int) -> int:
     """The limit an assistant gave, as a number from 1 to MOST. A negative one once sent all but the last letter."""
     try:
         given = args.get('limit')
@@ -77,14 +81,14 @@ def how_many(args, default):
     return number
 
 
-def call_tool(name, args):
+def call_tool(name: Any, args: dict[str, Any]) -> dict[str, Any]:
     if name == 'fdb_optout':
         return run_tool(name, args)
     with storage.one_at_a_time():  # a scheduled "auto" and an AI at work never save over each other
         return run_tool(name, args)
 
 
-def regional_batch(state, args):
+def regional_batch(state: State, args: dict[str, Any]) -> dict[str, Any]:
     review = batch.plan(state, str(args.get('everyone', '')).strip().lower() in ('yes', 'true', '1'))
     # Bind a follow-up call to the profile, current recipients and existing drafts shown for review.
     drafts = [state['requests'][r['ref']]['body'] for r in review['letters'] if r['ref']]
@@ -111,7 +115,7 @@ def regional_batch(state, args):
     return result
 
 
-def run_tool(name, args):
+def run_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name == 'fdb_optout':
         code = str(args.get('region', ''))
         if code not in optouts.REQUESTS:
@@ -250,7 +254,7 @@ def run_tool(name, args):
             allow_new = True
         waiting_new = any(item['label'] == 'request' for item in tracker.send_queue(state, limit))
         results = tracker.send_all(state, limit, first_letters=allow_new)
-        out = {'sent': [line for line in results if tracker.REFUSED not in line]}
+        out: dict[str, Any] = {'sent': [line for line in results if tracker.REFUSED not in line]}
         if len(out['sent']) < len(results):  # never told to the person as sent
             out.update(refused=[line for line in results if tracker.REFUSED in line],
                        about_refused='The mail server refused these, with the words shown. They are still queued and are tried again after the others on the next run.')
@@ -265,7 +269,7 @@ def run_tool(name, args):
     return out
 
 
-def mcp_reply(message):
+def mcp_reply(message: dict[str, Any]) -> dict[str, Any] | None:
     """Answer one MCP (JSON-RPC) message. Returns None for notifications."""
     method, ident = message.get('method'), message.get('id')
     if ident is None:
@@ -290,7 +294,7 @@ def mcp_reply(message):
     return {'jsonrpc': '2.0', 'id': ident, 'result': result}
 
 
-def answer_to(message):
+def answer_to(message: Any) -> dict[str, Any] | None:
     """One message in, one answer out, whatever the message is: the server outlives anything a client sends."""
     if not isinstance(message, dict):
         return {'jsonrpc': '2.0', 'id': None, 'error': {'code': -32600, 'message': 'That was not a request.'}}
@@ -300,7 +304,7 @@ def answer_to(message):
         return {'jsonrpc': '2.0', 'id': message.get('id'), 'error': {'code': -32603, 'message': 'It failed: ' + str(problem)}}
 
 
-def mcp_line(line):
+def mcp_line(line: str) -> dict[str, Any] | list[dict[str, Any]] | None:
     """The answer to one line of input, or None when it needs none. A list is several messages sent together:
     each gets its answer, and the answers go back together."""
     try:
@@ -312,7 +316,7 @@ def mcp_line(line):
     return answer_to(message)
 
 
-def mcp_serve():
+def mcp_serve() -> None:
     for line in filter(None, map(str.strip, sys.stdin)):
         answer = mcp_line(line)
         if answer is not None:

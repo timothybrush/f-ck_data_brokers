@@ -18,7 +18,7 @@ from unittest import mock
 
 from fuck_data_brokers import cli, errors, inbound, mcp_server, outbound, pages, replies, storage, tracker
 
-from .support import FdbCase
+from .support import FdbCase, timed_budget
 
 
 SRC = str(Path(__file__).resolve().parent.parent / 'src')
@@ -252,7 +252,7 @@ class SafekeepingTests(FdbCase):
         self.assertEqual(replies.classify('thank you for contacting us ' + 'name address city phone, ' * 12000), 'received')
         self.assertEqual(replies.classify('we are unable to verify your request ' + 'row of a table ' * 20000), 'refused')
         self.assertEqual(replies.classify('if we are unable to verify it, we will write, ' + 'and so on ' * 20000 + 'it is still pending'), 'received')
-        self.assertLess(time.perf_counter() - started, 20, 'it used to take minutes: every letter looked ahead to the end of the reply')
+        self.assertLess(time.perf_counter() - started, timed_budget(20, 40), 'it used to take minutes: every letter looked ahead to the end of the reply')
         # The fast way sets aside exactly what the patterns do: a warning about a missing answer first, then the rest.
         for said in ('it has not been processed yet. we cannot process it; sorry', 'if we are unable to verify it, we will write, and it is pending, ok',
                      'we need an additional 45 days, once done, we write. cannot be deleted', 'pending', '', 'when ready; yet, if so, under review! after that, nothing',

@@ -1,5 +1,7 @@
 """Gmail API with a desktop OAuth client and a short-lived loopback callback."""
 
+from __future__ import annotations
+
 import base64
 import email.policy
 import hashlib
@@ -10,15 +12,22 @@ import secrets
 import socketserver
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
+from collections.abc import Iterator
+from typing import TYPE_CHECKING, Any
 
 from . import errors, mailapi
+from .shapes import MailItem, MailSettings
 
 
-def encoded(data):
+if TYPE_CHECKING:
+    from email.message import EmailMessage
+
+
+def encoded(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).decode('ascii').rstrip('=')
 
 
-def authorization(client_id, remember):
+def authorization(client_id: str, remember: bool | None) -> dict[str, str]:
     state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
     challenge = encoded(hashlib.sha256(verifier.encode()).digest())
     result = {}
@@ -28,7 +37,7 @@ def authorization(client_id, remember):
             self.request.settimeout(5)
             super().setup()
 
-        def log_message(self, *args):
+        def log_message(self, *args):  # type: ignore
             pass  # the request line contains the code
 
         def do_GET(self):
@@ -50,7 +59,7 @@ def authorization(client_id, remember):
             # The redirect always uses the numeric loopback address. HTTPServer's
             # reverse DNS lookup can block sign-in on a machine without local DNS.
             socketserver.TCPServer.server_bind(self)
-            self.server_name, self.server_port = self.server_address
+            self.server_name, self.server_port = self.server_address  # type: ignore
 
     with LoopbackServer(('127.0.0.1', 0), Callback) as server:
         redirect = 'http://127.0.0.1:' + str(server.server_port) + '/'
@@ -69,7 +78,7 @@ def authorization(client_id, remember):
     return {'code': result['code'], 'code_verifier': verifier, 'redirect_uri': redirect, 'grant_type': 'authorization_code'}
 
 
-def google(settings, refresh=None):
+def google(settings: MailSettings, refresh: str | None = None) -> dict[str, Any]:
     secret = os.environ.get('FDB_GMAIL_CLIENT_SECRET')
     if not secret:
         raise errors.Oops('Set FDB_GMAIL_CLIENT_SECRET from your Google desktop client registration.')
@@ -85,18 +94,18 @@ class Gmail:
     host = 'gmail.googleapis.com'
     base = '/gmail/v1/users/me'
 
-    def __init__(self, token):
+    def __init__(self, token: str) -> None:
         self.headers = {'Authorization': 'Bearer ' + token}
-        self.address = mailapi.request(self.host, self.base + '/profile', self.headers).get('emailAddress')
+        self.address: str | None = mailapi.request(self.host, self.base + '/profile', self.headers).get('emailAddress')
 
-    def send(self, message):
+    def send(self, message: EmailMessage) -> None:
         raw = encoded(message.as_bytes(policy=email.policy.SMTP))
         result = mailapi.request(self.host, self.base + '/messages/send', {**self.headers, 'Content-Type': 'application/json'},
                                  json.dumps({'raw': raw}).encode())
         if not result.get('id'):
             raise errors.Oops('Gmail did not confirm acceptance. Check Sent before trying again.')
 
-    def download(self, path):
+    def download(self, path: str) -> bytes:
         result = mailapi.request(self.host, path + '?format=raw', self.headers, limit=24 * 1024 * 1024)
         raw = result.get('raw')
         if not isinstance(raw, str) or not raw:
@@ -107,7 +116,7 @@ class Gmail:
             raise errors.Oops('Gmail returned unreadable mail.') from None
 
     @mailapi.message_list
-    def messages(self, since):
+    def messages(self, since: float) -> Iterator[MailItem]:
         metadata = urlencode({'format': 'metadata', 'metadataHeaders': ['From', 'Subject', 'Message-ID', 'In-Reply-To', 'References']}, doseq=True)
         # Brokers' replies land in spam too, as the IMAP reader already allows for with the junk folder.
         for label in ('INBOX', 'SPAM'):

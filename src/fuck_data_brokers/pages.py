@@ -1,13 +1,16 @@
 """The send page and the forms page: plain HTML with copy buttons, no setup needed."""
 
+from __future__ import annotations
+
 import html
 import json
 import urllib.parse
 
 from . import formcheck, person, records, regions, storage
+from .shapes import State
 
 
-def refresh_pages(state):
+def refresh_pages(state: State) -> None:
     """A page that was written once is written again whenever what it shows changes, so it never offers a letter
     that already went out, or one with details you have since changed."""
     if state.get('profile'):
@@ -29,11 +32,11 @@ COPY_SCRIPT = ('<script>document.addEventListener("click",function(e){var b=e.ta
                'if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(done,old);else old();});</script>')
 
 
-def gmail_link(to, subject, body):
+def gmail_link(to: str, subject: str, body: str) -> str:
     return 'https://mail.google.com/mail/?view=cm&fs=1&to=' + urllib.parse.quote(to) + '&su=' + urllib.parse.quote(subject) + '&body=' + urllib.parse.quote(body)
 
 
-def write_send_page(state, batch=False):
+def write_send_page(state: State, batch: bool = False) -> str:
     """One page with every unsent email: a button that opens it in your mail program, and copy buttons if that fails.
     Free, works with any mailbox, needs no password and no setup."""
     cards, e, items = [], html.escape, records.unsent(state)
@@ -79,14 +82,14 @@ PAGE = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="wid
         'border:2px solid #000;background:#fff;color:#000;text-decoration:none;font:inherit;cursor:pointer}.go{background:#000;color:#fff}</style><h1>%d %s</h1><p>%s</p>%s')
 
 
-def write_page(name, title, heading, intro, cards, extra=''):
+def write_page(name: str, title: str, heading: str, intro: str, cards: list[str], extra: str = '') -> str:
     path = storage.outbox(name)
     with storage.private_output(path) as page:
         page.write((PAGE % (title, len(cards), heading, intro, ''.join(cards) + extra) + COPY_SCRIPT).encode('utf-8'))
     return str(path)
 
 
-def mailto(to, subject, body):
+def mailto(to: str, subject: str, body: str) -> str:
     return 'mailto:' + urllib.parse.quote(to) + '?subject=' + urllib.parse.quote(subject) + '&body=' + urllib.parse.quote(body)
 
 
@@ -95,7 +98,7 @@ MAILTO_LIMIT = 1900  # some mail programs cut a longer link short, and a letter 
 MENU_SEND = 'Send reviewed letters by email'
 
 
-def mail_link(to, subject, body):
+def mail_link(to: str, subject: str, body: str) -> tuple[str, bool]:
     """The link behind "Open in my mail app". Returns it and whether the letter has to be pasted in by hand."""
     full = mailto(to, subject, body)
     if len(full) <= MAILTO_LIMIT:
@@ -130,7 +133,7 @@ FILL_SCRIPT = ('(function(d){var host=location.hostname.toLowerCase(),phone="",n
                '"No box on this page matched your details. Copy them from your forms page.")})(%s)')
 
 
-def fill_link(state):
+def fill_link(state: State) -> str:
     """The bookmark's address: the script with your details in it. A phone number goes only to its own carrier's site."""
     profile = person.need_profile(state)
     words = profile['name'].split()
@@ -148,7 +151,7 @@ FILL_HELP = ('<p><a class="go" href="%s">Fill with my details</a> Drag this butt
              'The bookmark holds your name, email and phone: delete it when you are done if your browser syncs bookmarks.</p>')
 
 
-def regional_controls(state):
+def regional_controls(state: State) -> str:
     """Keep browser and telephone actions separate from tracked forms and their count."""
     profile, e = state['profile'], html.escape
     if not regions.consistent(profile):
@@ -168,7 +171,7 @@ def regional_controls(state):
             'These steps have no reference and are never marked sent.</p>' + ''.join(links))
 
 
-def write_forms_page(state, batch=False):
+def write_forms_page(state: State, batch: bool = False) -> str:
     from . import coverage, telecom  # storage imports this module
     profile, cards, e = person.need_profile(state), [], html.escape
     location_buttons = ''.join('<button data-copy="' + e(profile[key]) + '">Copy ' + label + '</button> '
@@ -228,7 +231,7 @@ FILTER_SCRIPT = ('<script>document.getElementById("q").addEventListener("input",
                  'document.querySelectorAll("tbody tr").forEach(function(r){r.hidden=r.textContent.toLowerCase().indexOf(w)<0})});</script>')
 
 
-def write_status_page(state, hide=False):
+def write_status_page(state: State, hide: bool = False) -> str:
     """Every request on one page: what "list" shows, with the totals and the last thing that happened, to read in a
     browser instead of a terminal. With hide it carries no company, number or note, so it can be shared."""
     from . import tracker  # tracker imports this module

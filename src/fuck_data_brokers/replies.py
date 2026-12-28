@@ -1,9 +1,14 @@
 """Reading what a broker wrote back: what the excuse means, and what to answer."""
 
+from __future__ import annotations
+
 import json
 import re
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 from . import addresses, clock, errors, formcheck, inbound, laws, outbound, person, records, regions, registry, storage, telecom, templates, tracker
+from .shapes import Profile, Request, State
 
 
 # A listing can disappear while the broker still keeps the data (issue 157).
@@ -641,7 +646,7 @@ NONE_REFUSED = (r'\b(?:no (?:part|portion|aspect|element)|nothing|none|not (?:on
 NONE_REFUSED = '(?:' + NONE_REFUSED + r')[^.!?;]{0,200}'
 
 
-def set_aside(kind, flat):
+def set_aside(kind: str, flat: str) -> str:
     """The reply without the words set aside for a rule. For "refused" it gives exactly what
     re.sub(SET_ASIDE['refused'], ' ', flat) gives, in time that grows with the length of the reply and not with its
     square: that pattern looks ahead to the end of the sentence from every letter, so a long reply with no full stops
@@ -688,10 +693,10 @@ EVERYDAY_WORDS = set('''a an the and or but of to in on at for from by with as i
     data information personal details record records account file your's received receive receipt contact contacted contacting
     about regarding concerning further additional any all some more other time now today soon here there so if when which
     who what process processed processing review reviewed handle handled'''.split())
-LEARNED = json.loads((storage.DATA / 'learned.json').read_text(encoding='utf-8')) if (storage.DATA / 'learned.json').exists() else []
+LEARNED: list[list[str]] = json.loads((storage.DATA / 'learned.json').read_text(encoding='utf-8')) if (storage.DATA / 'learned.json').exists() else []
 
 
-def not_a_rule(kind, phrase):
+def not_a_rule(kind: str, phrase: str) -> str:
     """Why these words cannot be taught as a rule for this meaning, or nothing where they can."""
     if kind not in MEANING or kind == 'unclear':
         return 'What it meant must be one of: ' + ', '.join(k for k in MEANING if k != 'unclear') + '.'
@@ -706,7 +711,7 @@ def not_a_rule(kind, phrase):
     return ''
 
 
-def teach(state, kind, phrase):
+def teach(state: State, kind: str, phrase: str) -> dict[str, Any]:
     phrase = ' '.join(addresses.printable(phrase).lower().split())  # a rule is printed and passed on, so it is kept as words safe to show
     if not_a_rule(kind, phrase):
         raise errors.Oops(not_a_rule(kind, phrase))
@@ -714,7 +719,7 @@ def teach(state, kind, phrase):
     return {'rules_you_taught': len(state['learned']), 'share': share(state)}
 
 
-def as_taught(kind, phrase):
+def as_taught(kind: str, phrase: str) -> str:
     """A rule saved before its words were kept without those characters, as teach() keeps it now. Where little is left of
     it without them (nothing, one word, or words in almost every reply), teach() would refuse it: it stays as it was
     saved, and reads no reply, because one read without them would close or move requests it was never taught for."""
@@ -722,7 +727,7 @@ def as_taught(kind, phrase):
     return phrase if words != phrase and not_a_rule(kind, words) else words
 
 
-def share(state):  # what you taught it, with nothing about you in it; post it as an issue and every copy learns it
+def share(state: State) -> list[str]:  # what you taught it, with nothing about you in it; post it as an issue and every copy learns it
     # A rule taught before its words were kept that way is shown without what they held; as_taught() says how it is read.
     return [' '.join(addresses.printable(kind + ': ' + phrase).split()) for kind, phrase in state.get('learned', [])]
 
@@ -732,7 +737,7 @@ def share(state):  # what you taught it, with nothing about you in it; post it a
 READ_LIMIT = 100000
 
 
-def short_answer(text, letter, company):
+def short_answer(text: str, letter: str, company: str) -> str | None:
     """Two brief replies from issue 199. A question, condition or promise alongside them leaves the request open."""
     if not (letter or company):
         return
@@ -756,7 +761,7 @@ def short_answer(text, letter, company):
                 return 'no_record'
 
 
-def classify(text, learned=(), automatic=False, *, letter='', company=''):
+def classify(text: str, learned: Sequence[Sequence[str]] = (), automatic: bool = False, *, letter: str = '', company: str = '') -> str:
     # A reply is read as it is shown, without a control character or a mark that turns letters around: a rule is taught
     # from the words on the screen, and it has to find them here.
     flat = re.sub(NOT_ASKED, ' ', re.sub(NOT_NEEDED, ' ', ' '.join(addresses.printable(text).lower().split())))
@@ -819,7 +824,7 @@ THEIR_LABEL = r'\b(?:ticket|case|request|reference|ref|incident|inquiry|enquiry|
 THEIR_STAMP = r'#([A-Za-z]{2,8}-\d{3,})\b|\b((?:DSAR|DSR|REQ|CASE|TKT|INC)-\d{4,})\b'
 
 
-def their_ref(text, ours=''):
+def their_ref(text: str, ours: str = '') -> str:
     """The first number a broker's reply gives its request, in its own spelling; '' if none. `ours` is the reply as the
     rules read it, with every sentence of our own letters taken out: a number only in what we wrote is not theirs."""
     for match in re.finditer(THEIR_LABEL + '|' + THEIR_STAMP, str(text), re.I):
@@ -830,7 +835,7 @@ def their_ref(text, ours=''):
     return ''
 
 
-def find_ref(state, text):
+def find_ref(state: State, text: str) -> str:
     """Replies quote the subject line, and the subject line carries the reference."""
     for ref in re.findall(r'req-[0-9a-f]{8}', str(text).lower()):
         if ref in state['requests']:
@@ -838,7 +843,7 @@ def find_ref(state, text):
     return ''
 
 
-def maybe_refs(state, text, most=9):
+def maybe_refs(state: State, text: str, most: int = 9) -> list[str]:
     """Requests a reply with no reference could answer (issue 115). Brokers rewrite subject lines, and the reference goes
     with them; what stays is the broker: its mail domain on a pasted From line or in a signature, or its name in the letter
     it quotes. A mail provider's domain says nothing, and a name counts only as whole words, without its legal form.
@@ -862,7 +867,7 @@ def maybe_refs(state, text, most=9):
     return [request['ref'] for _, request in found[:most]]
 
 
-def about(state, ref):
+def about(state: State, ref: str) -> str:
     """One line that tells requests apart: the reference, the company, when the letter went, where it stands."""
     request = state['requests'][ref]
     company = (state['brokers'].get(request['broker']) or {}).get('name', request['broker'])
@@ -875,7 +880,7 @@ def about(state, ref):
 # any part of this request is declined", "if you hold no record matching the details", "you have asked for an identity
 # document". Read as the broker's words, a quoted reminder closes a request that is still open and a quoted answer counts
 # as a second refusal. So every sentence the tool writes on a request is taken out of the reply before it is read.
-def our_letters(state, request):
+def our_letters(state: State, request: Request) -> list[str]:
     """Everything this tool writes on a request, in its current words, the way a broker would quote it back."""
     profile, broker, law, ref = person.for_broker(state['profile'], state['brokers'][request['broker']]), state['brokers'][request['broker']], request['law'], request['ref']
     letters = [request['subject'], request['body'], templates.form_text(profile, law, ref, request['broker']), templates.ID_WALL]
@@ -888,7 +893,7 @@ def our_letters(state, request):
     return letters
 
 
-def without_our_words(text, letters):
+def without_our_words(text: str, letters: Iterable[str]) -> str:
     """The reply with our sentences taken out, wherever they are quoted and however they are marked (>) or rewrapped.
     A sentence is matched word for word, whatever stands between the words: a helpdesk that re-spaces a quote ("above ,
     say so") or swaps its quote marks still quoted us, and what is left would read as the broker's own words (issue 111)."""
@@ -924,7 +929,7 @@ QUOTED_SENDER = (r'\b(?:from|von|de|da|van|fra|från) ?: *(?:mailto:|[^:]){0,160
 SENT_TO = r'\bthis (?:e-?mail|message) (?:was|is|has been) (?:sent|intended|delivered) (?:only )?(?:to|for) ?[<\[(]?' + AN_ADDRESS
 
 
-def names_address(text, address):
+def names_address(text: str, address: str) -> bool:
     """Whether the reply names this address, written out or masked the way confirmation pages do (a****n@example.com)."""
     local, _, domain = address.lower().partition('@')
     if not local or not domain:
@@ -936,7 +941,7 @@ def names_address(text, address):
     return bool(re.search(r'(?<![\w.+-])' + masked, flat))
 
 
-def left_out(profile, theirs, original):
+def left_out(profile: Profile, theirs: str, original: str) -> list[str]:
     """The addresses a confirmation leaves out: those it does not name, when it names some of them and not all.
     A reply naming none of them, or saying it covers every address given, leaves none out."""
     given, theirs = person.lookup_emails(profile), re.sub(QUOTED_SENDER + '|' + SENT_TO, ' ', ' '.join(str(theirs).split()), flags=re.I)
@@ -962,7 +967,7 @@ LOOKED_FURTHER = (r'\bnames?\b|\bidentifiers?\b|\b(?:details|information|data) (
                   r'|\b(?:details|information) (?:in|from) your (?:request|letter|e-?mail|message)\b')
 
 
-def one_email_only(profile, theirs, original):
+def one_email_only(profile: Profile, theirs: str, original: str) -> list[str]:
     """The addresses to ask about again when "nothing held" rests on a search by one email address and the letter gave
     others. Empty when they looked further, or when the only address they were given is the one they searched."""
     listed = {line.split(': ', 1)[1].lower() for line in original.splitlines()
@@ -980,7 +985,7 @@ def one_email_only(profile, theirs, original):
     return given if searched else []
 
 
-def read_reply(state, ref, text, automatic=False):
+def read_reply(state: State, ref: str | None, text: str, automatic: bool = False) -> dict[str, Any]:
     """Record a broker's reply and say what to do. Returns the answer to send, if there is one."""
     profile = person.need_profile(state)
     if not str(text).strip():

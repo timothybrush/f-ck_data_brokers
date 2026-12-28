@@ -1,19 +1,24 @@
 """One-time first requests for exactly the reviewed destinations in one region."""
 
+from __future__ import annotations
+
+from typing import Any
+
 from . import addresses, coverage, errors, pages, person, records, regions, roster, storage, tracker
+from .shapes import Broker, Profile, State
 
 
-def without_sellers(rows):
+def without_sellers(rows: dict[str, Broker]) -> dict[str, Broker]:
     return {key: row for key, row in rows.items() if not regions.sells_work(row)}
 
 
-def wanted(state, key, row, everyone):
+def wanted(state: State, key: str, row: Broker, everyone: bool) -> bool:
     """Sellers of work contacts join only by choice: everyone for this batch, "business on", or a draft they already chose."""
     return (not regions.sells_work(row) or everyone or tracker.business_ok(state, state['brokers'].get(key, {}), '', key)
             or any(r['broker'] == key and r.get('batch_seller') and not r['sent_at'] for r in state['requests'].values()))
 
 
-def load_rows(state, profile):
+def load_rows(state: State, profile: Profile) -> tuple[str, dict[str, Broker]]:
     """Install only shipped, eligible records. Do not retarget outstanding mail on a list change."""
     place = profile['place']
     if regions.region(profile):
@@ -38,7 +43,7 @@ def load_rows(state, profile):
     return code, rows
 
 
-def plan(state, everyone=False):
+def plan(state: State, everyone: bool = False) -> dict[str, Any]:
     """No writes, network calls or personal details in the preview."""
     profile = person.need_profile(state)
     place = profile['place']
@@ -90,7 +95,7 @@ def plan(state, everyone=False):
     return result
 
 
-def prepare(state, review, number=''):
+def prepare(state: State, review: dict[str, Any], number: str = '') -> dict[str, Any]:
     """Reuse existing drafts. Defer only a missing number's request. Save before any delivery."""
     if review != plan(state, review['everyone']):
         raise errors.Oops('The regional list changed. Review it again before continuing.')

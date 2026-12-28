@@ -1,5 +1,7 @@
 """The broker list: official registries, reviewed reports and platforms, merged into one entry per company."""
 
+from __future__ import annotations
+
 import csv
 import hashlib
 import io
@@ -8,14 +10,17 @@ import re
 import urllib.error
 import urllib.request
 from pathlib import Path
+from collections.abc import Callable, Iterable
+from typing import Any
 
 from . import VERSION, addresses, clock, errors, laws, storage
+from .shapes import Broker
 
 
 REGISTRY_URL = 'https://cppa.ca.gov/data_broker_registry/registry.csv'
 
 
-def rows_of(text):
+def rows_of(text: str) -> tuple[list[list[str]], Callable[[Callable[[str], object]], int]]:
     """Split a registry CSV into its rows and a way to find a column by its heading."""
     rows = list(csv.reader(io.StringIO(text.lstrip('\ufeff'))))
     if not rows:
@@ -31,11 +36,11 @@ def rows_of(text):
     return rows[1:], column
 
 
-def cell(row, index):
+def cell(row: list[str], index: int) -> str:
     return row[index].strip() if index < len(row) else ''
 
 
-def reader(prefix, source, good, columns, rights_of):
+def reader(prefix: str, source: str, good: Callable[[str], object], columns: Iterable[Callable[[str], object]], rights_of: Callable[[str, str], str]) -> Callable[[str], dict[str, Broker]]:
     """One reader for every registry. Nothing is invented: a row without a proper number and a name is skipped.
     `columns` finds the number, name, email, website and rights headings, in that order."""
     def read(text):
@@ -50,7 +55,7 @@ def reader(prefix, source, good, columns, rights_of):
     return read
 
 
-def page_or_site(rights, site):
+def page_or_site(rights: str, site: str) -> str:
     return rights[:300] if addresses.web_address(rights[:300]) else site
 
 
@@ -80,12 +85,12 @@ MORE_LIST, APPS_LIST, TEL_LIST = storage.DATA / 'more_brokers.json', storage.DAT
 COUNTRY_PLACES = {'us': laws.US_PLACES, 'ca': ('quebec', 'canada_other')}
 
 
-def shipped():
+def shipped() -> str:
     """A fingerprint of the lists that came with this copy of the tool. An update, or a newer list pulled, changes it."""
     return hashlib.sha256(b'\0'.join(file.read_bytes() if file.exists() else b'' for file in (BUNDLED_LIST, MORE_LIST, APPS_LIST, TEL_LIST))).hexdigest()[:16]
 
 
-def name_key(name):
+def name_key(name: object) -> str:
     """A company name boiled down, so "Acme Data, Inc." and "ACME DATA LLC" are seen as the same company."""
     text = re.sub(r'\bd/?b/?a\b.*$', '', str(name).lower())
     text = re.sub(r'[^a-z0-9 ]', ' ', text)
@@ -101,13 +106,13 @@ LEGAL_FORMS = {'inc': 'us', 'incorporated': 'us', 'llc': 'us', 'corp': 'us', 'co
 SHARED_DOMAINS = {'gmail.com', 'outlook.com', 'hotmail.com', 'yahoo.com', 'onetrust.com'}
 
 
-def legal_forms(name):
+def legal_forms(name: object) -> set[str]:
     """The kinds of company a name's legal form says it is, if it says: {'us'} for "Atlas Data, Inc.", {'de'} for "Atlas Data GmbH"."""
     text = re.sub(r'[^a-z0-9 ]', ' ', re.sub(r'\bd/?b/?a\b.*$', '', str(name).lower()))
     return {LEGAL_FORMS[word] for word in text.split() if word in LEGAL_FORMS}
 
 
-def domains(entry):
+def domains(entry: Broker) -> set[str]:
     """The domains an entry names in its address, website and rights page, each as the name a company registers:
     privacy.atlas.example.com and atlas.example.com are both example.com's, and shop.example.co.uk is example.co.uk."""
     out = set()
@@ -120,7 +125,7 @@ def domains(entry):
     return out - SHARED_DOMAINS
 
 
-def one_company(first, other):
+def one_company(first: Broker, other: Broker) -> bool:
     """Whether `other`, whose name boils down like `first`'s, is the same company: then it gets no letter of its own, and
     `first`'s letter may go to the address `other` lists. A wrong yes sends one company's letter, with the person's name
     and lookup details, to another company's mailbox (issue 112). A wrong no sends one company two letters, each to an
@@ -132,7 +137,7 @@ def one_company(first, other):
     return not a or not b or bool(a & b) or bool(domains(first) & domains(other))
 
 
-def fetch(url, known=None):
+def fetch(url: str, known: dict[str, Any] | None = None) -> tuple[str | None, dict[str, Any] | None]:
     """Download a registry politely: say who is asking, and tell the server what we already have so an
     unchanged file costs it nothing. Returns (None, known) when the file has not changed."""
     headers = {'Accept': 'text/csv,*/*', 'User-Agent': 'fuck_data_brokers/' + VERSION + ' (public registry list updater)'}
@@ -149,7 +154,7 @@ def fetch(url, known=None):
         raise
 
 
-def read_more(problems=None):
+def read_more(problems: list[str] | None = None) -> dict[str, Broker]:
     """Companies on no registry. A reported broker needs a name, a way to reach it, and evidence. A platform (its key
     starts with "app-") is a company you may hold an account with; what is listed was read on its own pages, linked as evidence. One that holds people of one place says so in "only"; nobody living elsewhere writes to it.
     A phone company (its key starts with "tel-") says which country it serves in "country", which sets "only".
@@ -180,7 +185,7 @@ def read_more(problems=None):
     return brokers
 
 
-def gather(old=None, fetcher=None, conditional=True, files=None):
+def gather(old: dict[str, Any] | None = None, fetcher: Callable[..., tuple[str | None, dict[str, Any] | None]] | None = None, conditional: bool = True, files: dict[str, str | Path] | None = None) -> tuple[dict[str, Any], list[str]]:
     """Build the list from every source. A source that fails, or comes back nearly empty, keeps what it had
     last time, so one broken registry never empties the list. `files` gives a downloaded file for a source
     that is refreshed by hand. Returns the list and what went wrong."""
@@ -229,18 +234,18 @@ def gather(old=None, fetcher=None, conditional=True, files=None):
     return {'brokers': brokers, 'sources': sources}, problems
 
 
-def corrections():
+def corrections() -> dict[str, Any]:
     """Reviewed routes, duplicate registrations and exclusions from more_brokers.json."""
     return json.loads(MORE_LIST.read_text(encoding='utf-8')) if MORE_LIST.exists() else {}
 
 
-def left_out(fixes):
+def left_out(fixes: dict[str, Any]) -> set[str]:
     """A second registration can stand alone if the first drops out of a later registry download."""
     entries = fixes.get('left_out', {})
     return set(entries) | {key for entry in entries.values() for key in entry.get('also', ())}
 
 
-def identifier_steps(place):
+def identifier_steps(place: str) -> list[str]:
     """Show each company's own page once, without putting it in the letter or form queue."""
     steps = []
     for entry in corrections().get('left_out', {}).values():
@@ -251,7 +256,7 @@ def identifier_steps(place):
     return steps
 
 
-def designated(listed):
+def designated(listed: list[tuple[str, str]]) -> str:
     """The one address a company is written to, out of every working address the registries list for it.
     `listed` holds (registry, address) pairs, the company's own entry first: 'ca' is California's "primary contact
     email address", 'or' is Oregon's "opt out email", 'tx' is Texas's "data broker email address". Dead addresses
@@ -264,7 +269,7 @@ def designated(listed):
     return listed[0][1] if listed else ''
 
 
-def usable(brokers, fixes=None):
+def usable(brokers: dict[str, Broker], fixes: dict[str, Any] | None = None) -> dict[str, Broker]:
     """One entry per company. An address in "dead" (more_brokers.json) cannot receive mail, or answers that it is not read
     for privacy requests: the company keeps the address another registry lists for it, or none, and then its form is the way in.
     A company left with no address takes the one in "found", read on its own pages. A registry address normally wins.
@@ -304,7 +309,7 @@ def usable(brokers, fixes=None):
     return out
 
 
-def write_list(file, files=None):
+def write_list(file: str | Path, files: dict[str, str | Path] | None = None) -> dict[str, Any]:
     """Used by the scheduled GitHub Action: rebuild brokers.json from every source and say what changed."""
     target = Path(file)
     old = json.loads(target.read_text(encoding='utf-8')) if target.exists() else {}

@@ -1,22 +1,25 @@
 """You: the details a letter carries, and free official steps for where you live."""
 
+from __future__ import annotations
+
 import re
 
 from . import errors, laws, regions
+from .shapes import Broker, Profile, State
 
 
 LETTERS = frozenset('abcdefghijklmnopqrstuvwxyz')
 LABEL = LETTERS | frozenset('0123456789-')
 
 
-def domain_like(text):
+def domain_like(text: str) -> bool:
     """Whether text, already in lower case, has the shape of a domain: one or more labels of a-z, 0-9 and "-" with a dot
     after each, then an ending of two or more letters. Read once from left to right, like an address below."""
     *labels, ending = text.split('.')
     return bool(labels) and all(label and LABEL.issuperset(label) for label in labels) and len(ending) > 1 and LETTERS.issuperset(ending)
 
 
-def address_like(text):
+def address_like(text: str) -> bool:
     """Whether text has the shape of an email address: something, one "@", then a domain with a dot inside it, and no
     space anywhere. Read once from left to right. A pattern for the same shape tried every way to split the text, which
     took seconds on a long run of dots, and an assistant can hand setup such a run."""
@@ -27,27 +30,27 @@ def address_like(text):
 UNSHOWABLE = 'That has a control character in it, which cannot be shown or sent. Type it again without it.'
 
 
-def showable(text):
+def showable(text: str) -> bool:
     """False when text holds a control character. Printed at a prompt, one can clear or rename the window, and an
     assistant could save one in your details. Asked of a detail as it is saved, with its tabs and line ends already
     made into spaces."""
     return not any(c < ' ' or '\x7f' <= c <= '\x9f' for c in text)
 
 
-def unmarked(text):
+def unmarked(text: str) -> str:
     """text without the marks that turn the letters after them around. They cannot be seen, they come along with an
     address copied from a page, and one can show an address backwards. Left out, so nobody has to type an answer again
     for a character they cannot see."""
     return ''.join(c for c in text if not ('\u202a' <= c <= '\u202e' or '\u2066' <= c <= '\u2069'))
 
 
-def shown(text):
+def shown(text: str) -> str:
     """A detail saved before control characters were refused, as every command reads it from now on: each of them a
     space, and those marks gone."""
     return ''.join(c if showable(c) else ' ' for c in unmarked(text))
 
 
-def slip(field, answer, email=''):
+def slip(field: str, answer: object, email: object = '') -> str:
     """What is wrong with one setup answer taken on its own, or '' when nothing is. Setup asks that question again at
     once, so a slip is put right where it was made and not after the last question. `email` is the first address."""
     answer, email = unmarked(str(answer or '')).strip(), unmarked(str(email))
@@ -65,7 +68,7 @@ def slip(field, answer, email=''):
     return ''
 
 
-def set_profile(state, name, email, city, region, country, place, email2='', reply_only=False, alias_domain=''):
+def set_profile(state: State, name: object, email: object, city: object, region: object, country: object, place: str, email2: object = '', reply_only: object = False, alias_domain: object = '') -> Profile:
     """reply_only: `email` is a mailbox made only for these requests, so no broker can hold it. Letters then give
     brokers only the addresses in `email2` to find you by, and ask them not to add the new address to your records.
     alias_domain: your own catch-all domain; each broker is then written from an address of its own there."""
@@ -101,14 +104,14 @@ def set_profile(state, name, email, city, region, country, place, email2='', rep
     return state['profile']
 
 
-def own_emails(profile):
+def own_emails(profile: Profile) -> list[str]:
     return [address.strip() for address in [profile.get('email') or ''] + str(profile.get('email2') or '').split(',') if address.strip()]
 
 
 LEGAL = {'inc', 'llc', 'ltd', 'pty', 'limited', 'co', 'corp', 'corporation', 'lp', 'llp', 'plc', 'gmbh', 'bv', 'sa', 'and', 'its', 'the', 'of', 'subsidiaries', 'affiliates', 'formerly'}
 
 
-def for_broker(profile, broker):
+def for_broker(profile: Profile, broker: Broker) -> Profile:
     """With your own catch-all domain, each broker gets an address of its own, such as spokeo@optout.example.com, named after it: mail
     sold on from it names the broker that sold it. It is reply-only: the letter still finds you by the addresses brokers know."""
     if not profile.get('alias_domain'):
@@ -118,13 +121,13 @@ def for_broker(profile, broker):
     return {**profile, 'email': local + '@' + profile['alias_domain'], 'email2': ', '.join(lookup_emails(profile)), 'reply_only': True}
 
 
-def lookup_emails(profile):
+def lookup_emails(profile: Profile) -> list[str]:
     """The addresses a broker is given to find you by. A mailbox made only for these requests is never one of them:
     no broker can hold it, and listing it would hand them a new address tied to your name."""
     return own_emails({'email2': profile['email2']}) if profile.get('reply_only') and profile.get('email2') else own_emails(profile)
 
 
-def reply_only_note(profile):
+def reply_only_note(profile: Profile) -> str:
     return ('I am writing from ' + profile['email'] + ', an address I use only for privacy requests. It is not in your records; '
             'please do not add it to them or link it to me, and use it only to reply to this request.') if profile.get('reply_only') else ''
 
@@ -178,7 +181,7 @@ MORE = [(('california',), DROP_TIP),  # more than brokers: each step is free, an
         (('spain',), 'To limit unwanted advertising, you can sign up for free with Lista Robinson or Lista Stop Publicidad. Registration takes effect from the second month. Under Article 23(4) of the LOPDGDD, direct marketers must check the relevant lists unless you consented to receive their messages. The AEPD links to both lists at https://www.aepd.es/areas-de-actuacion/publicidad-no-deseada')]
 
 
-def more(state):
+def more(state: State) -> list[str]:
     from . import registry
     place = need_profile(state)['place']
     if regions.region(state['profile']) and not regions.consistent(state['profile']):
@@ -189,11 +192,11 @@ def more(state):
     return steps + registry.identifier_steps(place)
 
 
-def need_profile(state):
+def need_profile(state: State) -> Profile:
     if not state.get('profile'):
         raise errors.Oops('Tell me who you are first: run "setup".')
     return state['profile']
 
 
-def law_of(state):
+def law_of(state: State) -> str:
     return laws.applicable(laws.PLACES[need_profile(state)['place']][1])

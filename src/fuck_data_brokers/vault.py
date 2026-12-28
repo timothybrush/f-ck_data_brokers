@@ -1,5 +1,7 @@
 """Optional storage in the signed-in user's password manager. No plaintext fallback."""
 
+from __future__ import annotations
+
 import ctypes
 import hashlib
 import json
@@ -7,15 +9,16 @@ import subprocess
 import sys
 
 from . import errors, storage
+from .shapes import MailSettings
 
 
-def account(settings):
+def account(settings: MailSettings) -> str:
     # A different profile, login, server, TLS setting or OAuth registration gets a different entry.
     identity = json.dumps([str(storage.home()), settings], sort_keys=True)
     return 'fuck-data-brokers/' + hashlib.sha256(identity.encode()).hexdigest()
 
 
-def access(settings, action='read', value=''):
+def access(settings: MailSettings, action: str = 'read', value: str = '') -> str | None:
     key = account(settings)
     try:
         if sys.platform == 'win32':
@@ -32,7 +35,7 @@ def access(settings, action='read', value=''):
                           '(on Linux, secret-tool and a running Secret Service). You can also use environment variables.') from problem
 
 
-def windows(key, action, value):
+def windows(key: str, action: str, value: str) -> str | None:
     from ctypes import wintypes as win
 
     class Credential(ctypes.Structure):
@@ -41,7 +44,7 @@ def windows(key, action, value):
                     ('Persist', win.DWORD), ('AttributeCount', win.DWORD), ('Attributes', ctypes.c_void_p),
                     ('TargetAlias', win.LPWSTR), ('UserName', win.LPWSTR)]
 
-    api = ctypes.WinDLL('advapi32', use_last_error=True)
+    api = ctypes.WinDLL('advapi32', use_last_error=True)  # type: ignore
     generic, local_machine = 1, 2
     if action == 'save':
         data = value.encode()
@@ -51,7 +54,7 @@ def windows(key, action, value):
         ok = api.CredWriteW(ctypes.byref(entry), 0)
     elif action == 'clear':
         ok = api.CredDeleteW(key, generic, 0)
-        if not ok and ctypes.get_last_error() == 1168:  # already removed
+        if not ok and ctypes.get_last_error() == 1168:  # type: ignore  # already removed
             return
     else:
         result = ctypes.POINTER(Credential)()
@@ -62,10 +65,10 @@ def windows(key, action, value):
             finally:
                 api.CredFree(result)
     if not ok:
-        raise ctypes.WinError(ctypes.get_last_error())
+        raise ctypes.WinError(ctypes.get_last_error())  # type: ignore
 
 
-def mac(key, action, value):
+def mac(key: str, action: str, value: str) -> str | None:
     # The Keychain Services C API avoids passing a password to the security command as an argument.
     api = ctypes.CDLL('/System/Library/Frameworks/Security.framework/Security')
     core = ctypes.CDLL('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation')

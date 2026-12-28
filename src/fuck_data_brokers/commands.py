@@ -1,5 +1,7 @@
 """What each menu item and command does when a person runs it."""
 
+from __future__ import annotations
+
 import hashlib
 import http.client
 import json
@@ -9,11 +11,18 @@ import smtplib
 import sys
 import urllib.request
 from pathlib import Path
+from collections.abc import Callable, Iterable
+from typing import TYPE_CHECKING, Any, cast
 
 from . import VERSION, addresses, batch, cloudmail, coverage, errors, formcheck, inbound, kinds, laws, mailsettings, outbound, pages, person, prompts, records, regions, registry, replies, roster, storage, telecom, templates, tracker
+from .shapes import Profile, State
 
 
-def pick_place(default):
+if TYPE_CHECKING:
+    import argparse
+
+
+def pick_place(default: str) -> str:
     keys = list(laws.PLACES)
     print('Which location should the tool use for your request? Choose Anywhere else for a general privacy-policy request.')
     for number, key in enumerate(keys, 1):
@@ -34,7 +43,7 @@ def pick_place(default):
         print('Pick one number from the list. If you move around, pick where you live most of the year. Not sure? Pick ' + str(len(keys)) + '.')
 
 
-def region_prompt(country):
+def region_prompt(country: str) -> str:
     country = ' '.join(country.casefold().replace('.', '').split())
     if country in ('uk', 'gb', 'gbr', 'united kingdom', 'great britain', 'england',
                    'scotland', 'wales', 'northern ireland',
@@ -49,12 +58,12 @@ def region_prompt(country):
     return 'County, province, state or other region'
 
 
-def do_setup(state, mail=None, remember=False):
+def do_setup(state: State, mail: str | None = None, remember: bool = False) -> None:
     if remember and mail in (None, 'clear'):
         raise errors.Oops('Use --remember with setup --mail and a provider.')
     configure = cloudmail.configure if mail in cloudmail.PROVIDERS else mailsettings.configure
     if mail and (state.get('profile') or mail == 'clear'):
-        return configure(state.get('profile'), mail, remember)
+        return configure(cast('Profile', state.get('profile')), mail, remember)
     old = dict(state.get('profile') or {})
     print('\nWhose details should the brokers remove? Your answers are saved on this computer.')
     print('When you send a request, the broker receives the details in that letter.')
@@ -134,7 +143,7 @@ def do_setup(state, mail=None, remember=False):
         configure(saved, mail, remember)
 
 
-def do_language(state, language):
+def do_language(state: State, language: str) -> None:
     profile = person.need_profile(state)
     if language == 'de' and person.law_of(state) not in templates.GERMAN_LAWS:
         raise errors.Oops('The German letter is only for people who chose the European Union or Austria in setup. Letters for the place you chose stay as they are.')
@@ -149,7 +158,7 @@ def do_language(state, language):
     print(str(rewritten) + ' unsent letter' + 's' * (rewritten != 1) + ' written again.')
 
 
-def do_import(state):
+def do_import(state: State) -> None:
     print('\nLoading brokers and platforms from public registries and reviewed sources...')
     result = roster.load_brokers(state)
     print('Loaded {in_registry:,} entries from {from}.'.format(**result))
@@ -168,7 +177,7 @@ BROKER_REGIONS = {
 }
 
 
-def browse_brokers(state):
+def browse_brokers(state: State) -> None:
     options = list(BROKER_REGIONS) + ['Region unspecified', 'All brokers']
     print('\nChoose a region')
     for number, label in enumerate(options, 1):
@@ -203,13 +212,13 @@ def browse_brokers(state):
         print('Based on recorded coverage. Brokers without a known region are under Region unspecified.')
 
 
-def forms_hint(state):
+def forms_hint(state: State) -> None:
     count = len(records.forms_waiting(state))
     if count:
         print('Forms waiting for you: ' + str(count) + '. Run "forms --limit 0" to see them. After submitting each one, run "sent REF" with its reference.')
 
 
-def do_control(state, name):
+def do_control(state: State, name: str) -> None:
     """Open a fixed, reviewed destination only after an exact interactive choice."""
     import webbrowser
     profile = person.need_profile(state)
@@ -225,7 +234,7 @@ def do_control(state, name):
     print('Check the result on the official service. No request was marked sent or completed.')
 
 
-def do_letters(state, limit=20, match=None, everything=False, my_number=False, registered=False, kind=''):
+def do_letters(state: State, limit: int = 20, match: str | None = None, everything: bool = False, my_number: bool = False, registered: bool = False, kind: str = '') -> None:
     kind = kinds.chosen(kind)
     if person.need_profile(state) and not state['brokers']:  # no list yet (the region menu can be left without one): get it now
         print('\nGetting the list of data brokers first...')
@@ -308,7 +317,7 @@ def do_letters(state, limit=20, match=None, everything=False, my_number=False, r
     print('\nTip: a separate free address just for this keeps their replies out of your real inbox.')
 
 
-def do_forms(state, limit=10, match='', registered=False, kind=''):
+def do_forms(state: State, limit: int = 10, match: str = '', registered: bool = False, kind: str = '') -> None:
     kind = kinds.chosen(kind)
     if match and any(regions.exact(row, match.strip().lower()) for row in regions.manual(person.need_profile(state)['place'], match)):
         return do_find(state, match)
@@ -339,14 +348,14 @@ def do_forms(state, limit=10, match='', registered=False, kind=''):
     print('If the form fails, run "formproblem REF broken". To decline other required personal details, run "formproblem REF details".')
 
 
-def mail_password(profile, protocol):
+def mail_password(profile: Profile, protocol: str) -> str:
     return mailsettings.password(profile, protocol) or prompts.read_prompt('App password for ' + profile['email'] + ' (not saved): ', secret=True)
 
 
-def deliver(state, limit, allow_new, *, first_refs=None):
+def deliver(state: State, limit: int, allow_new: bool, *, first_refs: Iterable[str] | None = None) -> list[str]:
     """Use the configured mailbox after the caller has reviewed the exact scope."""
     profile = person.need_profile(state)
-    scope = {} if first_refs is None else {'first_refs': first_refs}
+    scope: dict[str, Any] = {} if first_refs is None else {'first_refs': first_refs}
     if mailsettings.load(profile).get('transport') in cloudmail.PROVIDERS:
         return tracker.send_all(state, limit, interactive=True, first_letters=allow_new, **scope)
     if not outbound.smtp_host(profile):
@@ -362,7 +371,7 @@ def deliver(state, limit, allow_new, *, first_refs=None):
     return tracker.send_all(state, limit, password, first_letters=allow_new, **scope)
 
 
-def review_all(review, preview=False):
+def review_all(review: dict[str, Any], preview: bool = False) -> None:
     title = laws.PLACES[review['place']][0]
     if review['place'] not in regions.PLACES:
         market = coverage.label(review['market'])
@@ -397,7 +406,7 @@ def review_all(review, preview=False):
         print(tracker.LETTERS_WARNING + ' To exclude a broker, cancel and run "skip NAME" after setup.')
 
 
-def do_optout_all(state, preview=False, everyone=False):
+def do_optout_all(state: State, preview: bool = False, everyone: bool = False) -> None:
     fresh = not state.get('profile')
     if fresh:
         residence = prompts.ask('Where do you live? Enter your country, US state, Quebec or setup location (list for options)')
@@ -490,7 +499,7 @@ def do_optout_all(state, preview=False, everyone=False):
         print('Drafts saved. Nothing sent. Run "optout-all" again to send these together.\n  ' + result['send_page'])
 
 
-def do_send(state, limit=20):
+def do_send(state: State, limit: int = 20) -> None:
     person.need_profile(state)
     queue = tracker.send_queue(state, limit)
     allow_new = not tracker.needs_letters_warning(state)
@@ -531,7 +540,7 @@ def do_send(state, limit=20):
         print('\nNot sent: ' + ', '.join(sorted(set(held.values()))) + '. ' + tracker.HELD + '\n  ' + pages.write_send_page(state))
 
 
-def send_menu(state):
+def send_menu(state: State) -> None:
     """The menu's send step. The free way is the send page's buttons, and the menu had no way to say they were used: a
     letter sent from the page stayed a draft, nothing chased it, and the broker's reply to it was refused (issue #96)."""
     if records.unsent(state) or records.forms_waiting(state):
@@ -544,7 +553,7 @@ def send_menu(state):
     do_send(state)
 
 
-def do_reply(state, ref=None, file=None):
+def do_reply(state: State, ref: str | None = None, file: str | None = None) -> None:
     if ref and not file and not re.fullmatch(r'req-[0-9a-f]{8}', ref) and Path(ref).is_file():
         ref, file = None, ref  # they gave the file and left the reference to be found in it
     elif ref and not file and not ref.lower().startswith('req-'):  # a mistyped file name is not a reference: say so before they paste a reply to it
@@ -555,7 +564,7 @@ def do_reply(state, ref=None, file=None):
         text = inbound.saved_reply(Path(file))
     else:
         print('Paste the reply. Finish with a line containing only a dot.')
-        text = ''.join(iter(lambda: (lambda line: '' if line.strip() == '.' else line)(sys.stdin.readline()), ''))
+        text = ''.join(iter(lambda: (lambda line: '' if line.strip() == '.' else line)(sys.stdin.readline()), ''))  # type: ignore
     if not ref and not replies.find_ref(state, text) and text.strip():
         maybe = replies.maybe_refs(state, text)  # issue 115: the broker rewrote the subject line and the reference went with it
         if maybe:
@@ -576,7 +585,7 @@ def do_reply(state, ref=None, file=None):
             print('\nYour answer is written. Reply to their email with this text:\n\n' + answer['body'])
 
 
-def do_chase(state):
+def do_chase(state: State) -> None:
     out = tracker.chase(state)
     if not out['reminders'] and not out['complaints']:
         print('\nNobody to chase today. Come back when they are late. They will be late.')
@@ -589,7 +598,7 @@ def do_chase(state):
         print('\n' + item['broker'] + ' ' + item['why'] + '.\nComplain to ' + item['regulator'] + '. ' + item['how'] + '\nInclude: ' + item['include'])
 
 
-def do_inbox(state):
+def do_inbox(state: State) -> None:
     missing = []
     if mailsettings.load(person.need_profile(state)).get('transport') in cloudmail.PROVIDERS:
         found = inbound.inbox(state, missing=missing, interactive=True)
@@ -605,7 +614,7 @@ def do_inbox(state):
         print('\nReview your answers here, then run "send".\n  ' + pages.write_send_page(state))
 
 
-def do_telecom(state, text='', phone=None, drop=False):
+def do_telecom(state: State, text: str = '', phone: str | None = None, drop: bool = False) -> None:
     """Your phone company: say which one is yours, and see the steps only you can do in your own account."""
     person.need_profile(state)
     if not any(telecom.is_tel(key) for key in state['brokers']):
@@ -647,14 +656,14 @@ def do_telecom(state, text='', phone=None, drop=False):
         print('Know its privacy page? Open an issue with the link.')
 
 
-def do_more(state):
+def do_more(state: State) -> None:
     print('\n' + ('\n\n'.join(person.more(state)) or 'Nothing checked for where you live yet. The letters are still yours to send.'))
 
 
 PYPI = 'https://pypi.org/pypi/fuck-data-brokers/json'
 
 
-def how_installed(package=None, prefix=None):
+def how_installed(package: str | Path | None = None, prefix: str | Path | None = None) -> tuple[str, str]:
     """How this copy got here: (way, the line that gets the newest). A release's number is set only when PyPI's copy is
     built, so a copy run from the repository's own files says 1.0.0 whatever its age, and cannot tell how old it is."""
     package, prefix = Path(package or Path(__file__).resolve().parent), Path(prefix or sys.prefix)
@@ -673,11 +682,11 @@ def how_installed(package=None, prefix=None):
     return 'pip', 'pip install -U fuck-data-brokers'
 
 
-def version_line():
+def version_line() -> str:
     return 'fuck_data_brokers ' + VERSION + (' (an undated copy from the repository)' if how_installed()[0] in ('download', 'git') else '')
 
 
-def newer(installed, latest):
+def newer(installed: str, latest: str) -> bool:
     """True when PyPI's newest release, `latest`, comes after `installed`, the version running here. Both look like
     1.0.0 or 1.0.0.post202612081119: a list update is a post-release stamped with the minute it was built."""
     def rank(version):  # 1.0.0 < 1.0.0.post202612081119 < 1.0.1, the order publish.yml numbers releases in
@@ -692,7 +701,7 @@ def newer(installed, latest):
         return latest != installed
 
 
-def do_update(state=None):
+def do_update(state: State | None = None) -> None:
     """Which version this is, whether PyPI has a newer one, and the one line that gets it. It only looks: the person's
     own installer fetches and checks the new copy, and the tool never changes its own files (issue #101)."""
     way, line = how_installed()
@@ -724,7 +733,7 @@ def do_update(state=None):
 PWNED_RANGE = 'https://api.pwnedpasswords.com/range/'
 
 
-def times_leaked(password):
+def times_leaked(password: str) -> int:
     """How many times Have I Been Pwned has seen this exact password in leaks. Only the first five characters of its
     SHA-1 fingerprint leave this computer. The service answers with every fingerprint that starts with them, padded
     with dummies so even the answer's size says nothing, and the match is made here."""
@@ -740,14 +749,14 @@ def times_leaked(password):
     return next((int(line[36:]) for line in lines if line[:35] == fingerprint[5:]), 0)  # padding lines count 0
 
 
-def verdict(count):
+def verdict(count: int) -> str:
     """What to tell the person once the count is in."""
     if count:
         return 'Leaked. This exact password shows up ' + format(count, ',') + ' times in known breaches. Change it everywhere you use it.'
     return 'Not in any known leak. That means nobody has leaked it yet, not that it is a good password.'
 
 
-def do_password(state=None):
+def do_password(state: State | None = None) -> None:
     """Asks for a password without showing it, checks it, and forgets it. It is never kept or written anywhere, and
     MCP has no tool for it: an AI that drives this tool would read the password."""
     print('Check whether a password of yours is in a known leak. It is not shown, not kept, and never leaves this computer:\n'
@@ -759,7 +768,7 @@ def do_password(state=None):
     print(verdict(times_leaked(password)))
 
 
-def attempt(action, gap=''):
+def attempt(action: Callable[[], Any], gap: str = '') -> int:
     try:
         return action() and 0 or 0  # whatever a command returns, working is 0
     except errors.Oops as problem:
@@ -772,7 +781,7 @@ def attempt(action, gap=''):
     return 1
 
 
-def do_update_list(args):
+def do_update_list(args: argparse.Namespace) -> int:
     try:
         files = dict(item.split('=', 1) for item in args.files)
         if any(key not in [source['key'] for source in registry.SOURCES] for key in files) or any('=' not in item for item in args.files):
@@ -785,7 +794,7 @@ def do_update_list(args):
     return 0
 
 
-def type_hint(state, kind, match):
+def type_hint(state: State, kind: str, match: str | None) -> None:
     """Why a type can come back empty: some companies are only written to once you name them or switch them on."""
     if kind == 'work-contacts' and not state.get('business'):
         print('Some companies that sell work contacts are written to only after "business on".')
@@ -795,7 +804,7 @@ def type_hint(state, kind, match):
         print('Phone companies have their own command: telecom.')
 
 
-def do_types(state):
+def do_types(state: State) -> None:
     """What is on your list, by type and by way in."""
     if not state['brokers']:
         return print('You have no broker list yet. Run "brokers" to download it.')
@@ -806,7 +815,7 @@ def do_types(state):
           + '\nSee one group: find --type people-search, or find --optout listing. Write to one group: letters --type people-search.')
 
 
-def do_find(state, text, registered=False, kind='', way=''):
+def do_find(state: State, text: str, registered: bool = False, kind: str = '', way: str = '') -> None:
     found = roster.find_brokers(state, text, registered=registered, kind=kind, way=way)
     shown = tracker.request_states(state)
     # Self-service links never receive saved identity details.
@@ -834,7 +843,7 @@ def do_find(state, text, registered=False, kind='', way=''):
             print('  ' + label(row) + '\n' + guidance(row), end='')
 
 
-def do_list(state, text='', page=1, hide=False, theirs=None, html=False):
+def do_list(state: State, text: str = '', page: int = 1, hide: bool = False, theirs: list[str] | None = None, html: bool = False) -> None:
     """Every request on one line, with the broker's own number for it (issue 115)."""
     if html:
         return print('Written: ' + pages.write_status_page(state, hide))
@@ -853,7 +862,7 @@ def do_list(state, text='', page=1, hide=False, theirs=None, html=False):
           + ('' if hide else ' Their number shows once a reply gives one; "list --theirs REF NUMBER" notes one by hand.'))
 
 
-def do_skip(state, text, undo):
+def do_skip(state: State, text: str, undo: bool) -> None:
     done = roster.skip_brokers(state, text, undo)
     if 'set_aside' in done:
         return print('Set aside, not sent: ' + (', '.join(done['set_aside']) or 'nothing was waiting to go for that request') + '.')
@@ -863,7 +872,7 @@ def do_skip(state, text, undo):
     print(('No longer skipping ' if undo else 'Skipping ') + str(len(names)) + ' broker' + 's' * (len(names) != 1) + (': ' + ', '.join(names[:8]) + (' ...' if len(names) > 8 else '')))
 
 
-def do_fix(state, text, email, page, undo):
+def do_fix(state: State, text: str, email: str | None, page: str | None, undo: bool) -> None:
     done = roster.fix_broker(state, text, email, page, undo)
     if not done['fixed']:
         return print(done['broker'] + ': your correction is dropped. The list\'s own value comes back the next time the list is read.')
@@ -871,7 +880,7 @@ def do_fix(state, text, email, page, undo):
           + (' Ready to go to the new address: ' + ', '.join(done['readdressed']) + '. Run "send", or use your send page.' if done['readdressed'] else ''))
 
 
-def do_business(state, switch=None):
+def do_business(state: State, switch: str | None = None) -> None:
     """Turn letters to work-contact sellers on or off. From the menu (no switch given) it explains and asks."""
     if switch is None:
         now = roster.business(state)
@@ -882,7 +891,7 @@ def do_business(state, switch=None):
           + ('' if switch else ' Run "business on" or "business off" to change it.'))
 
 
-def do_registered(state, switch=None):
+def do_registered(state: State, switch: str | None = None) -> None:
     """Write to every broker, or only to those on a government registry. From the menu (no switch given) it explains and asks."""
     if switch is None:
         now = roster.registered(state)
@@ -897,7 +906,7 @@ def do_registered(state, switch=None):
         print('Threw away ' + str(done['removed_drafts']) + ' unsent request' + 's' * (done['removed_drafts'] != 1) + ' to brokers on no registry. Anything already sent carries on.')
 
 
-def do_apps(state, text='', off=False, on=False):
+def do_apps(state: State, text: str = '', off: bool = False, on: bool = False) -> None:
     """View social media, shops and big tech (app-*) pages, or turn avoiding all app-* emails and forms on or off."""
     if off and on:
         raise errors.Oops('Choose either --off or --on, not both.')
@@ -926,7 +935,7 @@ def do_apps(state, text='', off=False, on=False):
     prompts.show(roster.apps(state, raw))
 
 
-def apps_menu(state):
+def apps_menu(state: State) -> None:
     """Show the platforms' own pages first, then offer the switch below them."""
     prompts.show(roster.apps(state))
     now = roster.app_policy(state)
@@ -941,14 +950,14 @@ def apps_menu(state):
         do_apps(state, off=choice == 'off', on=choice == 'on')
 
 
-def do_noid(state, ref):
+def do_noid(state: State, ref: str) -> None:
     result = tracker.form_demands_id(state, ref)
     print('\n' + result['broker'] + ': ' + result['meaning'])
     if result.get('answer'):
         print('\nYour answer is written and on your send page:\n  ' + pages.write_send_page(state) + '\n\n' + result['answer']['body'])
 
 
-def do_form_problem(state, ref=None, reason=None):
+def do_form_problem(state: State, ref: str | None = None, reason: str | None = None) -> None:
     ref = ref if ref is not None else prompts.ask('Request reference (req-...)')
     if reason is None:
         reason = prompts.ask('Type broken for a failed form or verification link, details to decline extra information, or retry to resume').lower()
@@ -964,7 +973,7 @@ def do_form_problem(state, ref=None, reason=None):
         print('\n' + result['meaning'])
 
 
-def do_checkform(state, ref, url=''):
+def do_checkform(state: State, ref: str, url: str = '') -> None:
     found = formcheck.form_check(state, ref, url)
     print('\n' + found['broker'] + ': ' + found['url'] + '\n' + found['meaning'])
     for field in found['fields']:
@@ -973,7 +982,7 @@ def do_checkform(state, ref, url=''):
             print('  ' + mark.ljust(19) + '  ' + field['label'] + ('  (' + field['asks'] + ')' if field['asks'] else ''))
 
 
-def do_auto(state, limit, send, read):
+def do_auto(state: State, limit: int, send: bool, read: bool) -> None:
     done = tracker.routine(state, limit, send, read)
     for label, value, page in [('Brokers new to the list: ', done['new_brokers'], None), ('Letters written:         ', done['letters_written'], None), ('Reminders written:       ', done['reminders_written'], None),
                                ('Sent:                    ', sum('(bounced' not in s and tracker.REFUSED not in s for s in done['sent']), None), ('Waiting for you to send: ', done['waiting_to_send'], 'send_page'), ('Forms waiting for you:   ', done['forms_waiting'], 'forms_page')]:

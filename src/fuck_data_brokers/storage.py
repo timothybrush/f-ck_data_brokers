@@ -1,5 +1,7 @@
 """Where the tool keeps your things: one state file and an outbox folder in your home, and the lists shipped with it."""
 
+from __future__ import annotations
+
 import contextlib
 import errno
 import json
@@ -10,15 +12,18 @@ import stat
 import tempfile
 import time
 from pathlib import Path
+from collections.abc import Iterator
+from typing import IO, Any, BinaryIO, NoReturn
 
 from . import addresses, errors, pages
+from .shapes import State
 
 
 # The lists shipped with the tool: brokers.json, more_brokers.json, platforms.json and learned.json.
 DATA = Path(__file__).resolve().parent / 'data'
 
 
-def configured_home(value):
+def configured_home(value: str) -> Path:
     """Resolve parent links such as /var on macOS while keeping the chosen data folder itself free of links."""
     requested = Path(value)
     if not requested.is_absolute() or not requested.name or '..' in requested.parts:
@@ -30,7 +35,7 @@ def configured_home(value):
     return Path(resolved)
 
 
-def private_folder(path, keep_mode=False):
+def private_folder(path: Path, keep_mode: bool = False) -> Path:
     """Never follow a link or Windows junction to a different profile, even to change permissions."""
     try:
         path.mkdir(mode=0o700, parents=True)
@@ -46,14 +51,14 @@ def private_folder(path, keep_mode=False):
     return path
 
 
-def home():
+def home() -> Path:
     chosen = os.environ.get('FDB_HOME')
     if chosen:
         return private_folder(configured_home(chosen), keep_mode=True)
     return private_folder(Path.home() / '.fuck_data_brokers')
 
 
-def record_file(name):
+def record_file(name: str) -> Path:
     """The state and its lock must belong to this profile. A broken link is not a fresh start."""
     path = home() / name
     try:
@@ -66,7 +71,7 @@ def record_file(name):
 
 
 @contextlib.contextmanager
-def private_output(path):
+def private_output(path: Path) -> Iterator[BinaryIO]:
     """Write a new private file beside its destination. Never truncate a file through an old link."""
     fd, temporary = tempfile.mkstemp(dir=path.parent)
     try:
@@ -78,7 +83,7 @@ def private_output(path):
         raise
 
 
-def load():
+def load() -> State:
     """Your state, as the last run left it. A file that is there but cannot be read is never treated as a fresh start:
     that would forget every letter that went out, and write them all again."""
     file = record_file('state.json')
@@ -118,7 +123,7 @@ def load():
     return state
 
 
-def draft_again(state, letter):
+def draft_again(state: State, letter: dict[str, Any]) -> None:
     """The draft file of a letter still waiting to go by email, which load() has just read without those characters:
     written again, so the copy to send by hand matches the letter. `letter` is a request, or one follow-up waiting in
     state['mail']. A form sheet has no draft file of its own: where a letter went by email and the company then asked
@@ -139,7 +144,7 @@ def draft_again(state, letter):
             request['draft'] = path
 
 
-def damaged(file, backup):
+def damaged(file: Path, backup: Path) -> NoReturn:
     """state.json is there and is not a state: cut short, emptied, or overwritten by something else. `backup` is the copy
     of the state as it was one save earlier, if a save has been made since this version was installed (check
     backup.exists()). Return the state to carry on with, or raise errors.Oops with what the person should do."""
@@ -152,7 +157,7 @@ def damaged(file, backup):
     raise errors.Oops(said + 'There is no earlier copy. To start again, move that file somewhere else (keep it: it may still be readable by eye) and run "setup".')
 
 
-def save(state):
+def save(state: State) -> None:
     file = record_file('state.json')
     with private_output(file) as fresh:
         fresh.write(json.dumps(state, indent=1, ensure_ascii=False).encode('utf-8'))
@@ -170,7 +175,7 @@ held = 0
 BUSY = {errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK, errno.EDEADLK}  # what a system says when another run holds the lock
 
 
-def take(handle):
+def take(handle: IO[str]) -> bool:
     """True when this run may go ahead, False when another run holds the lock. A system or a folder that has no such
     locks (some network drives) is as it always was: the run goes ahead."""
     try:
@@ -189,7 +194,7 @@ def take(handle):
 
 
 @contextlib.contextmanager
-def one_at_a_time(wait=None):
+def one_at_a_time(wait: float | None = None) -> Iterator[None]:
     """From reading the state to saving it, one run at a time. Two at once (a scheduled "auto" while you "send") would
     each save what it read, and the later save would forget what the earlier one recorded: a letter that went out
     would be a draft again, and would go out twice. The system holds the lock and lets go of it when the run ends,
@@ -219,7 +224,7 @@ def one_at_a_time(wait=None):
             handle.close()  # closing the file lets go of the lock
 
 
-def outbox(name):
+def outbox(name: str) -> Path:
     if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}\.(?:eml|html)', name):
         raise errors.Oops('A draft or page must have a single filename inside the outbox.')
     return private_folder(home() / 'outbox') / name

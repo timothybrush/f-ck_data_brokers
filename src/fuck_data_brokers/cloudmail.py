@@ -1,5 +1,7 @@
 """Delegated mail APIs for a person's own mailbox, using their own app registration."""
 
+from __future__ import annotations
+
 import base64
 import datetime
 import email.policy
@@ -7,15 +9,22 @@ import os
 import re
 import time
 from urllib.parse import quote, urlencode, urlsplit
+from collections.abc import Iterator
+from typing import TYPE_CHECKING, Any
 
 from . import errors, gmail, mailapi, mailsettings, prompts, vault
+from .shapes import MailItem, MailSettings, Profile
 
 
-def form(host, path, fields):
+if TYPE_CHECKING:
+    from email.message import EmailMessage
+
+
+def form(host: str, path: str, fields: dict[str, str]) -> dict[str, Any]:
     return mailapi.request(host, path, {'Content-Type': 'application/x-www-form-urlencoded'}, urlencode(fields).encode())
 
 
-def microsoft(settings, refresh=None):
+def microsoft(settings: MailSettings, refresh: str | None = None) -> dict[str, Any]:
     tenant = settings['tenant']
     if not re.fullmatch('[a-zA-Z0-9-]+(?:[.][a-zA-Z0-9-]+)*', tenant):
         raise errors.Oops('Enter a Microsoft tenant ID or domain.')
@@ -54,18 +63,18 @@ class Graph:
     junk = '/v1.0/me/mailFolders/junkemail/messages'
     folders = (inbox, junk)
 
-    def __init__(self, token):
+    def __init__(self, token: str) -> None:
         self.headers = {'Authorization': 'Bearer ' + token}
         me = mailapi.request(self.host, '/v1.0/me?$select=mail,userPrincipalName', self.headers)
-        self.address = me.get('mail') or me.get('userPrincipalName')
+        self.address: str | None = me.get('mail') or me.get('userPrincipalName')
 
-    def send(self, message):
+    def send(self, message: EmailMessage) -> None:
         data = base64.b64encode(message.as_bytes(policy=email.policy.SMTP))
         mailapi.request(self.host, '/v1.0/me/sendMail', {**self.headers, 'Content-Type': 'text/plain'},
                         data, expect=(202,), raw=True)
 
     @mailapi.message_list
-    def messages(self, since):
+    def messages(self, since: float) -> Iterator[MailItem]:
         date = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(max(0, since)))
         # The list is asked for the same few fields as before. Every header of a hundred messages a page is a far larger
         # answer, and Microsoft documents asking for them on one message only; a reply found here by its sender or its
@@ -109,12 +118,12 @@ class Graph:
 PROVIDERS = {'graph': (microsoft, Graph), 'gmail': (gmail.google, gmail.Gmail)}
 
 
-def verify_mailbox(actual, expected):
+def verify_mailbox(actual: object, expected: str) -> None:
     if not isinstance(actual, str) or actual.lower() != expected.lower():
         raise errors.Oops('The signed-in mailbox does not match your first email in setup. Sign in with the correct account.')
 
 
-def configure(profile, provider, remember):
+def configure(profile: Profile, provider: str, remember: bool) -> None:
     settings = {'transport': provider, 'email': profile['email'], 'client_id': prompts.ask('OAuth application client ID')}
     if not settings['client_id']:
         raise errors.Oops('Enter the client ID from your own app registration.')
@@ -130,7 +139,7 @@ def configure(profile, provider, remember):
     print('Saved the mail settings for ' + provider + '. Use setup --mail clear to remove them.')
 
 
-def sign_in(settings, refresh=None, access=None):
+def sign_in(settings: MailSettings, refresh: str | None = None, access: str | None = None) -> tuple[gmail.Gmail | Graph, str | None]:
     authorize, client = PROVIDERS[settings['transport']]
     tokens = {'access_token': access} if access else authorize(settings, refresh)
     token = tokens.get('access_token')
@@ -144,7 +153,7 @@ def sign_in(settings, refresh=None, access=None):
     return mailbox, renewed
 
 
-def connect(settings, interactive=False):
+def connect(settings: MailSettings, interactive: bool = False) -> gmail.Gmail | Graph:
     key = 'FDB_' + settings['transport'].upper() + '_ACCESS_TOKEN'
     access = os.environ.get(key)
     if access:

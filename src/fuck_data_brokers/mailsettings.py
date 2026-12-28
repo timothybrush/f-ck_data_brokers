@@ -1,12 +1,17 @@
 """Mail settings belong to a single profile. Only the person at the CLI can configure them."""
 
+from __future__ import annotations
+
 import ipaddress
 import json
 import os
 import re
 import ssl
+from collections.abc import Mapping
+from typing import Any, cast
 
 from . import addresses, errors, prompts, storage, vault
+from .shapes import MailSettings, Profile
 
 
 FREE_MAIL = {'gmail.com': 'smtp.gmail.com', 'googlemail.com': 'smtp.gmail.com', 'outlook.com': 'smtp-mail.outlook.com',
@@ -17,7 +22,7 @@ CERT_HELP = ('Could not verify the mail server certificate. Check the server nam
              'Keep the private key private.')
 
 
-def load(profile=None):
+def load(profile: Profile | None = None) -> MailSettings:
     path = storage.record_file('mail.json')
     if not path.exists():
         return {}
@@ -46,7 +51,7 @@ def load(profile=None):
     return saved
 
 
-def save(settings, credential=None):
+def save(settings: MailSettings, credential: str | None = None) -> None:
     old = load()
     path = storage.record_file('mail.json')
     if not settings:
@@ -69,7 +74,7 @@ def save(settings, credential=None):
                 raise
 
 
-def server(value, protocol):
+def server(value: str, protocol: str) -> tuple[str, str]:
     """Accept a DNS name or IP address, optionally with a port. Brackets disambiguate IPv6."""
     value = value.strip()
     if not value:
@@ -87,12 +92,12 @@ def server(value, protocol):
     return host.lower(), port
 
 
-def reading_server(sending):
+def reading_server(sending: str) -> str:
     # Only replace a first label of smtp. mail.smtp2go.com must never become mail.imap2go.com.
     return re.sub(r'^smtp(?=[.-])', 'imap', sending, flags=re.IGNORECASE)
 
 
-def endpoint(profile, protocol, settings=None, env=None):
+def endpoint(profile: Profile, protocol: str, settings: MailSettings | None = None, env: Mapping[str, str] | None = None) -> dict[str, Any]:
     saved = load(profile) if settings is None else settings
     env = os.environ if env is None else env
     prefix = 'FDB_' + protocol + '_'
@@ -116,7 +121,7 @@ def endpoint(profile, protocol, settings=None, env=None):
             'implicit': mode == 'ssl' if mode else protocol == 'IMAP' or int(port) == 465}
 
 
-def context(options):
+def context(options: dict[str, Any]) -> ssl.SSLContext:
     tls = ssl.create_default_context()
     if options.get('ca'):
         try:
@@ -126,7 +131,7 @@ def context(options):
     return tls
 
 
-def password(profile, protocol, options=None):
+def password(profile: Profile, protocol: str, options: dict[str, Any] | None = None) -> str:
     configured = os.environ.get('FDB_' + protocol + '_PASS') or os.environ.get('FDB_SMTP_PASS')
     if configured:
         return configured
@@ -136,7 +141,7 @@ def password(profile, protocol, options=None):
     if (options or endpoint(profile, protocol, saved)) != endpoint(profile, protocol, saved, {}):
         raise errors.Oops('Mail settings changed. Supply a password for this connection or run setup --mail again.')
     try:
-        value = json.loads(vault.access(saved))[protocol]
+        value = json.loads(cast('str', vault.access(saved)))[protocol]
         if not isinstance(value, str) or not value:
             raise ValueError()
         return value
@@ -144,7 +149,7 @@ def password(profile, protocol, options=None):
         raise errors.Oops('The saved mail password is missing or unreadable. Run setup --mail again.') from None
 
 
-def configure(profile, transport, remember):
+def configure(profile: Profile, transport: str, remember: bool) -> None:
     if transport == 'clear':
         save({})
         print('Cleared the saved mail settings.')

@@ -1,17 +1,22 @@
 """Positive geography for optout-all. Never infer coverage from a missing restriction."""
 
+from __future__ import annotations
+
 import json
 import re
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
+from collections.abc import Iterator
+from typing import Any, cast
 
 from . import addresses, errors, laws, regions, registry
+from .shapes import Broker, Profile, Request
 
 
 DATA = Path(__file__).with_name('data')
 EEA = frozenset('AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE'.split())
-STATES = dict(zip(
+STATES: dict[str, str] = dict(zip(
     'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'.split(),
     ('alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho illinois indiana iowa '
      'kansas kentucky louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada '
@@ -22,19 +27,19 @@ CHECK = 'The location is missing, unsupported or inconsistent. Check your actual
 
 
 @lru_cache(maxsize=1)
-def markets():
+def markets() -> dict[str, Any]:
     try:
         return json.loads((DATA / 'batch_markets.json').read_text(encoding='utf-8'))
     except (OSError, ValueError):
         raise errors.Oops(regions.BLOCKED) from None
 
 
-def plain(value):
+def plain(value: object) -> str:
     return re.sub('[^a-z0-9]', '', unicodedata.normalize('NFKD', str(value)).casefold())
 
 
 @lru_cache(maxsize=1)
-def country_names():
+def country_names() -> dict[str, str]:
     countries = markets()['countries']
     names = {plain(label): code for code, label in countries.items()}
     names.update({code.lower(): code for code in countries})
@@ -45,14 +50,14 @@ def country_names():
     return names
 
 
-def state_code(value):
+def state_code(value: object) -> str:
     text = plain(value)
     if text in ('washingtondc', 'districtofcolumbia'):
         return 'DC'
     return next((key for key, name in STATES.items() if text in (key.lower(), plain(name), 'us' + key.lower())), '')
 
 
-def choice(text):
+def choice(text: object) -> dict[str, str]:
     """A setup location, explicit country, or spelled-out US state. Never guess from the computer's locale."""
     key = plain(text)
     place = regions.alias(text) or next((k for k, (name, _) in laws.PLACES.items() if key in (plain(k), plain(name))), '')
@@ -69,7 +74,7 @@ def choice(text):
     raise errors.Oops(CHECK)
 
 
-def market(profile):
+def market(profile: Profile | None) -> str:
     if not profile:
         raise errors.Oops(CHECK)
     return resolve(profile.get('place'), profile.get('country') or profile.get('batch_country', ''),
@@ -77,7 +82,7 @@ def market(profile):
 
 
 @lru_cache(maxsize=512)
-def resolve(place, country, region):
+def resolve(place: Any, country: Any, region: Any) -> str:
     """A broad place can be narrowed by residence, never by the language of the template."""
     if place not in laws.PLACES or regions.region({'place': place, 'country': country}):
         raise errors.Oops(CHECK)
@@ -114,7 +119,7 @@ def resolve(place, country, region):
     return expected
 
 
-def label(code):
+def label(code: str) -> str:
     if code == 'EEA':
         return 'EEA-wide coverage only'
     if code == 'CA-QC':
@@ -125,7 +130,7 @@ def label(code):
 
 
 @lru_cache(maxsize=1)
-def catalog():
+def catalog() -> tuple[dict[str, Broker], dict[str, Broker], set[str]]:
     """The shipped snapshot is the authority. Local additions and later registry downloads cannot grant access."""
     try:
         data = json.loads((DATA / 'brokers.json').read_text(encoding='utf-8'))['brokers']
@@ -142,12 +147,12 @@ def catalog():
     return data, usable, blocked
 
 
-def market_sellers():
+def market_sellers() -> dict[str, Broker]:
     """Work-contact sellers whose evidence covers only named markets. They join the ordinary list and permitted() keeps them there."""
     return {key: dict(row) for key, row in catalog()[1].items() if row.get('batch_only')}
 
 
-def registrations(code, data, usable, blocked):
+def registrations(code: str, data: dict[str, Broker], usable: dict[str, Broker], blocked: set[str]) -> Iterator[tuple[str, str, str]]:
     """Use the original registration ID as evidence, even when a different registry owns the primary key."""
     prefix = REGISTRIES.get(code)
     if not prefix:
@@ -163,7 +168,7 @@ def registrations(code, data, usable, blocked):
 
 
 @lru_cache(maxsize=320)
-def reviewed(code):
+def reviewed(code: str) -> dict[str, Broker]:
     """One canonical broker per market. An EEA-wide result needs evidence in every member country."""
     if code not in markets()['countries'] and code not in ('EEA', 'CA-QC') and not (
             code.startswith('US-') and code[3:] in STATES):
@@ -198,7 +203,7 @@ def reviewed(code):
     return result
 
 
-def covers(profile, key, row):
+def covers(profile: Profile, key: str, row: Broker) -> bool:
     """A legacy general-policy profile can still have a specific, verified country of residence."""
     place = profile['place']
     if place == 'other':
@@ -210,17 +215,17 @@ def covers(profile, key, row):
     return laws.covers(place, row, key)
 
 
-def same_route(current, expected):
+def same_route(current: Broker, expected: Broker | None) -> bool:
     return (bool(expected) and not any(current.get(k) for k in ('left_out', 'unseen', 'same_as'))
             and all(current.get(k) == expected.get(k) for k in ('name', 'email', 'rights_url', 'website', 'request_subject')))
 
 
-def instructions(key):
+def instructions(key: str) -> str:
     """Instructions for a dedicated form on the provider's site."""
     return markets()['providers'].get(key, {}).get('instructions', '') if key.startswith('more-') else ''
 
 
-def permitted(profile, key, current):
+def permitted(profile: Profile, key: str, current: Broker) -> bool:
     """Keep reviewed geographic restrictions on ordinary letters, forms and old queues as well."""
     try:
         rules = markets()
@@ -229,12 +234,12 @@ def permitted(profile, key, current):
         if not current.get('batch_only') and not rules['providers'].get(key, {}).get('enforce_market'):
             return True
         expected = reviewed(market(profile)).get(key)
-        return same_route(current, expected) and covers(profile, key, expected)
+        return same_route(current, expected) and covers(profile, key, cast('Broker', expected))
     except errors.Oops:
         return False
 
 
-def allowed(profile, key, current, request):
+def allowed(profile: Profile, key: str, current: Broker, request: Request) -> bool:
     """Recheck all saved batch requests at delivery, after moving or refreshing, and on a retry."""
     try:
         code = market(profile)

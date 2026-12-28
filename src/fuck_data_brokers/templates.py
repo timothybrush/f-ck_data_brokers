@@ -1,16 +1,19 @@
 """The letters: first requests, reminders, answers to excuses and the final notice."""
 
+from __future__ import annotations
+
 from . import clock, errors, laws, optouts, person, regions
+from .shapes import Broker, Profile, Request
 
 
-def details(profile):
+def details(profile: Profile) -> list[str]:
     location = where(profile)
     emails = person.lookup_emails(profile)
     return (['  Full legal name: ' + profile['name'], '  Email address: ' + emails[0]] + ['  Other email address: ' + address for address in emails[1:]] + ['  Location (no street address): ' + location] * bool(location)
             + ['  Phone number I have with you: ' + profile['phone'] for _ in [1] if profile.get('phone')])
 
 
-def where(profile):
+def where(profile: Profile) -> str:
     return ', '.join(profile[key] for key in ('city', 'region', 'country') if profile.get(key))
 
 
@@ -30,7 +33,7 @@ TEL_FORM = ('Opt me out of the sale and sharing of my personal information and o
 APP_ALL = 'This request covers everything: any account registered to the email address below, everything in it, and any other personal information you hold about me. I understand that this closes the account and cannot be undone. If you need me to confirm it from inside the account, tell me how.'
 
 
-def regional_body(profile, law, ref, broker=None):
+def regional_body(profile: Profile, law: str, ref: str, broker: Broker | None = None) -> str:
     """Select the minimum relevant details for this service, never optional location fields."""
     code = regions.PLACES[profile['place']]
     language = next(iter(optouts.REQUESTS[code]))
@@ -110,7 +113,7 @@ def regional_body(profile, law, ref, broker=None):
     ]))
 
 
-def local_reply(profile, request, kind):
+def local_reply(profile: Profile, request: Request, kind: str) -> str:
     code = regions.PLACES[profile['place']]
     _, body = optouts.template(code, kind=kind)
     return optouts.filled(body, clock.day(request['sent_at']) + ' (' + request['ref'] + ')')
@@ -133,7 +136,7 @@ GERMAN_CLOSING = (
 GERMAN_LAWS = ('gdpr', 'at_gdpr')
 
 
-def german_letter(profile, ref):
+def german_letter(profile: Profile, ref: str) -> tuple[str, str]:
     emails = person.lookup_emails(profile)
     found_by = ['- Name: ' + profile['name'], '- E-Mail-Adresse: ' + emails[0]]
     if emails[1:]:
@@ -145,7 +148,7 @@ def german_letter(profile, ref):
     return GERMAN_SUBJECT + ref + ']', '\n\n'.join([*GERMAN_REQUEST, '\n'.join(found_by), *reply_only, *GERMAN_CLOSING, profile['name'], 'Referenz: ' + ref])
 
 
-def first_letter(profile, broker, law, ref, everything=None):
+def first_letter(profile: Profile, broker: Broker, law: str, ref: str, everything: bool | str | None = None) -> tuple[str, str]:
     """`everything` is None for a broker, True or False for a platform (all of it, or leave the account alone), and 'tel'
     for your own phone company."""
     if profile.get('place') in regions.PLACES:
@@ -175,12 +178,12 @@ def first_letter(profile, broker, law, ref, everything=None):
     return subject, body
 
 
-def tel_keep(broker):
+def tel_keep(broker: Broker) -> str:
     """The phone company's part of the letter. "CPNI" is a US term, so only a US carrier reads it."""
     return TEL_KEEP.format(cpni=CPNI if 'us_other' in broker.get('only', ()) else '')
 
 
-def reminder_letter(profile, broker, law, request):
+def reminder_letter(profile: Profile, broker: Broker, law: str, request: Request) -> tuple[str, str]:
     local = []
     if profile.get('place') in regions.PLACES:
         if broker.get('mode') == 'named':
@@ -212,7 +215,7 @@ ANSWERS = {
 CCPA_OPT_OUT = 'California\'s regulations (11 CCR section 7026) do not allow a business to require a verifiable consumer request for an opt-out of sale or sharing.'
 
 
-def answer_letter(profile, broker, law, request, kind):
+def answer_letter(profile: Profile, broker: Broker, law: str, request: Request, kind: str) -> tuple[str, str]:
     parts = ['To the privacy contact at ' + broker['name'] + ',', '', 'This concerns my privacy request ' + request['ref'] + ' of ' + clock.day(request['sent_at']) + '.', '', ANSWERS[kind]]
     if broker.get('regional') and broker.get('mode') == 'named' and kind in ('wants_id', 'refused'):
         parts[-1] = ('Please review only the contact details and purpose specified in my original request. '
@@ -225,7 +228,7 @@ def answer_letter(profile, broker, law, request, kind):
     return 'Re: ' + request['subject'], '\n'.join(parts + signature)
 
 
-def partial_letter(profile, broker, request, kind, missing):
+def partial_letter(profile: Profile, broker: Broker, request: Request, kind: str, missing: list[str]) -> tuple[str, str]:
     """A follow-up to a confirmation that named only some of the addresses: it names only the ones left out."""
     said = {'done': 'confirmed that it was carried out', 'no_record': 'said you hold no record'}[kind]
     those = ' and '.join(missing) if len(missing) < 3 else ', '.join(missing[:-1]) + ' and ' + missing[-1]
@@ -238,7 +241,7 @@ def partial_letter(profile, broker, request, kind, missing):
         profile['name']])
 
 
-def search_again_letter(profile, broker, request, given):
+def search_again_letter(profile: Profile, broker: Broker, request: Request, given: list[str]) -> tuple[str, str]:
     """A follow-up to "no data under that email address" (issue 258). It repeats only what the first letter already gave."""
     those = ' and '.join(given) if len(given) < 3 else ', '.join(given[:-1]) + ' and ' + given[-1]
     return 'Re: ' + request['subject'], '\n'.join([
@@ -252,7 +255,7 @@ def search_again_letter(profile, broker, request, given):
         profile['name']])
 
 
-def final_notice(profile, broker, law, request):
+def final_notice(profile: Profile, broker: Broker, law: str, request: Request) -> tuple[str, str]:
     regulator = laws.REGULATOR[law][0]
     if not regulator:
         raise errors.Oops(laws.REGULATOR[law][1])
@@ -267,7 +270,7 @@ def final_notice(profile, broker, law, request):
     ])
 
 
-def form_text(profile, law, ref, key=''):
+def form_text(profile: Profile, law: str, ref: str, key: str = '') -> str:
     if profile.get('place') in regions.PLACES:
         return regional_body(profile, law, ref, regions.reviewed(profile['place']).get(key))
     if regions.private_form({}, key):
@@ -288,7 +291,7 @@ def form_text(profile, law, ref, key=''):
 ID_WALL = 'Your web form will not accept this request without a government identity document, which I do not agree to provide. This letter is my request, made in writing to the address you publish for privacy matters.'
 
 
-def with_id_wall(body, ref):
+def with_id_wall(body: str, ref: str) -> str:
     """A first letter that goes by email because the broker's form demanded ID says why, just before its reference.
     That is written in English only, so `body` has to be the English letter."""
     return body.replace('\n\nReference ' + ref + '.', '\n\n' + ID_WALL + '\n\nReference ' + ref + '.')

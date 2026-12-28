@@ -4,10 +4,14 @@ Labels only. A type or an opt-out flag never makes anyone write to a company: lo
 other choices still decide that. data/broker_types.json says where the
 types come from. One nobody could settle stays "unsorted"."""
 
+from __future__ import annotations
+
 import json
 from functools import lru_cache
+from typing import Any
 
 from . import addresses, errors, storage
+from .shapes import Broker
 
 
 TYPES = {
@@ -31,18 +35,18 @@ OPTOUTS = {
     'device': 'only a browser or device setting; it cannot match a name',
 }
 # The categories of the regional list, in the words used here.
-REGIONAL = {'profile': 'work-contacts', 'contacts': 'work-contacts', 'marketing': 'work-contacts', 'directory': 'work-contacts',
+REGIONAL: dict[Any, str] = {'profile': 'work-contacts', 'contacts': 'work-contacts', 'marketing': 'work-contacts', 'directory': 'work-contacts',
             'listing': 'public-records', 'verification': 'public-records', 'device': 'advertising', 'advertising': 'advertising',
             'browser': 'advertising', 'number': 'people-search', 'call': 'people-search'}
 
 
 @lru_cache(maxsize=1)
-def shipped():
+def shipped() -> dict[str, Any]:
     file = storage.DATA / 'broker_types.json'
     return json.loads(file.read_text(encoding='utf-8')) if file.exists() else {'types': {}, 'listing': {}}
 
 
-def kind(key, broker):
+def kind(key: str, broker: Broker) -> str:
     if key.startswith('app-'):
         return 'platform'
     if key.startswith('tel-'):
@@ -52,7 +56,7 @@ def kind(key, broker):
     return 'work-contacts' if broker.get('business') else shipped()['types'].get(key, 'unsorted')
 
 
-def optout(key, broker):
+def optout(key: str, broker: Broker) -> list[str]:
     """Every way in, the one this tool uses first."""
     if broker.get('left_out') or broker.get('mode') == 'manual':
         return ['device']
@@ -62,7 +66,7 @@ def optout(key, broker):
     return ways
 
 
-def chosen(text):
+def chosen(text: object) -> str:
     """One type by its name, or '' for all. A word that is not a type is an error, never "everything"."""
     want = str(text or '').strip().lower().replace(' ', '-').replace('_', '-')
     if want and want not in TYPES:
@@ -70,11 +74,11 @@ def chosen(text):
     return want
 
 
-def fits(key, broker, want='', way=''):
+def fits(key: str, broker: Broker, want: str = '', way: str = '') -> bool:
     return (not want or kind(key, broker) == want) and (not way or way in optout(key, broker))
 
 
-def count(brokers):
+def count(brokers: dict[str, Broker]) -> dict[str, dict[str, int]]:
     """How many companies there are of each type and by each way in."""
     kinds, ways = dict.fromkeys(TYPES, 0), dict.fromkeys(OPTOUTS, 0)
     for key, broker in brokers.items():

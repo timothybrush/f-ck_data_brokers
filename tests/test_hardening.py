@@ -4,7 +4,6 @@ import contextlib
 import io
 import json
 import os
-import re
 import socket
 import ssl
 import time
@@ -14,7 +13,7 @@ from unittest import mock
 
 from fuck_data_brokers import addresses, commands, errors, formcheck, inbound, mcp_server, outbound, pages, person, records, replies, roster, storage, tracker
 
-from .support import REGISTRY, FdbCase
+from .support import REGISTRY, FdbCase, timed_budget
 
 
 def dns_answer(ip, scope=0):
@@ -27,22 +26,12 @@ def mail(sender, subject, body, extra=''):
     return ('From: ' + sender + '\r\nSubject: ' + subject + '\r\nMessage-ID: <' + str(time.perf_counter_ns()) + '@elsewhere.example.net>\r\n' + extra + '\r\n' + body + '\r\n').encode('utf-8')
 
 
-def reference_seconds():
-    """How long this machine takes for plain linear work the size of the stall test's replies: nine passes of a simple
-    pattern over 600 KB. It grows with a slower computer exactly as the replies' reading does."""
-    text = 'for more information ' * 30000
-    started = time.perf_counter()
-    for _ in range(9):
-        re.findall(r'\b\w+\b', text.lower())
-    return time.perf_counter() - started
-
-
 def stall_budget():
     """Seconds the stall test may take on this machine. Reading those replies is linear: a desktop takes about 3 s, a
     Raspberry Pi 3B took 38 s (issue #237). The faults it guards against took minutes for one reply."""
     # The test is 15 to 20 reference runs on any machine, so 80 leaves room for a busy one. A minute is the least it gets,
     # so a fast machine having a noisy moment never fails, and one reply that takes minutes still does.
-    return max(60, 80 * reference_seconds())
+    return timed_budget(60, 80)
 
 
 class HardeningTests(FdbCase):

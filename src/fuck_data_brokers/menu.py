@@ -1,5 +1,7 @@
 """Manual mode, for humans: the paged menu."""
 
+from __future__ import annotations
+
 from . import commands, intro, pages, prompts, roster, storage, tracker
 
 
@@ -15,7 +17,7 @@ MENU = [('setup', 'Set up or edit my details', commands.do_setup), ('brokers', '
         ('formproblem', 'A form or verification link failed or asks for more details', commands.do_form_problem)]
 
 
-def menu():
+def menu() -> None:
     try:
         intro.show_first_run_agent()
     except KeyboardInterrupt:  # Ctrl+C skips the intro, not the tool; its own finally gives the cursor back
@@ -57,11 +59,11 @@ def menu():
             if batch:
                 with storage.one_at_a_time():
                     return commands.do_optout_all(storage.load())
-            if MENU[number - 1][0] in ('update', 'password'):  # neither command uses the state
-                return MENU[number - 1][2]()
+            if MENU[number - 1][0] in ('update', 'password'):  # type: ignore  # neither command uses the state
+                return MENU[number - 1][2]()  # type: ignore
             with storage.one_at_a_time():
                 state = roster.keep_current(storage.load())
-                commands.attempt(lambda: MENU[number - 1][2](state), '\n')
+                commands.attempt(lambda: MENU[number - 1][2](state), '\n')  # type: ignore
                 storage.save(state)
 
         commands.attempt(turn, '\n')  # another run at work, or a state file that cannot be read, is said in plain words too

@@ -9,7 +9,7 @@ from unittest import mock
 
 from fuck_data_brokers import cli, clock, errors, inbound, laws, person, records, registry, replies, roster, storage, templates, tracker
 
-from .support import FdbCase
+from .support import FdbCase, timed_budget
 
 
 class ReplyTests(FdbCase):
@@ -1860,7 +1860,7 @@ class ReplyTests(FdbCase):
         # A name before "declines" is any word, so a long reply is still read once.
         started = time.monotonic()
         replies.classify('acme-data ' * 20000 + 'declines')
-        self.assertLess(time.monotonic() - started, 5)
+        self.assertLess(time.monotonic() - started, timed_budget(5, 20))
 
     def test_more_replies_from_issue_199_read_as_done_details_or_a_pointer(self):
         # Completion stated beside a later offer, and a question link after it. The wording is the broker's; names are left out.

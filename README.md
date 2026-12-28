@@ -603,6 +603,8 @@ python -m unittest
 
 They use made-up people and brokers. Nothing is sent and nothing is downloaded.
 
+The code carries type annotations, and the package ships a `py.typed` marker so programs that import it can use them. Check them with `basedpyright`.
+
 ## License
 
 MIT. Take it, change it, share it. The broker list is a public record published by the State of California and is not covered by this license.

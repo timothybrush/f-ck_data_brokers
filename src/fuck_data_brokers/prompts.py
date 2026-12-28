@@ -1,5 +1,7 @@
 """Reading and printing at the console: prompts, arrow keys and Ctrl+Q on Windows and POSIX."""
 
+from __future__ import annotations
+
 import getpass
 import json
 import os
@@ -8,14 +10,14 @@ import sys
 from . import errors
 
 
-def confirm_quit():
+def confirm_quit() -> bool:
     try:
         return input('Are you sure you want to quit? [y/N] ').strip().lower() in ('y', 'yes')
     except (KeyboardInterrupt, EOFError):
         return False
 
 
-def read_windows_prompt(prompt, secret):
+def read_windows_prompt(prompt: str, secret: bool) -> str:
     """Let the console edit Unicode text, waking immediately on Ctrl+Q."""
     import ctypes
     import msvcrt
@@ -25,11 +27,11 @@ def read_windows_prompt(prompt, secret):
         _fields_ = [(name, wintypes.DWORD) for name in
                     ('length', 'initial_chars', 'wakeup_mask', 'control_state')]
 
-    console = ctypes.WinDLL('kernel32', use_last_error=True)
-    handle = wintypes.HANDLE(msvcrt.get_osfhandle(sys.stdin.fileno()))
+    console = ctypes.WinDLL('kernel32', use_last_error=True)  # type: ignore
+    handle = wintypes.HANDLE(msvcrt.get_osfhandle(sys.stdin.fileno()))  # type: ignore
     mode = wintypes.DWORD()
     if not console.GetConsoleMode(handle, ctypes.byref(mode)):
-        raise ctypes.WinError(ctypes.get_last_error())
+        raise ctypes.WinError(ctypes.get_last_error())  # type: ignore
     # ENABLE_LINE_INPUT preserves editing keys. Disable ENABLE_ECHO_INPUT for passwords.
     read_mode = (mode.value | 2) & ~4 if secret else mode.value | 2 | 4
     answer = ''
@@ -41,12 +43,12 @@ def read_windows_prompt(prompt, secret):
         control = ReadControl(ctypes.sizeof(ReadControl), len(initial) // 2, 1 << 17, 0)
         count = wintypes.DWORD()
         if not console.SetConsoleMode(handle, read_mode):
-            raise ctypes.WinError(ctypes.get_last_error())
+            raise ctypes.WinError(ctypes.get_last_error())  # type: ignore
         try:
             chunks = bytearray()
             while True:
                 if not console.ReadConsoleW(handle, buffer, len(buffer), ctypes.byref(count), ctypes.byref(control)):
-                    raise ctypes.WinError(ctypes.get_last_error())
+                    raise ctypes.WinError(ctypes.get_last_error())  # type: ignore
                 if not count.value:
                     raise EOFError
                 chunks.extend(ctypes.string_at(buffer, count.value * 2))
@@ -69,12 +71,12 @@ def read_windows_prompt(prompt, secret):
             return answer.rstrip('\r\n')
 
 
-def can_ask():
+def can_ask() -> bool:
     """True when a person can answer at the terminal. A script or a pipe gets the saved answer instead."""
     return sys.stdin.isatty() and sys.stdout.isatty()
 
 
-def read_prompt(prompt, secret=False):
+def read_prompt(prompt: str, secret: bool = False) -> str:
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         # getpass hides what is typed at a terminal. Piped input shows nothing to hide, and on Windows getpass waits for
         # console keys that never come, so the answer is read like any other.
@@ -147,16 +149,16 @@ def read_prompt(prompt, secret=False):
             raise errors.QuitRequested
 
 
-def ask(prompt, default=''):
+def ask(prompt: str, default: str = '') -> str:
     answer = read_prompt(prompt + (' [' + default + ']' if default else '') + ': ').strip()
     return answer or default
 
 
-def show(value):
+def show(value: object) -> None:
     print(json.dumps(value, indent=1, ensure_ascii=False))
 
 
-def menu_number(text, maximum):
+def menu_number(text: str, maximum: int) -> int | None:
     """Accept decimal digits from any script without converting unbounded input."""
     if not text.isdecimal():
         return None
@@ -168,13 +170,13 @@ def menu_number(text, maximum):
     return number
 
 
-def windows_colour():
+def windows_colour() -> bool:
     """A Windows console draws colour and moves the cursor once asked to (Windows 10 and later; VS Code's terminal too)."""
     try:
         import ctypes
         import msvcrt
-        console, mode = ctypes.WinDLL('kernel32'), ctypes.c_ulong()
-        handle = msvcrt.get_osfhandle(sys.stdout.fileno())
+        console, mode = ctypes.WinDLL('kernel32'), ctypes.c_ulong()  # type: ignore
+        handle = msvcrt.get_osfhandle(sys.stdout.fileno())  # type: ignore
         return bool(console.GetConsoleMode(handle, ctypes.byref(mode)) and console.SetConsoleMode(handle, mode.value | 4))  # 4: ENABLE_VIRTUAL_TERMINAL_PROCESSING
     except (ImportError, OSError, ValueError, AttributeError):
         return False

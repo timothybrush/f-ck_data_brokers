@@ -358,6 +358,8 @@ class FormCheckTests(FdbCase):
         for cut in (whole[:-17] + '\u2026', whole[:-17] + '...', whole[:-17] + '...,', whole[:-17] + '..!', whole[:60] + '\u2026' + whole[-8:], 'https://broker1.example.com/privacy/delete-my-da\u2026'):
             self.assertEqual(formcheck.form_link('Please use our form: ' + cut + ' Thank you.', broker, profile), '', cut)
             self.assertEqual(formcheck.form_link('Use <a href="' + whole + '">' + cut + '</a> or ' + cut, broker, profile), whole, 'the whole link behind it is kept')
+            for gap in (' ', ''):  # the plain part of the mail in the issue: the cut link, then the whole one in angle brackets
+                self.assertEqual(formcheck.form_link('Use our form: ' + cut + gap + '<' + whole + '> Thank you.', broker, profile), whole, 'the whole link beside it is kept')
         for ending in ('.', ',', '?!', '.,'):
             self.assertEqual(formcheck.form_link('Our form is at ' + whole + ending + ' Thank you.', broker, profile), whole, 'one full stop after a link ends the sentence')
         # One an older copy kept is not used: the request falls back to their own page, as if the mail had named no form.

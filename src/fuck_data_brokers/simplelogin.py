@@ -1,13 +1,17 @@
 """SimpleLogin turns a broker contact into a reverse alias at send time only."""
 
+from __future__ import annotations
+
 import json
 import os
 import re
+from typing import Any
 
 from . import addresses, errors, mailapi, person, storage
+from .shapes import State
 
 
-def configure(state, choice):
+def configure(state: State, choice: str) -> None:
     if choice == 'off':
         state.pop('simplelogin', None)
         print('SimpleLogin is off. Future direct mail uses your normal sender.')
@@ -24,7 +28,7 @@ def configure(state, choice):
         print('Your first mailbox is listed in the letter for lookup. Mark it reply-only in setup to leave it out.')
 
 
-def api(path, payload=None):
+def api(path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     token = os.environ.get('FDB_SIMPLELOGIN_API_KEY')
     if not token:
         raise errors.Oops('SimpleLogin is on. Set FDB_SIMPLELOGIN_API_KEY before sending. No direct mail was attempted.')
@@ -32,11 +36,11 @@ def api(path, payload=None):
                            json.dumps(payload).encode() if payload is not None else None, expect=(200, 201))
 
 
-def plain(value):
+def plain(value: object) -> str | bool:
     return isinstance(value, str) and bool(value) and addresses.clean_email(value) == value.lower() and addresses.plain_domain(value)
 
 
-def route(state, item):
+def route(state: State, item: dict[str, Any]) -> dict[str, Any]:
     config = state.get('simplelogin')
     if not config:
         return item
@@ -52,7 +56,7 @@ def route(state, item):
         raise errors.Oops('Invalid saved SimpleLogin alias ID.')
     alias = api('aliases/' + str(number)) if number else api('alias/random/new', {})
     forward = alias.get('mailboxes') or [alias.get('mailbox')]
-    source = alias.get('email')
+    source: Any = alias.get('email')
     if (not plain(source) or alias.get('enabled') is not True or type(alias.get('id')) is not int or alias['id'] <= 0
             or (number and number != alias['id']) or (known and known['email'] != source)
             or not isinstance(forward, list) or len(forward) != 1 or not isinstance(forward[0], dict)
@@ -63,7 +67,7 @@ def route(state, item):
         state.setdefault('simplelogin_aliases', {})[broker] = {'id': alias['id'], 'email': source}
         storage.save(state)
     contact = api('aliases/' + str(alias['id']) + '/contacts', {'contact': item['to']})
-    reverse = contact.get('reverse_alias_address')
+    reverse: Any = contact.get('reverse_alias_address')
     if (not plain(reverse) or addresses.sender(contact.get('contact')) != item['to'].lower()
             or contact.get('block_forward') or reverse.lower() in (item['to'].lower(), mailbox.lower(), source.lower())):
         raise errors.Oops('SimpleLogin did not return a usable reverse alias for this broker. The letter is still queued.')

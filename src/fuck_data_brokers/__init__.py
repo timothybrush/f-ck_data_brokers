@@ -33,11 +33,16 @@ How the code is laid out, from the bottom up:
   prompts, intro                    the console, and the agent on first launch
 """
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+
 VERSION = '1.0.0'
 __version__ = VERSION
 
 
-def main(argv=None):
+def main(argv: Sequence[str] | None = None) -> int | None:
     """The command line. Kept here so `fuck_data_brokers:main`, the entry point of every release before the package
     was split up, still works for packagers and scripts that name it."""
     from .cli import main as run

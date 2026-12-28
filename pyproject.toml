@@ -20,6 +20,7 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Topic :: Security",
+    "Typing :: Typed",
 ]
 dynamic = ["version", "readme"]
 
@@ -54,3 +55,10 @@ only-include = ["src", "tests", "docs/regional-guide", "docs/regional-opt-outs.m
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/fuck_data_brokers"]
+
+# Type checking: basedpyright. The annotations are checked against the oldest Python the tool supports.
+[tool.basedpyright]
+include = ["src"]
+typeCheckingMode = "standard"
+pythonVersion = "3.8"
+pythonPlatform = "Linux"

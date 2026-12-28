@@ -4,13 +4,17 @@ Keep the global registry intact. The regional routes come only from the shipped
 review, never a downloaded registry, a saved profile, a reply or a manual add.
 """
 
+from __future__ import annotations
+
 import json
 import re
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from . import errors
+from .shapes import Broker, Profile, Request, State
 
 
 PLACES = {'china': 'cn', 'hong_kong': 'hk', 'macao': 'mo', 'taiwan': 'tw'}
@@ -31,12 +35,12 @@ BLOCKED = 'No verified route for this request in your current region. No action 
 
 
 @lru_cache(maxsize=128)
-def alias(text):
+def alias(text: object) -> str:
     plain = re.sub(r'[\W_]+', '', unicodedata.normalize('NFKC', str(text)).casefold())
     return next((place for place, names in COUNTRIES.items() if plain in names), '')
 
 
-def region(profile):
+def region(profile: Profile | None) -> str:
     """Old 'Anywhere else' profiles with a known country must not keep mailing the global list."""
     if not profile:
         return ''
@@ -46,26 +50,26 @@ def region(profile):
     return alias(place) or alias(profile.get('country', ''))
 
 
-def consistent(profile):
+def consistent(profile: Profile) -> bool:
     """A conflicting saved country is a reason to repeat setup before using a route."""
     place = profile.get('place')
     return place in PLACES and alias(profile.get('country', '')) in ('', place)
 
 
-def channel(row):
+def channel(row: Broker) -> str:
     if row['mode'] == 'manual':
         return 'control'
     return 'letters' if row.get('email') else 'forms'
 
 
-def action(row):
+def action(row: Broker) -> str:
     command = channel(row)
     target = row.get('alias', row['name'])
     flag = ' --my-number' if command == 'letters' and row['category'] == 'number' else ''
     return command + (' ' if command == 'control' else ' --match ') + '"' + target + '"' + flag
 
 
-def private_form(row, key=''):
+def private_form(row: Broker, key: str = '') -> bool:
     """Keep identifiers for specialist forms on the provider's page."""
     if row.get('regional'):
         return row.get('category') in ('verification', 'number', 'device', 'advertising')
@@ -73,7 +77,7 @@ def private_form(row, key=''):
     return bool(coverage.instructions(key))
 
 
-def route_ok(row, place):
+def route_ok(row: Broker, place: str) -> bool:
     """A missing address must not turn an email into a general-purpose web form."""
     mode, kind, email = row.get('mode'), row.get('category'), row.get('email')
     from . import person  # person imports this module
@@ -98,11 +102,11 @@ def route_ok(row, place):
     return not email and (kind == 'directory' or (kind == 'verification' and place == 'china'))
 
 
-def number_email(broker):
+def number_email(broker: Broker) -> Any:
     return broker.get('regional') and broker.get('category') == 'number' and bool(broker.get('email'))
 
 
-def own_number(place, value):
+def own_number(place: str, value: object) -> str:
     """Accept only an explicit international number for the service's own market."""
     number = re.sub(r'[ -]', '', str(value).strip())
     pattern = {'hong_kong': r'\+852[2-9][0-9]{7}', 'taiwan': r'\+886[2-9][0-9]{7,8}'}.get(place)
@@ -112,7 +116,7 @@ def own_number(place, value):
     return number
 
 
-def select(data, place):
+def select(data: dict[str, Any], place: str) -> dict[str, Broker]:
     """Project one region from the source. Missing proof means no route, even under an exact match."""
     if place not in PLACES:
         return {}
@@ -135,7 +139,7 @@ def select(data, place):
 
 
 @lru_cache(maxsize=len(PLACES))
-def reviewed(place):
+def reviewed(place: str) -> dict[str, Broker]:
     source = Path(__file__).with_name('data') / 'more_brokers.json'
     try:
         data = json.loads(source.read_text(encoding='utf-8'))
@@ -144,33 +148,33 @@ def reviewed(place):
     return select(data, place)
 
 
-def exact(broker, want):
+def exact(broker: Broker, want: str) -> bool:
     return bool(want) and want in (broker['name'].lower(), broker.get('alias', '').lower())
 
 
-def contains(broker, want):
+def contains(broker: Broker, want: str) -> bool:
     return want in broker['name'].lower() or want in broker.get('alias', '').lower()
 
 
-def manual(place, text=''):
+def manual(place: str, text: object = '') -> list[Broker]:
     """These controls never become broker records, requests, form sheets or email destinations."""
     want = str(text or '').lower().strip()
     return [entry for entry in reviewed(place).values() if entry['mode'] == 'manual' and contains(entry, want)]
 
 
-def matches(place, key, broker):
+def matches(place: str, key: str, broker: Broker) -> bool:
     """Both the stable registry key and destination must still match the reviewed record."""
     expected = reviewed(place).get(key)
     return bool(expected and expected['mode'] != 'manual' and not broker.get('left_out') and not broker.get('same_as')
                 and all(broker.get(field) == value for field, value in expected.items()))
 
 
-def sells_work(broker):
+def sells_work(broker: Broker) -> bool:
     """Sellers of business contacts. The one-time batch leaves them out unless the person asks for everyone or has "business on"."""
     return bool(broker.get('business')) and broker.get('category', 'profile') in ('profile', 'marketing', 'contacts', 'directory')
 
 
-def leftover(state, request):
+def leftover(state: State, request: Request) -> bool:
     """A first request to such a seller that an older version prepared in the batch, and nobody has seen yet."""
     broker = state['brokers'].get(request['broker'], {})
     chosen = state.get('business') and broker.get('mode', 'work') == 'work'
@@ -178,7 +182,7 @@ def leftover(state, request):
                 and sells_work(broker) and not chosen)
 
 
-def visible(state, key):
+def visible(state: State, key: str) -> bool:
     profile = state.get('profile') or {}
     place = region(profile)
     broker = state['brokers'].get(key, {})
@@ -192,7 +196,7 @@ def visible(state, key):
     return True
 
 
-def allowed(state, request):
+def allowed(state: State, request: Request) -> bool:
     """Previous drafts and pending replies cannot cross into or out of a regional campaign."""
     place = region(state.get('profile'))
     key = request['broker']
@@ -213,10 +217,10 @@ def allowed(state, request):
     return True
 
 
-def require(state, request):
+def require(state: State, request: Request) -> None:
     if not allowed(state, request):
         raise errors.Oops(BLOCKED)
 
 
-def available(state):
+def available(state: State) -> dict[str, Broker]:
     return {k: b for k, b in (state.get('brokers') or {}).items() if visible(state, k)}

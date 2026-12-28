@@ -1,23 +1,35 @@
 """Bounded HTTPS calls to mail providers. Never forward credentials on redirects."""
 
+from __future__ import annotations
+
 import http.client
 import json
 import re
 import ssl
 from urllib.parse import quote
+from collections.abc import Callable, Iterator
+from typing import Any, Literal, Protocol, TypeVar, overload
 
 from . import errors
+from .shapes import MailItem
 
 
-def message_id(value):
+class MailClient(Protocol):
+    host: str
+
+
+Client = TypeVar('Client', bound=MailClient)
+
+
+def message_id(value: object) -> str:
     if not isinstance(value, str) or not value or value in ('.', '..'):
         raise errors.Oops('The provider returned an invalid message ID. Stopped reading mail.')
     return quote(value, safe='')
 
 
-def message_list(read):
+def message_list(read: Callable[[Client, float], Iterator[MailItem]]) -> Callable[[Client, float], Iterator[MailItem]]:
     """Turn incomplete provider metadata into a brief error without exposing mail or sign-in data."""
-    def checked(client, since):
+    def checked(client: Client, since: float) -> Iterator[MailItem]:
         try:
             for sender, subject, ident, arrived, thread, download in read(client, since):
                 if not all(value is None or isinstance(value, str) for value in (sender, subject, ident, thread)):
@@ -33,7 +45,7 @@ USAGE_LIMITS = ('dailyLimitExceeded', 'rateLimitExceeded', 'userRateLimitExceede
 
 
 class Rejected(errors.Oops):
-    def __init__(self, service, status, body):
+    def __init__(self, service: str, status: int, body: bytes) -> None:
         self.status = status
         self.code = ''
         try:
@@ -53,7 +65,11 @@ class Rejected(errors.Oops):
             super().__init__(service + ' refused the request (HTTP ' + str(status) + '). Check your settings and permissions.')
 
 
-def request(host, path, headers, body=None, expect=(200,), raw=False, limit=1024 * 1024):
+@overload
+def request(host: str, path: str, headers: dict[str, str], body: bytes | None = None, expect: tuple[int, ...] = ..., raw: Literal[False] = ..., limit: int = ...) -> dict[str, Any]: ...
+@overload
+def request(host: str, path: str, headers: dict[str, str], body: bytes | None = None, expect: tuple[int, ...] = ..., *, raw: Literal[True], limit: int = ...) -> bytes: ...
+def request(host: str, path: str, headers: dict[str, str], body: bytes | None = None, expect: tuple[int, ...] = (200,), raw: bool = False, limit: int = 1024 * 1024) -> bytes | dict[str, Any]:
     # Only the host and the status appear in errors. A response or URL can contain mail or a credential.
     connection = http.client.HTTPSConnection(host, timeout=45, context=ssl.create_default_context())
     try:

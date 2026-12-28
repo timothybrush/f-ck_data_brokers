@@ -1,11 +1,16 @@
 """One request record: its reference, its log, and the mail queued for it."""
 
+from __future__ import annotations
+
 import secrets
+from collections.abc import Callable
+from typing import Any
 
 from . import clock, errors, laws, outbound, person, regions
+from .shapes import Broker, Profile, Request, State
 
 
-def unsent(state):
+def unsent(state: State) -> list[dict[str, Any]]:
     """Every email waiting to go (first letters, then follow-ups), each to the address the broker list has now: a dead one is never used again."""
     avoid = bool(state.get('avoid_apps'))
     items = [{'ref': r['ref'], 'label': 'request', 'subject': r['subject'], 'body': r['body']}
@@ -16,30 +21,30 @@ def unsent(state):
             if regions.allowed(state, state['requests'][item['ref']]) and broker(item).get('email') and not broker(item).get('left_out')]
 
 
-def mail_label(label):
+def mail_label(label: str) -> str:
     return label.replace('-', ' ').replace('_', ' ')
 
 
-def new_ref():
+def new_ref() -> str:
     return 'req-' + secrets.token_hex(4)
 
 
-def log(request, text):
+def log(request: Request, text: str) -> None:
     request.setdefault('log', []).append(clock.day(clock.now()) + '  ' + text)
 
 
-def form_waiting(request):
+def form_waiting(request: Request) -> bool:
     return request['state'] == 'form' or request['state'] == 'draft' and request.get('via') == 'form'
 
 
-def forms_waiting(state):
+def forms_waiting(state: State) -> list[Request]:
     """The forms waiting for you. A broker you skipped is left out (issue 244): skipping it after it answered "use our
     form" keeps the request and its history, but its form no longer waits on your forms page or in any count."""
     skipped = set(state.get('skip', ()))
     return [r for r in state['requests'].values() if form_waiting(r) and regions.allowed(state, r) and r['broker'] not in skipped and not state['brokers'][r['broker']].get('left_out')]
 
 
-def queue(state, profile, broker, ref, label, subject, body):
+def queue(state: State, profile: Profile, broker: Broker, ref: str, label: str, subject: str, body: str) -> str:
     """Put a follow-up email in the queue and write it as a draft file too."""
     regions.require(state, state['requests'][ref])
     draft = outbound.write_draft(person.for_broker(profile, broker), broker['email'], subject, body, ref, label)
@@ -47,7 +52,7 @@ def queue(state, profile, broker, ref, label, subject, body):
     return draft
 
 
-def clear_mail(state, match, sent=True):
+def clear_mail(state: State, match: Callable[[dict[str, Any]], bool], sent: bool = True) -> list[str]:
     """Take mail off the queue because it went, or set it aside unsent. Mail set aside never counts: an answer in it is
     not given, a final notice starts no clock, and a reminder may be written again. Mail that went starts its clock now,
     not when it was written: a broker has its days from the reminder or final notice it got (issue 113)."""
@@ -80,7 +85,7 @@ def clear_mail(state, match, sent=True):
     return done
 
 
-def follow_up(state, ref, label, command):
+def follow_up(state: State, ref: str, label: str, command: str) -> Callable[[dict[str, Any]], bool]:
     """The follow-ups waiting to go under a request's reference, or the one LABEL names, as a match for clear_mail. The
     send page shows each as its own email, so when several wait under one reference the label must say which: the
     reference alone would take them all, and an email that did not go would be recorded as sent or set aside."""
