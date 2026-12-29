@@ -264,6 +264,7 @@
     "dominican_republic": "DO",
     "ecuador": "EC",
     "el_salvador": "SV",
+    "france": "FR",
     "guatemala": "GT",
     "guyana": "GY",
     "honduras": "HN",
@@ -290,13 +291,15 @@
     "south_korea": "KR",
     "spain": "ES",
     "suriname": "SR",
+    "sweden": "SE",
     "switzerland": "CH",
     "thailand": "TH",
     "trinidad_tobago": "TT",
     "turkey": "TR",
     "uk": "GB",
     "ukraine": "UA",
-    "uruguay": "UY"
+    "uruguay": "UY",
+    "vietnam": "VN"
   },
   "providers": {
     "ca-1052": {
@@ -575,6 +578,19 @@
         }
       ]
     },
+    "more-address-base-kg": {
+      "name": "Address-Base GmbH & Co. KG",
+      "sources": [
+        {
+          "markets": [
+            "AT",
+            "CH",
+            "DE"
+          ],
+          "url": "https://www.address-base.de/"
+        }
+      ]
+    },
     "more-address-scoop": {
       "name": "Address Scoop",
       "sources": [
@@ -606,6 +622,17 @@
             "IT"
           ],
           "url": "https://www.addressvitt.it/avviso-agli-abbonati-al-telefono/"
+        }
+      ]
+    },
+    "more-adpublisher-ag": {
+      "name": "adpublisher AG",
+      "sources": [
+        {
+          "markets": [
+            "DE"
+          ],
+          "url": "https://www.adpublisher.com/"
         }
       ]
     },
@@ -1470,6 +1497,17 @@
             "GB"
           ],
           "url": "https://clicklabsgroup.com/privacy-policy"
+        }
+      ]
+    },
+    "more-cohaga-ag": {
+      "name": "cohaga AG",
+      "sources": [
+        {
+          "markets": [
+            "CH"
+          ],
+          "url": "https://cohaga.ch/leadhub/"
         }
       ]
     },
@@ -2435,6 +2473,12 @@
             "TH"
           ],
           "url": "https://www.frescodata.com/mailing-lists-and-email-lists-by-countries/thailand/"
+        },
+        {
+          "markets": [
+            "VN"
+          ],
+          "url": "https://www.frescodata.com/mailing-lists-and-email-lists-by-countries/vietnam/"
         }
       ]
     },
@@ -2446,6 +2490,17 @@
             "GB"
           ],
           "url": "https://www.gbgplc.com/legal-and-regulatory/products-and-services-privacy-policy-1/"
+        }
+      ]
+    },
+    "more-gemini-direct-marketing-solutions": {
+      "name": "GEMINI DIRECT marketing solutions GmbH",
+      "sources": [
+        {
+          "markets": [
+            "DE"
+          ],
+          "url": "https://geminidirect.de/agb"
         }
       ]
     },
@@ -2525,6 +2580,17 @@
             "FR"
           ],
           "url": "https://www.habitatpresto.com/mentions-legales"
+        }
+      ]
+    },
+    "more-hofstetter-partners-direct-ag": {
+      "name": "Hofstetter Partners Direct AG",
+      "sources": [
+        {
+          "markets": [
+            "CH"
+          ],
+          "url": "https://www.hofstetter-partners.ch/adressdatenbanken/privatadressen/"
         }
       ]
     },
@@ -2622,6 +2688,40 @@
             "SE"
           ],
           "url": "https://infoserviceab.se/print-och-tryckeri/adresserad-direktreklam/adr-till-privatpersoner/"
+        }
+      ]
+    },
+    "more-inside-lead": {
+      "name": "Inside Lead GmbH",
+      "sources": [
+        {
+          "markets": [
+            "DE"
+          ],
+          "url": "https://www.inside-lead.com/"
+        }
+      ]
+    },
+    "more-interfon-adress": {
+      "name": "interfon adress GmbH",
+      "sources": [
+        {
+          "markets": [
+            "AT"
+          ],
+          "url": "https://interfon-adress.de/entscheider-in-oesterreich/"
+        },
+        {
+          "markets": [
+            "CH"
+          ],
+          "url": "https://interfon-adress.de/entscheider-in-der-schweiz/"
+        },
+        {
+          "markets": [
+            "DE"
+          ],
+          "url": "https://interfon-adress.de/datenschutzerklaerung-adressverlag/"
         }
       ]
     },
@@ -2836,6 +2936,12 @@
             "TH"
           ],
           "url": "https://www.latestdatabase.com/thailand-email-list"
+        },
+        {
+          "markets": [
+            "VN"
+          ],
+          "url": "https://www.latestdatabase.com/vietnam-email-lists"
         }
       ]
     },
@@ -3600,6 +3706,17 @@
         }
       ]
     },
+    "more-orthdirekt-listmanagement": {
+      "name": "orthdirekt Listmanagement GmbH",
+      "sources": [
+        {
+          "markets": [
+            "DE"
+          ],
+          "url": "https://www.spenderadressen.de/adressen.html"
+        }
+      ]
+    },
     "more-panadress-marketing-intelligence": {
       "name": "panadress marketing intelligence GmbH",
       "sources": [
@@ -3891,6 +4008,19 @@
         }
       ]
     },
+    "more-rexago-information": {
+      "name": "REXAGO Information GmbH",
+      "sources": [
+        {
+          "markets": [
+            "AT",
+            "CH",
+            "DE"
+          ],
+          "url": "https://www.rexago.com/de/firmenadressen-aus-deutschland-oesterreich-und-der-schweiz-kaufen/"
+        }
+      ]
+    },
     "more-riesgo-online": {
       "name": "Riesgo Online",
       "sources": [
@@ -4113,6 +4243,12 @@
             "TH"
           ],
           "url": "https://techsalerator.com/data/people-and-consumer-contact-data-in-thailand"
+        },
+        {
+          "markets": [
+            "VN"
+          ],
+          "url": "https://techsalerator.com/data/people-and-consumer-contact-data-in-vietnam"
         }
       ]
     },
@@ -4253,6 +4389,19 @@
         }
       ]
     },
+    "more-tt-online-marketing": {
+      "name": "TT Online Marketing GmbH",
+      "sources": [
+        {
+          "markets": [
+            "AT",
+            "CH",
+            "DE"
+          ],
+          "url": "https://trusted-traffic.de/ueber-uns/"
+        }
+      ]
+    },
     "more-twentyci-data": {
       "name": "TwentyCi Data Ltd",
       "sources": [
@@ -4298,6 +4447,28 @@
             "GB"
           ],
           "url": "https://veriform.co.uk/privacy-policy.php"
+        }
+      ]
+    },
+    "more-vitalox-informationssysteme": {
+      "name": "vitalox Informationssysteme GmbH",
+      "sources": [
+        {
+          "markets": [
+            "DE"
+          ],
+          "url": "https://www.vitalox.de/datenschutz/"
+        }
+      ]
+    },
+    "more-vsg-direktwerbung": {
+      "name": "VSG Direktwerbung GmbH",
+      "sources": [
+        {
+          "markets": [
+            "AT"
+          ],
+          "url": "https://www.vsgdirekt.at/adressen-und-datenschutz"
         }
       ]
     },
@@ -4440,7 +4611,7 @@
   },
   "reviewed": "2026-12-22",
   "withheld": {
-    "more-arre-st": "The contact route lists narrow removal conditions. State coverage and a routine opt-out route could not both be verified.",
+    "more-arre-st": "Read 2026-12-29. The operator's terms say it does not remove, delete or edit arrest records, and sending its support form releases it from all claims about them. No page says which states it covers.",
     "more-classmates-com": "The policy describes US users and state privacy rights. A current general removal destination could not be independently confirmed for those markets.",
     "more-clodura-ai": "Previously indexed contact directories now return 404. A global contact count does not identify current markets.",
     "more-fastbase": "Country counts were indexed, but the directories now redirect to a different product and the cited contact policy failed to load.",

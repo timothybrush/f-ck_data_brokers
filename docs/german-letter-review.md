@@ -25,6 +25,8 @@ Damit Sie meine Daten finden, nenne ich Ihnen folgende Angaben. Bitte verwenden 
 - Weitere E-Mail-Adresse(n): [weitere Adressen, falls angegeben]
 - Wohnort: [Ort und Land, falls angegeben]
 
+[Optional bei einer eigenen Domain] Die Domain [Domain] wird ausschließlich von mir genutzt. Mein Antrag umfasst daher auch alle Daten zu allen weiteren E-Mail-Adressen, die auf @[Domain] enden, einschließlich Varianten wie name+zusatz@[Domain].
+
 [Optional bei einer gesonderten Antwortadresse] Ich verwende [Antwortadresse] ausschließlich für Datenschutzanfragen. Bitte nutzen Sie diese Adresse nur für Ihre Antwort und verknüpfen Sie sie nicht mit anderen Daten über mich.
 
 Bitte teilen Sie mir gemäß Art. 12 Abs. 3 DSGVO unverzüglich, spätestens „innerhalb eines Monats nach Eingang des Antrags“, mit, welche Maßnahmen Sie wann ergriffen haben. Sollten Sie eine zulässige Fristverlängerung benötigen, informieren Sie mich bitte innerhalb desselben Monats über die Gründe. Falls Sie meinem Antrag ganz oder teilweise nicht nachkommen, nennen Sie mir bitte die Gründe und die Möglichkeit, Beschwerde bei einer Aufsichtsbehörde einzulegen oder einen gerichtlichen Rechtsbehelf einzulegen (Art. 12 Abs. 4 DSGVO). Falls Sie keine Daten über mich gespeichert haben, genügt eine kurze Bestätigung.

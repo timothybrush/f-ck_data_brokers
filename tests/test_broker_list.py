@@ -116,7 +116,7 @@ class BrokerListTests(FdbCase):
             self.assertRegex(entry['evidence'], r'^https://', entry['name'] + ' says where it was read')
             self.assertTrue(set(entry.get('only', [])) <= set(laws.PLACES), entry['name'])
             if 'eu' in entry.get('only', []):
-                for place in ('spain', 'austria', 'netherlands'):
+                for place in ('spain', 'austria', 'netherlands', 'sweden', 'france'):
                     self.assertTrue(laws.covers(place, entry), entry['name'])
                     self.assertNotIn(place, entry['only'], 'EU-wide entries need only the shared choice')
             if 'us_other' in entry.get('only', []):
@@ -174,11 +174,11 @@ class BrokerListTests(FdbCase):
         self.assertFalse([name for name in looked_at if name.startswith('Thryv Australia')], 'checked, then added: not both')
 
     def test_eu_choices_share_brokers_but_keep_local_entries_separate(self):
-        for place, expected in (('spain', {'eu', 'es'}), ('austria', {'eu', 'at'}), ('netherlands', {'eu', 'nl'}), ('eu', {'eu'}), ('switzerland', set())):
+        for place, expected in (('spain', {'eu', 'es'}), ('austria', {'eu', 'at'}), ('netherlands', {'eu', 'nl'}), ('sweden', {'eu', 'se'}), ('france', {'eu', 'fr'}), ('eu', {'eu'}), ('switzerland', set())):
             with self.subTest(place=place):
                 state = storage.load()
                 person.set_profile(state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', '', '', place)
-                for key, scope in (('eu', 'eu'), ('es', 'spain'), ('at', 'austria'), ('nl', 'netherlands')):
+                for key, scope in (('eu', 'eu'), ('es', 'spain'), ('at', 'austria'), ('nl', 'netherlands'), ('se', 'sweden'), ('fr', 'france')):
                     state['brokers'][key] = {'name': key, 'email': key + '@example.com', 'only': [scope]}
                     state['brokers'][key + '-form'] = {'name': key + ' form', 'email': '', 'only': [scope], 'rights_url': 'https://example.com/' + key}
                 self.assertEqual({r['broker'] for r in tracker.prepare(state)}, expected)
@@ -256,7 +256,7 @@ class BrokerListTests(FdbCase):
         self.assertNotIn('business', found['more-datavanta'], 'its own pages sell a list of consumers too')
         techsalerator = found['more-techsalerator']
         self.assertEqual(techsalerator, bundled['more-techsalerator'])
-        self.assertEqual((techsalerator['email'].partition('@')[2], techsalerator['only'], techsalerator.get('business', False)), ('techsalerator.com', ['bhutan', 'nepal', 'thailand'], False))
+        self.assertEqual((techsalerator['email'].partition('@')[2], techsalerator['only'], techsalerator.get('business', False)), ('techsalerator.com', ['bhutan', 'nepal', 'thailand', 'vietnam'], False))
         self.assertEqual(techsalerator['rights_url'], 'https://techsalerator.com/dont-sell-my-data')
         for key in ('more-b2b-datamart', 'more-datavanta', 'more-india-biz-data', 'more-leadsetu'):
             self.assertIn(key, coverage.reviewed('IN'), key)
@@ -271,19 +271,77 @@ class BrokerListTests(FdbCase):
         registry.MORE_LIST = self.more
         bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
         found = registry.read_more()
-        for key, domain, mailbox, business in (('more-dataleadsupply', 'dataleadsupply.com', 'support', False), ('more-frescodata', 'frescodata.com', 'legal', True)):
+        for key, domain, mailbox, only, business in (('more-dataleadsupply', 'dataleadsupply.com', 'support', ['thailand'], False), ('more-frescodata', 'frescodata.com', 'legal', ['thailand', 'vietnam'], True)):
             self.assertEqual(found[key], bundled[key], key)
-            self.assertEqual((found[key]['email'].partition('@')[2], found[key]['email'].partition('@')[0], found[key]['only'], found[key].get('business', False)), (domain, mailbox, ['thailand'], business), key)
+            self.assertEqual((found[key]['email'].partition('@')[2], found[key]['email'].partition('@')[0], found[key]['only'], found[key].get('business', False)), (domain, mailbox, only, business), key)
         ssbase = found['more-ss-base-albaly-group']
         self.assertEqual(ssbase, bundled['more-ss-base-albaly-group'])
         self.assertEqual((ssbase['email'].partition('@')[2], ssbase['email'].partition('@')[0], ssbase['only'], ssbase.get('business')), ('albaly.jp', 'corporate_sales', ['thailand'], True), 'the contact its deletion page and privacy policy give')
-        self.assertEqual(found['more-techsalerator']['only'], ['bhutan', 'nepal', 'thailand'])
-        self.assertEqual(found['more-latest-mailing-database']['only'], ['bhutan', 'thailand'])
+        self.assertEqual(found['more-techsalerator']['only'], ['bhutan', 'nepal', 'thailand', 'vietnam'])
+        self.assertEqual(found['more-latest-mailing-database']['only'], ['bhutan', 'thailand', 'vietnam'])
         for key in ('more-dataleadsupply', 'more-frescodata', 'more-ss-base-albaly-group', 'more-techsalerator', 'more-latest-mailing-database'):
             self.assertIn(key, coverage.reviewed('TH'), key)
         looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
         for name in ('Results Management Group (RMG Thailand)', 'B2C Email List (b2cemaillist.com)', 'Luna Park Media', 'Companydatabase', 'Marketing Expert 1', 'WaveLeads'):
             self.assertIn(name, looked_at)
+
+    def test_austrian_swiss_and_german_sellers_reported_on_issue_242(self):
+        registry.MORE_LIST = self.more
+        bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        found = registry.read_more()
+        for key, address, only, markets, business in (
+                ('more-vsg-direktwerbung', ('office', 'vsgdirekt.at'), ['eu'], ('AT',), False),
+                ('more-hofstetter-partners-direct-ag', ('info', 'hofstetter-partners.ch'), ['switzerland'], ('CH',), False),
+                ('more-cohaga-ag', ('info', 'cohaga.ch'), ['switzerland'], ('CH',), True),
+                ('more-address-base-kg', ('datenschutz', 'address-base.de'), ['eu', 'switzerland'], ('AT', 'CH', 'DE'), True),
+                ('more-rexago-information', ('info', 'rexago.de'), ['eu', 'switzerland'], ('AT', 'CH', 'DE'), True)):
+            self.assertEqual(found[key], bundled[key], key)
+            self.assertEqual((tuple(found[key]['email'].split('@')), found[key]['only'], found[key].get('business', False)), (address, only, business), key)
+            for market in ('AT', 'CH', 'DE', 'SE'):
+                self.assertEqual(key in coverage.reviewed(market), market in markets, (key, market))
+        looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
+        for name in ('CRIF GmbH (Austria, address publisher)', 'Dun & Bradstreet Austria GmbH', 'Liebetrau Listservice (RAD Rheinische Agentur für Direktmarketing GmbH)'):
+            self.assertIn(name, looked_at)
+
+    def test_german_language_sellers_reported_on_issue_320(self):
+        registry.MORE_LIST = self.more
+        bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        found, both = registry.read_more(), ['eu', 'switzerland']
+        for key, address, only, markets, business in (
+                ('more-gemini-direct-marketing-solutions', ('datenschutz', 'geminidirect.de'), ['eu'], ('DE',), False),
+                ('more-orthdirekt-listmanagement', ('datenschutz', 'spenderadressen.de'), ['eu'], ('DE',), False),
+                ('more-adpublisher-ag', ('datenschutz', 'adpublisher.com'), ['eu'], ('DE',), False),
+                ('more-inside-lead', ('service', 'inside-lead.com'), ['eu'], ('DE',), False),
+                ('more-vitalox-informationssysteme', ('datenschutz', 'vitalox.de'), ['eu'], ('DE',), False),
+                ('more-tt-online-marketing', ('datenschutz', 'trusted-traffic.de'), both, ('AT', 'CH', 'DE'), False),
+                ('more-interfon-adress', ('datenschutzbeauftragter', 'interfon-adress.de'), both, ('AT', 'CH', 'DE'), True)):
+            self.assertEqual(found[key], bundled[key], key)
+            self.assertEqual((tuple(found[key]['email'].split('@')), found[key]['only'], found[key].get('business', False)), (address, only, business), key)
+            for market in ('AT', 'CH', 'DE', 'SE'):
+                self.assertEqual(key in coverage.reviewed(market), market in markets, (key, market))
+        looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
+        for name in ('eXotargets Data Network GmbH', 'PROLEAGION GmbH', 'Traffego GmbH', 'Smash Online GmbH', 'Green Heads Online-Performance GmbH'):
+            self.assertIn(name, looked_at)
+
+    def test_vietnam_sellers(self):
+        registry.MORE_LIST = self.more
+        bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        found = registry.read_more()
+        for key, domain, mailbox, only, business in (
+                ('more-techsalerator', 'techsalerator.com', 'info', ['bhutan', 'nepal', 'thailand', 'vietnam'], False),
+                ('more-frescodata', 'frescodata.com', 'legal', ['thailand', 'vietnam'], True),
+                ('more-latest-mailing-database', 'latestdatabase.com', 'remove', ['bhutan', 'thailand', 'vietnam'], False)):
+            self.assertEqual(found[key], bundled[key], key)
+            self.assertEqual((found[key]['email'].partition('@')[2], found[key]['email'].partition('@')[0], found[key]['only'], found[key].get('business', False)), (domain, mailbox, only, business), key)
+        for key in ('ca-1052', 'more-arounddeal', 'more-kompass-international-sasu', 'more-moltsets', 'more-trade-desk',
+                    'more-techsalerator', 'more-frescodata', 'more-latest-mailing-database'):
+            self.assertIn(key, coverage.reviewed('VN'), key)
+        looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
+        for name in ('Sale Leads', 'Global Email Database', 'Buy Email Marketing Lists', 'Reach Gulf Business', 'Hot Leads Vault',
+                     'LocalLeads', 'B2B Connection', 'DataSN', 'Mailing List Store', 'ĐúngKhách'):
+            self.assertIn(name, looked_at)
+        for name in ('Techsalerator', 'FrescoData LLC', 'Latest Mailing Database'):
+            self.assertNotIn(name, looked_at, 'checked, then added: not both')
 
     def test_bhutan_seller(self):
         registry.MORE_LIST = self.more
@@ -292,7 +350,7 @@ class BrokerListTests(FdbCase):
         key = 'more-latest-mailing-database'
         self.assertEqual(found[key], bundled[key])
         self.assertEqual((found[key]['email'].partition('@')[2], found[key]['email'].partition('@')[0], found[key]['only'], found[key].get('business', False)),
-                         ('latestdatabase.com', 'remove', ['bhutan', 'thailand'], False), 'it sells consumer records for Thailand too, so it is not left off as a work-contact seller')
+                         ('latestdatabase.com', 'remove', ['bhutan', 'thailand', 'vietnam'], False), 'it sells consumer records for Thailand and Vietnam too, so it is not left off as a work-contact seller')
         self.assertEqual(found[key]['rights_url'], 'https://www.latestdatabase.com/opt-out')
         self.assertIn(key, coverage.reviewed('BT'))
         self.assertNotIn(key, coverage.reviewed('NP'))

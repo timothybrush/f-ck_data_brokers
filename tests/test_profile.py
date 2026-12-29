@@ -101,7 +101,7 @@ class ProfileTests(FdbCase):
             self.assertTrue(all('https://' in step for step in steps), place)
             self.assertEqual(bool(steps), place in laws.US_PLACES or place in (
                 'canada_other', 'quebec', 'eu', 'uk', 'australia', 'new_zealand', 'india', 'turkey',
-                'south_korea', 'singapore', 'hong_kong', 'taiwan', 'china', 'macao', 'philippines', 'spain', 'austria', 'netherlands'), place)
+                'south_korea', 'singapore', 'hong_kong', 'taiwan', 'china', 'macao', 'philippines', 'spain', 'austria', 'netherlands', 'sweden'), place)
         direct = {b['rights_url'] for place in regions.PLACES for b in regions.manual(place)}
         self.assertEqual(len(seen), len(person.MORE) + len(direct))
         self.assertTrue(all(place in laws.PLACES for places, _ in person.MORE for place in places))

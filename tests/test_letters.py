@@ -23,7 +23,7 @@ class LetterTests(FdbCase):
                  'uk': 'UK General Data Protection Regulation', 'brazil': 'Law No. 13,709/2018', 'australia': 'Australian Privacy Principle 7.6', 'new_zealand': 'Privacy Act 2020',
                  'switzerland': 'Article 30 paragraph 2 letter b', 'mexico': 'Article 24 of Mexico', 'south_africa': 'section 11(3)(b)', 'japan': 'Article 27, paragraph (2)',
                  'chile': 'Law No. 19.628', 'argentina': 'Law No. 25,326', 'colombia': 'Law 1581 of 2012', 'ecuador': 'Organic Law on Personal Data Protection',
-                 'peru': 'Law No. 29733', 'uruguay': 'Law No. 18,331', 'israel': 'section 17F(b)', 'india': 'your privacy policy', 'bhutan': 'your privacy policy', 'thailand': 'section 33(2)', 'turkey': '6698 sayılı', 'other': 'your privacy policy'}
+                 'peru': 'Law No. 29733', 'uruguay': 'Law No. 18,331', 'israel': 'section 17F(b)', 'india': 'your privacy policy', 'bhutan': 'your privacy policy', 'thailand': 'section 33(2)', 'vietnam': 'Article 14(1)(a)', 'turkey': '6698 sayılı', 'other': 'your privacy policy'}
         for place, cite in cites.items():
             state = {'profile': None, 'brokers': {}, 'requests': {}}
             person.set_profile(state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', 'CA', 'USA', place)
@@ -297,6 +297,21 @@ class LetterTests(FdbCase):
         for words in ('https://complaint.pdpc.or.th', 'pdpc.or.th/contact-us/', 'expert committee', 'Section 73'):
             self.assertIn(words, officer + advice)
 
+    def test_vietnam_quotes_the_pdpl_and_decree_deadlines(self):
+        self.assertEqual(laws.PLACES['vietnam'], ('Vietnam', 'vn_pdpl'))
+        request = self.sent_request('vietnam')
+        for words in ('Law on Personal Data Protection No. 91/2025/QH15', 'Decree No. 356/2025/ND-CP', 'Article 1(2)', 'Article 14(1)(a)', 'I accept any risk or damage to me',
+                      'Article 4(1)(b) and (d)', 'Articles 4(1)(c) and 15(2)(a)', '2 working days', 'within 10 days', 'within 15 days', 'within 20 days', 'extend once', 'Article 14(5)'):
+            self.assertIn(words, request['body'])
+        for vouched in ('I abide by the law', 'fully adheres', 'I doubt'):  # what the person cannot be made to swear to
+            self.assertNotIn(vouched, request['body'])
+        self.assertLess(len(laws.LAW_TEXT['vn_pdpl'].split()), 200, 'a broker has to find the request in it')
+        self.assertEqual(laws.DEADLINE_DAYS['vn_pdpl'], 30)
+        officer, advice = laws.REGULATOR['vn_pdpl']
+        self.assertIn('Ministry of Public Security', officer)
+        for words in ('Article 4(1)(dd)', 'Article 23(3)(c) and (4)', 'No complaint form for individuals was confirmed'):
+            self.assertIn(words, advice)
+
     def test_asia_pacific_requests_use_the_local_rights_and_complaint_routes(self):
         cases = [
             ('south_korea', ('Article 35', 'Article 36(1)', 'erase it', 'recover or revive', 'specified as an item to be collected', 'Article 37(1)', 'withdraw', 'without delay', 'exception'), 'KISA', 'pipc.go.kr'),
@@ -389,7 +404,7 @@ class LetterTests(FdbCase):
         self.assertEqual([word for word in postfilter.split() if word.startswith('https://')], ['https://postfilter.nl/over-postfilter'])
         self.assertFalse([step for step in steps if 'Robinson' in step], 'the Austrian and Spanish registers are for those places')
         elsewhere = {'profile': None, 'brokers': {}, 'requests': {}}
-        for place in ('eu', 'austria', 'spain'):
+        for place in ('eu', 'austria', 'spain', 'sweden'):
             person.set_profile(elsewhere, 'Avery Exampleton', 'avery@example.com', '', '', '', place)
             self.assertFalse([step for step in person.more(elsewhere) if 'Postfilter' in step], place)
         ref = request['ref']
@@ -413,13 +428,55 @@ class LetterTests(FdbCase):
         self.assertEqual([word for word in complaint['how'].split() if word.startswith('https://')],
                          ['https://klachten.autoriteitpersoonsgegevens.nl', 'https://www.autoriteitpersoonsgegevens.nl/een-tip-of-klacht-indienen-bij-de-ap', 'https://wetten.overheid.nl/BWBR0040940'])
         self.assertEqual(self.state['mail'], [])
-        for place, law in (('eu', 'gdpr'), ('austria', 'at_gdpr'), ('spain', 'es_gdpr')):  # their routes have no period that starts with the answer
+        for place, law in (('eu', 'gdpr'), ('austria', 'at_gdpr'), ('spain', 'es_gdpr'), ('sweden', 'se_gdpr')):  # their routes have no period that starts with the answer
             other = self.sent_request(place)
             self.assertEqual(other['law'], law)
             self.assertNotIn(laws.REGULATOR[law][1], replies.read_reply(self.state, other['ref'], 'Your request has been denied.')['meaning'], place)
         settled = self.sent_request('netherlands')
         replies.read_reply(self.state, settled['ref'], 'Your data has been deleted.')
         self.assertNotIn('Uitvoeringswet', replies.read_reply(self.state, settled['ref'], 'Your request has been denied.')['meaning'], 'nothing is left to complain about')
+
+    def test_sweden_keeps_the_gdpr_letter_and_names_the_imy(self):
+        self.assertEqual(laws.PLACES['sweden'], ('Sweden', 'se_gdpr'))
+        request = self.sent_request('sweden')
+        self.assertEqual(request['law'], 'se_gdpr')
+        self.assertIn(laws.LAW_TEXT['gdpr'], request['body'])
+        self.assertIn(laws.LAW_TEXT['gdpr'], templates.form_text(self.state['profile'], request['law'], request['ref']))
+        self.assertEqual((laws.LAW_NAME['se_gdpr'], laws.DEADLINE_DAYS['se_gdpr']), (laws.LAW_NAME['gdpr'], 30))
+        self.assertNotIn('@', laws.REGULATOR['se_gdpr'][1], 'no email address in the complaint route: the leak check flags a real one')
+        steps = ' '.join(person.more(self.state))
+        for words in ('reklamspärr', 'statenspersonadressregister.se', 'NIX-Telefon', 'nixtelefon.org', 'NIX adresserat', 'swedma.se', '3 months'):
+            self.assertIn(words, steps)
+        self.assertNotIn('Postfilter', steps)
+        self.assertNotIn('Robinsonliste', steps)
+        ref = request['ref']
+        for _ in range(2):
+            answer = replies.read_reply(self.state, ref, 'Your request has been denied.')['answer']
+            tracker.mark_sent(self.state, [ref])
+        self.assertIn('Integritetsskyddsmyndigheten', answer['body'])
+        request['notice_due'] = 1
+        complaint, = tracker.chase(self.state)['complaints']
+        self.assertIn('IMY', complaint['regulator'])
+        for words in ('You cannot be anonymous', 'allmän handling', 'skyddade personuppgifter', 'wait one month', 'within three months', 'within two weeks', 'utgivningsbevis', 'right to erasure', 'https://www.imy.se/en/', 'https://www.imy.se/privatperson/', 'lag-2018218'):
+            self.assertIn(words, complaint['how'])
+        self.assertEqual(self.state['mail'], [])
+
+    def test_france_keeps_the_gdpr_letter_and_names_the_cnil(self):
+        self.assertEqual(laws.PLACES['france'], ('France', 'fr_gdpr'))
+        request = self.sent_request('france')
+        self.assertEqual(request['law'], 'fr_gdpr')
+        self.assertIn(laws.LAW_TEXT['gdpr'], request['body'])
+        self.assertIn(laws.LAW_TEXT['gdpr'], templates.form_text(self.state['profile'], request['law'], request['ref']))
+        self.assertEqual((laws.LAW_NAME['fr_gdpr'], laws.DEADLINE_DAYS['fr_gdpr']), (laws.LAW_NAME['gdpr'], 30))
+        self.assertIn('fr_gdpr', laws.EU_LETTER)
+        self.assertIn('CNIL', laws.REGULATOR['fr_gdpr'][0])
+        self.assertIn('https://www.cnil.fr/fr/plaintes', laws.REGULATOR['fr_gdpr'][1])
+        self.assertIn('in French', laws.REGULATOR['fr_gdpr'][1])
+        # The CNIL's route has no period that starts with the answer, like the others here.
+        for place, law in (('eu', 'gdpr'), ('austria', 'at_gdpr'), ('spain', 'es_gdpr'), ('france', 'fr_gdpr')):
+            other = self.sent_request(place)
+            self.assertEqual(other['law'], law)
+            self.assertNotIn(laws.REGULATOR[law][1], replies.read_reply(self.state, other['ref'], 'Your request has been denied.')['meaning'], place)
 
     def test_western_balkans_ukraine_and_moldova_requests(self):
         cases = [

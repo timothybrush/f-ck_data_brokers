@@ -46,7 +46,7 @@ def country_names() -> dict[str, str]:
     names.update({'usa': 'US', 'unitedstatesofamerica': 'US', 'can': 'CA', 'uk': 'GB', 'greatbritain': 'GB',
                   'unitedkingdom': 'GB', 'england': 'GB', 'wales': 'GB', 'scotland': 'GB', 'northernireland': 'GB',
                   'turkiye': 'TR', 'thebahamas': 'BS', 'czechrepublic': 'CZ', 'deutschland': 'DE', 'espana': 'ES',
-                  'osterreich': 'AT', 'italia': 'IT', 'nederland': 'NL', 'thenetherlands': 'NL', 'holland': 'NL', 'brasil': 'BR', 'newzealand': 'NZ'})
+                  'osterreich': 'AT', 'italia': 'IT', 'nederland': 'NL', 'thenetherlands': 'NL', 'holland': 'NL', 'sverige': 'SE', 'brasil': 'BR', 'newzealand': 'NZ'})
     return names
 
 
@@ -240,9 +240,9 @@ def permitted(profile: Profile, key: str, current: Broker) -> bool:
 
 
 def same_home(place: str, asked: Any, code: str) -> bool:
-    """The EU choice with a country named and that country's own choice are one home, so a request made under one is still followed up under the other."""
-    own = next((name for name, iso in markets()['places'].items() if iso == code), '') if code in EEA else ''
-    return asked == place or (bool(own) and (asked, place) in (('eu', own), (own, 'eu')))
+    """The EU choice or "anywhere else" with a country named, and that country's own choice, are one home, so a request made under one is still followed up under the other."""
+    own, wide = next((name for name, iso in markets()['places'].items() if iso == code), ''), 'eu' if code in EEA else 'other'
+    return asked == place or (bool(own) and (asked, place) in ((wide, own), (own, wide)))
 
 
 def allowed(profile: Profile, key: str, current: Broker, request: Request) -> bool:

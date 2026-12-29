@@ -4883,6 +4883,19 @@
    "source": "reported, with evidence",
    "website": "https://www.acxiom.de"
   },
+  "more-address-base-kg": {
+   "business": true,
+   "email": "datenschutz@address-base.de",
+   "language": "de",
+   "name": "Address-Base GmbH & Co. KG",
+   "only": [
+    "eu",
+    "switzerland"
+   ],
+   "rights_url": "https://www.address-base.de/Privatsphaere-und-Datenschutz:_:2.html",
+   "source": "reported, with evidence",
+   "website": "https://www.address-base.de"
+  },
   "more-address-scoop": {
    "email": "support@addressscoop.com",
    "name": "Address Scoop",
@@ -4931,6 +4944,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.addressvitt.it"
+  },
+  "more-adpublisher-ag": {
+   "email": "datenschutz@adpublisher.com",
+   "language": "de",
+   "name": "adpublisher AG",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://www.adpublisher.com/",
+   "source": "reported, with evidence",
+   "website": "https://www.adpublisher.com"
   },
   "more-adress-se": {
    "email": "offert@adress.se",
@@ -5540,6 +5564,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.clodura.ai"
+  },
+  "more-cohaga-ag": {
+   "business": true,
+   "email": "info@cohaga.ch",
+   "name": "cohaga AG",
+   "only": [
+    "switzerland"
+   ],
+   "rights_url": "https://cohaga.ch/rechtliches/datenschutz/",
+   "source": "reported, with evidence",
+   "website": "https://cohaga.ch"
   },
   "more-colorado-resident-directory": {
    "email": "",
@@ -6266,7 +6301,8 @@
    "email": "legal@frescodata.com",
    "name": "FrescoData LLC",
    "only": [
-    "thailand"
+    "thailand",
+    "vietnam"
    ],
    "rights_url": "https://www.frescodata.com/privacy-policy/",
    "source": "reported, with evidence",
@@ -6281,6 +6317,17 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.gbgplc.com"
+  },
+  "more-gemini-direct-marketing-solutions": {
+   "email": "datenschutz@geminidirect.de",
+   "language": "de",
+   "name": "GEMINI DIRECT marketing solutions GmbH",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://geminidirect.de/datenschutz/",
+   "source": "reported, with evidence",
+   "website": "https://geminidirect.de"
   },
   "more-geno-media-circle": {
    "email": "datenschutz@geno-media-circle.de",
@@ -6372,6 +6419,16 @@
    "source": "reported, with evidence",
    "website": "https://www.habitatpresto.com"
   },
+  "more-hofstetter-partners-direct-ag": {
+   "email": "info@hofstetter-partners.ch",
+   "name": "Hofstetter Partners Direct AG",
+   "only": [
+    "switzerland"
+   ],
+   "rights_url": "https://www.hofstetter-partners.ch/datenschutzerklaerung/",
+   "source": "reported, with evidence",
+   "website": "https://www.hofstetter-partners.ch"
+  },
   "more-iberinform-internacional-s-a-u": {
    "business": true,
    "email": "infoprotecciondatosiber@iberinform.es",
@@ -6456,6 +6513,30 @@
    "rights_url": "https://infoserviceab.se/data-policy/",
    "source": "reported, with evidence",
    "website": "https://infoserviceab.se"
+  },
+  "more-inside-lead": {
+   "email": "service@inside-lead.com",
+   "language": "de",
+   "name": "Inside Lead GmbH",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://www.inside-lead.com/",
+   "source": "reported, with evidence",
+   "website": "https://www.inside-lead.com"
+  },
+  "more-interfon-adress": {
+   "business": true,
+   "email": "datenschutzbeauftragter@interfon-adress.de",
+   "language": "de",
+   "name": "interfon adress GmbH",
+   "only": [
+    "eu",
+    "switzerland"
+   ],
+   "rights_url": "https://interfon-adress.de/datenschutzerklaerung-adressverlag/",
+   "source": "reported, with evidence",
+   "website": "https://interfon-adress.de"
   },
   "more-iper-direkte-as": {
    "email": "kildeservice@iper.no",
@@ -6599,7 +6680,8 @@
    "name": "Latest Mailing Database",
    "only": [
     "bhutan",
-    "thailand"
+    "thailand",
+    "vietnam"
    ],
    "rights_url": "https://www.latestdatabase.com/opt-out",
    "source": "reported, with evidence",
@@ -7066,6 +7148,17 @@
    "source": "reported, with evidence",
    "website": "https://www.optimalkommunikation.se"
   },
+  "more-orthdirekt-listmanagement": {
+   "email": "datenschutz@spenderadressen.de",
+   "language": "de",
+   "name": "orthdirekt Listmanagement GmbH",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://www.spenderadressen.de/datenschutz.html",
+   "source": "reported, with evidence",
+   "website": "https://www.spenderadressen.de"
+  },
   "more-panadress-marketing-intelligence": {
    "email": "datenschutz@panadress.de",
    "language": "de",
@@ -7462,6 +7555,19 @@
    "source": "reported, with evidence",
    "website": "https://www.reversecanada.com"
   },
+  "more-rexago-information": {
+   "business": true,
+   "email": "info@rexago.de",
+   "language": "de",
+   "name": "REXAGO Information GmbH",
+   "only": [
+    "eu",
+    "switzerland"
+   ],
+   "rights_url": "https://www.rexago.com/de/datenschutz/",
+   "source": "reported, with evidence",
+   "website": "https://www.rexago.com"
+  },
   "more-riesgo-online": {
    "email": "info@riesgoonline.com",
    "name": "Riesgo Online",
@@ -7651,7 +7757,8 @@
    "only": [
     "bhutan",
     "nepal",
-    "thailand"
+    "thailand",
+    "vietnam"
    ],
    "rights_url": "https://techsalerator.com/dont-sell-my-data",
    "source": "reported, with evidence",
@@ -7767,6 +7874,18 @@
    "source": "reported, with evidence",
    "website": "https://itis.siol.net/"
   },
+  "more-tt-online-marketing": {
+   "email": "datenschutz@trusted-traffic.de",
+   "language": "de",
+   "name": "TT Online Marketing GmbH",
+   "only": [
+    "eu",
+    "switzerland"
+   ],
+   "rights_url": "https://trusted-traffic.de/datenschutz/",
+   "source": "reported, with evidence",
+   "website": "https://trusted-traffic.de"
+  },
   "more-twentyci-data": {
    "email": "dataprotection@twentyci.co.uk",
    "name": "TwentyCi Data Ltd",
@@ -7807,6 +7926,28 @@
    "rights_url": "https://veriform.co.uk/privacy-policy.php",
    "source": "reported, with evidence",
    "website": "https://veriform.co.uk"
+  },
+  "more-vitalox-informationssysteme": {
+   "email": "datenschutz@vitalox.de",
+   "language": "de",
+   "name": "vitalox Informationssysteme GmbH",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://www.vitalox.de/datenschutz/",
+   "source": "reported, with evidence",
+   "website": "https://www.vitalox.de"
+  },
+  "more-vsg-direktwerbung": {
+   "email": "office@vsgdirekt.at",
+   "language": "de",
+   "name": "VSG Direktwerbung GmbH",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://www.vsgdirekt.at/datenschutz",
+   "source": "reported, with evidence",
+   "website": "https://www.vsgdirekt.at"
   },
   "more-wave": {
    "email": "privacy@thewave.digital",

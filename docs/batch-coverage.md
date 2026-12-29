@@ -12,7 +12,7 @@ Run `python fuck_data_brokers.py optout-all --preview` to see eligible names, em
 * Missing geographic restrictions never qualify a broker. An EEA-wide preview without a country requires evidence across all 30 countries. The US-wide list requires nationwide coverage. Choosing a state or country adds local entries. **Anywhere else** requires a recognised country or territory. It never means every broker.
 * The source table uses two-letter market codes, plus `US-XX` for a US state or DC and `CA-QC` for Quebec. `CA` means Canada. US nationwide entries apply to states. DC needs its own listing. Market codes, registration IDs and provider names can repeat when the evidence differs.
 
-The review includes **925 distinct service records** across all locations, including 908 available outside the original four markets. A provider can have several routes. The counts below overlap and should not be added together.
+The review includes **933 distinct service records** across all locations, including 916 available outside the original four markets. A provider can have several routes. The counts below overlap and should not be added together.
 
 ## Setup locations
 
@@ -42,13 +42,15 @@ The review includes **925 distinct service records** across all locations, inclu
 | Canada, outside Quebec | 5 | 2 | 0 |
 | European Union, Norway, Iceland or Liechtenstein (without further detail) | 0 | 0 | 0 |
 | Spain | 19 | 3 | 0 |
-| Austria | 5 | 0 | 0 |
+| Austria | 7 | 0 | 0 |
 | Netherlands | 3 | 1 | 0 |
+| Sweden | 8 | 5 | 0 |
+| France | 25 | 4 | 0 |
 | United Kingdom | 41 | 6 | 0 |
 | Brazil | 6 | 3 | 0 |
 | Australia | 10 | 5 | 0 |
 | New Zealand | 5 | 1 | 0 |
-| Switzerland | 9 | 1 | 0 |
+| Switzerland | 11 | 1 | 0 |
 | Mexico | 3 | 1 | 0 |
 | South Africa | 3 | 2 | 0 |
 | Japan | 3 | 1 | 0 |
@@ -68,6 +70,7 @@ The review includes **925 distinct service records** across all locations, inclu
 | Hong Kong | 1 | 1 | 1 |
 | Taiwan | 1 | 1 | 2 |
 | Thailand | 5 | 0 | 0 |
+| Vietnam | 3 | 1 | 0 |
 | Albania | 2 | 0 | 0 |
 | Bosnia and Herzegovina | 1 | 0 | 0 |
 | Kosovo | 1 | 0 | 0 |
@@ -139,7 +142,7 @@ Use a full state name or a code such as `US-OH`.
 
 | Country | Emails | Forms | Browser or phone |
 | --- | ---: | ---: | ---: |
-| Austria | 5 | 0 | 0 |
+| Austria | 7 | 0 | 0 |
 | Belgium | 3 | 2 | 0 |
 | Bulgaria | 2 | 1 | 0 |
 | Croatia | 2 | 0 | 0 |
@@ -149,7 +152,7 @@ Use a full state name or a code such as `US-OH`.
 | Estonia | 2 | 0 | 0 |
 | Finland | 3 | 3 | 0 |
 | France | 25 | 4 | 0 |
-| Germany | 11 | 4 | 0 |
+| Germany | 17 | 4 | 0 |
 | Greece | 2 | 1 | 0 |
 | Hungary | 2 | 1 | 0 |
 | Iceland | 4 | 0 | 0 |
@@ -174,7 +177,7 @@ Use a full state name or a code such as `US-OH`.
 
 These records are excluded until both coverage and a request route are established.
 
-* **arre.st** — The contact route lists narrow removal conditions. State coverage and a routine opt-out route could not both be verified.
+* **arre.st** — Read 2026-12-29. The operator's terms say it does not remove, delete or edit arrest records, and sending its support form releases it from all claims about them. No page says which states it covers.
 * **Classmates.com** — The policy describes US users and state privacy rights. A current general removal destination could not be independently confirmed for those markets.
 * **Clodura.AI** — Previously indexed contact directories now return 404. A global contact count does not identify current markets.
 * **Fastbase** — Country counts were indexed, but the directories now redirect to a different product and the cited contact policy failed to load.
@@ -187,6 +190,7 @@ These records are excluded until both coverage and a request route are establish
 
 The batch leaves these out unless you choose otherwise. Run `optout-all --everyone` to include those your location allows, or choose one by its full name. A few also hold a California, Oregon or Texas registration and stay in that state's batch.
 
+* Address-Base GmbH & Co. KG
 * Adresskontor GmbH
 * AllPeople
 * AroundDeal
@@ -197,6 +201,7 @@ The batch leaves these out unless you choose otherwise. Run `optout-all --everyo
 * Binary House LLC (Coresignal)
 * Brekiadata, S.L.
 * Camerdata, S.A.
+* cohaga AG
 * ContactOut
 * Corpdata Ltd
 * Data HQ Limited
@@ -213,6 +218,7 @@ The batch leaves these out unless you choose otherwise. Run `optout-all --everyo
 * India Biz Data
 * InfobelPRO
 * Infoempresa Europa, S.L.
+* interfon adress GmbH
 * Kaspr
 * Kerko
 * Kompass International SASU
@@ -222,6 +228,7 @@ The batch leaves these out unless you choose otherwise. Run `optout-all --everyo
 * MoltSets
 * RB Information Services
 * RecordOwl
+* REXAGO Information GmbH
 * Scott's Directories (MacRAE'S)
 * SignalHire
 * Sprouts.ai

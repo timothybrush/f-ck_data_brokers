@@ -34,6 +34,8 @@ PLACES = {
     'spain': ('Spain', 'es_gdpr'),
     'austria': ('Austria', 'at_gdpr'),
     'netherlands': ('Netherlands', 'nl_gdpr'),
+    'sweden': ('Sweden', 'se_gdpr'),
+    'france': ('France', 'fr_gdpr'),
     'uk': ('United Kingdom', 'uk_gdpr'),
     'brazil': ('Brazil', 'lgpd'),
     'australia': ('Australia', 'au_privacy'),
@@ -58,6 +60,7 @@ PLACES = {
     'hong_kong': ('Hong Kong', 'hk_pdpo'),
     'taiwan': ('Taiwan', 'tw_pdpa'),
     'thailand': ('Thailand', 'th_pdpa'),
+    'vietnam': ('Vietnam', 'vn_pdpl'),
     'albania': ('Albania', 'al_124'),
     'bosnia_herzegovina': ('Bosnia and Herzegovina', 'ba_12'),
     'kosovo': ('Kosovo', 'xk_06'),
@@ -119,9 +122,10 @@ US_PLACES = ('california', 'colorado', 'connecticut', 'delaware', 'indiana', 'io
 # India: the DPDP Act, 2023, and the DPDP Rules, 2025, fix no time to erase; rule 14(3) puts an outer limit of ninety days on answering a grievance.
 # Taiwan: Article 13 gives 30 days for a decision on an Article 11 request, extendable by 30 with written reasons.
 # Thailand: section 30 paragraph four gives thirty days to answer an access request; the Act fixes no period for erasure or objection, so thirty days is the reminder interval.
+# Vietnam: Decree 356/2025/ND-CP Article 5(4) gives 2 working days to respond and 20 days to delete, or 30 where a processor or third party must delete too, extendable once by up to 20 days. The reminder waits for the longer ordinary period.
 # South Korea, Singapore and Hong Kong: 30 days is a reminder interval only.
 # Philippines: NPC Advisory No. 2021-01 section 5(E) allows 30 working days to comply, extendable by 15 working days for a complex request with notice; the tool waits 45 days.
-# Spain, Austria and the Netherlands use the EU reminder interval. Article 12(3) counts a calendar month.
+# Spain, Austria, the Netherlands, Sweden and France use the EU reminder interval. Article 12(3) counts a calendar month.
 # Costa Rica: five business days to decide under Article 7. The tool waits 30 days before reminding.
 # Barbados: 21 days to stop direct marketing (section 17). The Bahamas: 40 days under section 11.
 # The Bahamas still lists the 2025 replacement as not in force. Check https://laws.bahamas.gov.bs/cms/legislation/acts_only/not-in-force.html before changing the letter.
@@ -135,6 +139,7 @@ DEADLINE_DAYS = {'ccpa': 45, 'njdpa': 45, 'vcdpa': 45, 'mncdpa': 45, 'ndpa': 45,
                  'hk_pdpo': 30,
                  'tw_pdpa': 30,
                  'th_pdpa': 30,
+                 'vn_pdpl': 30,
                  'al_124': 30,
                  'ba_12': 30,
                  'xk_06': 30,
@@ -202,6 +207,7 @@ LAW_NAME = {
     'hk_pdpo': 'Hong Kong direct marketing opt-out under sections 35G and 35L',
     'tw_pdpa': 'Taiwan PDPA objection to marketing and deletion request',
     'th_pdpa': 'Thailand PDPA access, objection and erasure request (sections 30, 32 and 33)',
+    'vn_pdpl': 'Vietnam Personal Data Protection Law deletion, objection and access request (Law No. 91/2025/QH15)',
     'al_124': 'Albania direct marketing objection and erasure request',
     'ba_12': 'Bosnia and Herzegovina objection to direct marketing',
     'xk_06': 'Kosovo objection to direct marketing and erasure request',
@@ -308,15 +314,17 @@ LAW_TEXT = {
                 "or where my objection prevails, subject to the exceptions in that article. Please explain any reason for retention. "
                 "Under Article 26, please answer free of charge within thirty calendar days of submission or any shorter applicable period.",
     'th_pdpa': 'I live in Thailand and am a data subject under the Personal Data Protection Act, B.E. 2562 (2019). Under section 32(2) I object to your collection, use or disclosure of my personal data for the purpose of direct marketing, and section 32 paragraph two says you may no longer collect, use or disclose it. I withdraw under section 19 any consent I gave you to process it. Under section 33(2), (3) and paragraph three I request that you erase or destroy my personal data, or make it anonymous, and, where you have made it public, inform other data controllers so that they do the same. Under section 30 I request access to and a copy of the personal data you hold about me, how you obtained it, and disclosure where it was obtained without my consent, within the thirty days that section 30 paragraph four allows. If you reject the access request, section 30 requires you to record the rejection and your reasons. Under section 73 I may complain to the expert committee about a failure to comply.',
+    # Article 14(1)(a) of the Law deletes on request where the person accepts the risk and damage it may bring them, so the letter says so.
+    'vn_pdpl': 'I live in Vietnam. The Law on Personal Data Protection No. 91/2025/QH15 also applies to foreign organisations directly involved in or related to processing the personal data of Vietnamese citizens (Article 1(2)). Under Article 14(1)(a) I ask you to delete all personal data you hold about me, and I accept any risk or damage to me that may result. Under Article 4(1)(b) and (d) I withdraw any consent and object to further processing. Under Articles 4(1)(c) and 15(2)(a), please first send me the personal data you hold about me. Article 5 of Decree No. 356/2025/ND-CP requires a reply within 2 working days explaining your procedure, the data within 10 days, an end to processing within 15 days (20 if a processor or third party must also stop) and deletion within 20 days (30 if a processor or third party must also delete), unless you extend once and tell me why. If you cannot delete the data, Article 14(5) requires you to notify me.',
     'policy': 'Under your privacy policy and any privacy law that applies where I live, I request that you delete the personal information you hold about me, stop publishing it, and confirm the action taken or the reason it is declined.',
 }
 
-# Austria and the Netherlands have their own complaint routes. Keep the existing English GDPR wording and reminder interval.
-LAW_NAME['at_gdpr'] = LAW_NAME['nl_gdpr'] = LAW_NAME['gdpr']
-LAW_TEXT['at_gdpr'] = LAW_TEXT['nl_gdpr'] = LAW_TEXT['gdpr']
-DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['nl_gdpr'] = DEADLINE_DAYS['gdpr']
+# Austria, the Netherlands, Sweden and France have their own complaint routes. Keep the existing English GDPR wording and reminder interval.
+LAW_NAME['at_gdpr'] = LAW_NAME['nl_gdpr'] = LAW_NAME['se_gdpr'] = LAW_NAME['fr_gdpr'] = LAW_NAME['gdpr']
+LAW_TEXT['at_gdpr'] = LAW_TEXT['nl_gdpr'] = LAW_TEXT['se_gdpr'] = LAW_TEXT['fr_gdpr'] = LAW_TEXT['gdpr']
+DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['nl_gdpr'] = DEADLINE_DAYS['se_gdpr'] = DEADLINE_DAYS['fr_gdpr'] = DEADLINE_DAYS['gdpr']
 # These send one letter, word for word. Only the complaint route differs, so a letter that went out follows the route for where you live now.
-EU_LETTER = ('gdpr', 'at_gdpr', 'nl_gdpr')
+EU_LETTER = ('gdpr', 'at_gdpr', 'nl_gdpr', 'se_gdpr', 'fr_gdpr')
 
 # Where to complain when a broker refuses. Read from each regulator's own pages.
 REGULATOR = {
@@ -351,7 +359,25 @@ REGULATOR = {
                 'Article 4 limits the act to companies with an establishment in the Netherlands, and to companies outside the EU that offer goods or services '
                 'to people in the Netherlands or monitor their behaviour there. '
                 'See https://www.autoriteitpersoonsgegevens.nl/een-tip-of-klacht-indienen-bij-de-ap and https://wetten.overheid.nl/BWBR0040940 .'),
+    # IMY's complaint pages, its page on the people-search decisions of 3 November 2026, and chapter 6 section 8 of Lag (2018:218).
+    'se_gdpr': ('the Swedish Authority for Privacy Protection (Integritetsskyddsmyndigheten, IMY)',
+                'Under GDPR Article 77, complain to IMY about your own personal data. Attach your request (your letter) and any reply. If you got no answer, wait one month from your request. '
+                'The online form is in Swedish; you can also file by email or post. '
+                'You cannot be anonymous: the company can read your complaint, and it becomes a public document (allmän handling), checked for secrecy before it is given out. '
+                'With protected identity (skyddade personuppgifter), file only by post and say so: Integritetsskyddsmyndigheten, Box 8114, 104 20 Stockholm. '
+                'IMY aims to handle a complaint within three months and does not investigate every one. After three months you can ask in writing whether it will; it must answer within two weeks. '
+                'A people-search site may say its publishing certificate (utgivningsbevis) puts it outside the GDPR. In November 2026 IMY decided that two such sites must follow the right to erasure. '
+                'It judges other sites one by one, so complain anyway. '
+                'See https://www.imy.se/en/individuals/forms-and-e-services/report-incorrect-processing-of-your-personal-data/ , '
+                'https://www.imy.se/privatperson/dataskydd/imys-granskningar-av-soktjanster-ar-avslutade/ and '
+                'https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/lag-2018218-med-kompletterande-bestammelser_sfs-2018-218/'),
     'es_gdpr': ('the Agencia Española de Protección de Datos (AEPD)', 'GDPR Article 77 gives you the right to lodge a complaint. The AEPD says you can complain about a rights request if you asked the company first and its reply was unsatisfactory or it missed the deadline. Include your request and any reply. File online at https://sedeaepd.gob.es/sede-electronica/home or read the AEPD guidance at https://www.aepd.es/preguntas-frecuentes/13-reclamaciones-ante-aepd-y-ante-otros-organismos-competentes/FAQ-1303-puedo-interponer-una-reclamacion-respecto-al-ejercicio-de-los-derechos-de-proteccion-de-datos'),
+    # The CNIL's page on filing a complaint, read 2026-12-29.
+    'fr_gdpr': ('the Commission nationale de l\'informatique et des libertés (CNIL)',
+                'Under GDPR Article 77 you can complain to the CNIL when the company has not answered within one month or did not respect your rights. '
+                'If its reply is incomplete or wrong, contest it with the company first. Write the complaint in French, name the company, give your own name and contact details, '
+                'and attach your request (your letter) and any reply. File online at https://www.cnil.fr/fr/plaintes , which needs an account, '
+                'or by post: CNIL, Service des plaintes, 3 Place de Fontenoy, 75007 Paris. See https://www.cnil.fr/fr/adresser-une-plainte .'),
     'lgpd': ('the Agência Nacional de Proteção de Dados (ANPD)', 'Read https://www.gov.br/anpd/pt-br/canais_atendimento/cidadao-titular-de-dados/denuncia-peticao-de-titular-referente-lgpd . A petition has to name you and include proof that you asked the company first; your letter is that proof. It is filed with a gov.br login. The ANPD says it usually does not reply to each person.'),
     'au_privacy': ('the Office of the Australian Information Commissioner (OAIC)', 'Complain to the company first (your letter is that complaint) and give it 30 days to respond. Then lodge a written complaint at https://www.oaic.gov.au/privacy/privacy-complaints/lodge-a-privacy-complaint-with-us . Name the company, say what happened and when, attach your request and their replies, and say what outcome you want. If the online form does not work, email the downloadable form to oaicintake@oaic.gov.au .'),
     'nz_privacy': ('the Office of the Privacy Commissioner', 'Try to resolve the complaint with the company first (section 74(1)(a)). The Commissioner asks you to allow at least 30 working days and follow up before complaining. A missed access response deadline counts as a refusal under section 69(4)(a). Check for any valid extension first. Keep your request, dated replies and the outcome you want. Start at https://privacy.org.nz/your-rights/making-a-complaint-to-the-privacy-commissioner/complaint-self-assessment/ .'),
@@ -416,6 +442,7 @@ REGULATOR = {
                  "If the response period expired without an answer, you can complain at any time. Provide the request, proof of submission, "
                  "any reply and the provisions you believe were breached. Article 26 bars the administrative route if you chose habeas data."),
     'th_pdpa': ('the Office of the Personal Data Protection Committee (PDPC)', 'Section 73 lets you complain that a controller or processor has breached the Act or a notification made under it. File online at https://complaint.pdpc.or.th , in person, or by post; take the current address from https://www.pdpc.or.th/contact-us/ . Send your request, proof that it was delivered and any reply. An official checks the complaint within 15 days and passes it to an expert committee, which can order the controller to act and impose an administrative fine. Sections 77 and 78 also provide compensation and punitive damages of up to twice that amount.'),
+    'vn_pdpl': ('the specialised personal data protection agency under the Ministry of Public Security (Bộ Công an)', 'Article 4(1)(dd) of Law No. 91/2025/QH15 gives you the right to complain, denounce a violation, sue and claim compensation. Under Article 23(3)(c) and (4) you can notify this agency that your rights were not respected, and it must receive the notice and handle the violation. No complaint form for individuals was confirmed, so ask the Ministry of Public Security for the current route. Keep your request, proof of delivery and any reply.'),
     'policy': ('', 'This tool has no complaint route configured for this location.'),
 }
 
@@ -432,7 +459,7 @@ def covers(place: str, entry: Broker, key: str = '') -> bool:
     if key.startswith('step-') or entry.get('regional'):
         return False
     only = entry.get('only', PLACES)
-    return place in only or (place in ('spain', 'austria', 'netherlands') and 'eu' in only)
+    return place in only or (place in ('spain', 'austria', 'netherlands', 'sweden', 'france') and 'eu' in only)
 
 
 def applicable(law: str) -> str:

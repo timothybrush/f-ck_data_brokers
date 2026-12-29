@@ -143,9 +143,11 @@ def german_letter(profile: Profile, ref: str) -> tuple[str, str]:
         found_by.append('- Weitere E-Mail-Adresse(n): ' + ', '.join(emails[1:]))
     if where(profile):
         found_by.append('- Wohnort: ' + where(profile))
+    own_domain = ['Die Domain ' + profile['own_domain'] + ' wird ausschließlich von mir genutzt. Mein Antrag umfasst daher auch alle Daten zu allen weiteren E-Mail-Adressen, '
+                  'die auf @' + profile['own_domain'] + ' enden, einschließlich Varianten wie name+zusatz@' + profile['own_domain'] + '.'] if profile.get('own_domain') else []
     reply_only = ['Ich verwende ' + profile['email'] + ' ausschließlich für Datenschutzanfragen. Bitte nutzen Sie diese Adresse nur für Ihre Antwort '
                   'und verknüpfen Sie sie nicht mit anderen Daten über mich.'] if profile.get('reply_only') else []
-    return GERMAN_SUBJECT + ref + ']', '\n\n'.join([*GERMAN_REQUEST, '\n'.join(found_by), *reply_only, *GERMAN_CLOSING, profile['name'], 'Referenz: ' + ref])
+    return GERMAN_SUBJECT + ref + ']', '\n\n'.join([*GERMAN_REQUEST, '\n'.join(found_by), *own_domain, *reply_only, *GERMAN_CLOSING, profile['name'], 'Referenz: ' + ref])
 
 
 def first_letter(profile: Profile, broker: Broker, law: str, ref: str, everything: bool | str | None = None) -> tuple[str, str]:

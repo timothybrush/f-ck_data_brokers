@@ -104,12 +104,3 @@ class OwnDomainTests(FdbCase):
         for same in ({}, {'own_domain': '@example.org'}):  # left out or repeated, it stays as the person set it
             self.assertFalse(call(**same)['isError'])
             self.assertEqual(storage.load()['profile']['own_domain'], 'example.org')
-
-    def test_a_german_letter_is_still_the_reviewed_text(self):
-        self.profile(place='eu')
-        self.state['profile']['language'] = 'de'
-        broker = {'name': 'Example Adressen', 'email': 'datenschutz@example.net', 'language': 'de'}
-        body = templates.first_letter(self.state['profile'], broker, 'gdpr', 'req-1a2b3c4d')[1]
-        self.assertIn('Sehr geehrte Damen und Herren', body)
-        self.assertNotIn('Domain', body)
-        self.assertIn('Letters in German do not yet.', self.setup_with('', '', '', '', '', '', '', '', ''))

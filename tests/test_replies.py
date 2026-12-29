@@ -1986,3 +1986,136 @@ class ReplyTests(FdbCase):
         replies.read_reply(self.state, request['ref'], deleted)
         replies.read_reply(self.state, request['ref'], denied)
         self.assertEqual(request['state'], 'done')
+
+    def test_replies_reported_on_issue_199_on_29_december(self):
+        for text, kind in {
+            'We have processed your request and confirmed that we do not hold any personal data associated with this individual.':
+                'no_record',
+            'We have processed your request and confirmed that we do not hold any personal data associated with this individual. '
+            'We have added their details to our suppression list to prevent future data collection.': 'no_record',
+            "Example Audiences' audience data contains no names, email addresses, or other contact details, and nothing in a "
+            'request is matched against it. For that reason, Example Audiences has no means of verifying that any audience '
+            'record relates to the individual(s) identified in your request and cannot give access to, delete, or correct '
+            'their audience data.': 'no_record',
+            'Zu Ihren übermittelten Daten haben wir keine Übereinstimmung gefunden. Eine Löschung ist daher nicht erforderlich.': 'no_record',
+            'in vorbezeichneter Angelegenheit bestätigen wir den Eingang Ihres Anliegens.': 'received',
+            'con le informazioni ricevute non riusciamo a individuare con sufficiente certezza i dati a cui si riferisce la richiesta. '
+            'Può indicarci il recapito a cui è arrivata la comunicazione o, se disponibile, il riferimento della campagna?': 'wants_details',
+            'Our records are organized by address, and we were not able to positively identify you from the information '
+            'provided. To complete your request, please reply to this email with: Your full first and last name / Your '
+            'street address, city, state and ZIP code / Any other addresses you have lived at in the past few years': 'wants_details',
+            'Thank you for contacting us. Our records are organized by address, and we were not able to positively identify '
+            'you from the information provided. To complete your request, please reply to this email with: Your full first '
+            'and last name / Your street address, city, state and ZIP code / Any other addresses you have lived at in the past few years': 'wants_details',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        for text in ('We do not hold any personal data associated with this individual for marketing purposes.',
+                     'We do not hold any personal data associated with this individual, but we hold other records.',
+                     'We have no means of verifying that any audience record relates to you without your address.',
+                     'Wir haben noch keine Übereinstimmung mit Ihren Daten gefunden.',
+                     'Zu Ihren übermittelten Daten haben wir keine Übereinstimmung gefunden. Bitte senden Sie uns Ihre Anschrift.',
+                     'Wenn wir zu Ihren Daten keine Übereinstimmung gefunden haben, melden wir uns.',
+                     'Wir bestätigen den Eingang Ihres Anliegens nicht.',
+                     'Wir bestätigen nicht den Eingang Ihres Anliegens.',
+                     'Wir können den Eingang Ihres Anliegens nicht bestätigen.',
+                     'Può indicarci la sua politica sulla privacy?',
+                     'We are unable to delete your data because it is public record. To appeal, please reply with your name and the reason.',
+                     'If you disagree, please reply with your name and the reason for your appeal.',
+                     'Please reply to this email with any questions.'):
+            self.assertNotIn(replies.classify(text), ('no_record', 'received', 'wants_details'), text)
+
+    def test_a_reply_that_goes_on_after_nothing_matched_stays_open(self):
+        nothing = 'Zu Ihren Daten haben wir keine Übereinstimmung gefunden. '
+        for more in ('Bitte senden Sie uns eine Kopie Ihres Reisepasses.', 'Bitte teilen Sie uns Ihre früheren Wohnorte mit.', 'Wir benötigen Ihren vollständigen Namen.', 'Haben Sie früher unter einem anderen Namen gewohnt?',
+                     'Eine Löschung lehnen wir ab.', 'Ihre E-Mail-Adresse ist in unserer Marketingdatenbank gespeichert.', 'Lediglich Ihre Telefonnummer liegt uns vor.', 'Die manuelle Prüfung dauert bis zu 30 Tage.',
+                     'Ihre Daten werden an unsere Partner übermittelt.', 'Please send us your previous addresses.', 'Mit freundlichen Grüßen, Example GmbH. Ihre Anschrift bleibt gespeichert.'):
+            self.assertEqual(replies.classify(nothing + more), 'unclear', more)
+        self.assertEqual(replies.classify('We cannot process your request. ' + nothing), 'refused')
+        self.assertEqual(replies.classify(nothing + 'Please use our online form to submit your request.'), 'use_form')
+        for text in ('Bei der Prüfung Ihrer Identität haben wir mit den vorliegenden Daten keine Übereinstimmung festgestellt.', 'Zu Ihren Daten haben wir in der Robinsonliste keine Übereinstimmung gefunden.',
+                     'Haben wir zu Ihren Daten keine Übereinstimmung gefunden?', 'Ihre Anschrift haben wir gelöscht. Zu Ihren Daten haben wir keine Übereinstimmung gefunden.',
+                     'Wir haben keine Daten zu Ihrer Person gefunden. Bitte teilen Sie uns Ihre früheren Wohnorte mit.'):
+            self.assertEqual(replies.classify(text), 'unclear', text)
+        self.assertEqual(replies.classify('Guten Tag Avery Exampleton, vielen Dank für Ihre Anfrage. ' + nothing + 'Mit freundlichen Grüßen, Ihr Serviceteam'), 'no_record')
+
+    def test_german_answers_are_read_only_when_every_sentence_is_known(self):
+        nothing, end = 'Zu Ihren übermittelten Daten haben wir keine Übereinstimmung gefunden.', ' Mit freundlichen Grüßen'
+        receipt = 'Hiermit bestätigen wir den Eingang Ihres Antrags.'
+        more = ('Ihre Anfrage wird derzeit geprüft.', 'Ihr Anliegen wird manuell überprüft.', 'Unsere Archive werden derzeit durchsucht.', 'Wir suchen in unseren Archiven.', 'Für eine genaue Suche ist Ihr Geburtsdatum erforderlich.',
+                'Schreiben Sie uns Ihre frühere Anschrift.', 'Antworten Sie auf diese E-Mail mit Ihrem Geburtsdatum.', 'Für Ihr Anliegen gibt es unser Kontaktformular.', 'Eine Passkopie ist Pflicht.', 'Ihre Anschrift bleibt in unserem Bestand.',
+                'Ihre E-Mail-Adresse ist in unserem Verteiler enthalten.', 'Für Ihre E-Mail-Adresse gab es einen Treffer.', 'Die Datenlöschung erfolgt in 30 Tagen.', 'Füllen Sie das beigefügte Antragsformular aus.', 'Ihr Antrag ist unzulässig.')
+        for text in more:
+            for said in (text + ' ' + nothing + end, nothing + ' ' + text + end, nothing + end + ' Max Muster. ' + text, nothing + end + ' PS: ' + text, receipt + ' ' + text, text + ' ' + receipt, receipt + end + ' ' + text):
+                self.assertEqual(replies.classify(said), 'unclear', said)
+        start, name = 'Sehr geehrter Herr Dr. Exampleton, vielen Dank für Ihre E-Mail vom 27. Dezember 2026. ', ' Avery Muster, Example GmbH, Musterstr. 1, 12345 Berlin, Geschäftsführer: Max Muster, Amtsgericht Berlin HRB 1234'
+        self.assertEqual(replies.classify(start + nothing + ' Eine Löschung ist daher nicht erforderlich. Bei Rückfragen stehen wir Ihnen gerne zur Verfügung.' + end + name), 'no_record')
+        self.assertEqual(replies.classify(start + receipt + ' Wir melden uns innerhalb eines Monats bei Ihnen.' + end + name), 'received')
+
+    def test_a_reply_that_asks_for_a_name_only_for_questions_asks_for_nothing(self):
+        for text, kind in (('Your request has been denied because we do not serve your state. To appeal this decision, please reply to this email with your name and case number.', 'refused'),
+                           ('We cannot process your request because the exemption applies. If you have questions about this decision, please reply to this email with your name and case number.', 'refused'),
+                           ('We have completed your deletion request. If you have questions, please reply to this email with your name and case number.', 'done'),
+                           ('We did not find any information about you in our systems. If you have any questions, please reply to this email with your name and postal address.', 'no_record'),
+                           ('Your request has been denied because the data is public. Please reply with your name if you disagree.', 'refused'),
+                           ('Your request has been honored. Please reply with your name if you would like written confirmation.', 'done'),
+                           ('We will write to you when we do not hold any personal data relating to the data subject.', 'unclear'),
+                           ('La sua richiesta è stata rifiutata. Potete indicarci il vostro indirizzo?', 'unclear'), ('I suoi dati sono stati cancellati. Può indicarci il riferimento della sua pratica?', 'unclear'),
+                           ('Non abbiamo dati a suo nome. Può indicarci il recapito utilizzato?', 'unclear'), ('Your request has been denied. Può indicarci il riferimento?', 'refused'),
+                           ('To verify your request, please reply to this email with your date of birth.', 'wants_details')):
+            self.assertEqual(replies.classify(text), kind, text)
+
+    def test_what_your_request_left_out_does_not_undo_nothing_held(self):
+        for text in ('We do not have any records about you. Your request did not include a street address, so we were unable to verify your identity.',
+                     'We do not hold any personal data relating to you. Your request did not include a phone number, so we searched by name and email.',
+                     'Your request has been completed. We hold no personal information about you. Your message did not contain a phone number.',
+                     'Bitte beachten Sie, dass eine Suche unter Ihrem Namen erfolgte. Es wurden keine Daten zu Ihrer Person gefunden.'):
+            self.assertEqual(replies.classify(text), 'no_record', text)
+
+    def test_audience_data_without_names_settles_nothing_beside_anything_they_do_hold(self):
+        audience = "Example's audience data contains no names, email addresses, or other contact details. It has no means of verifying that any audience record relates to you."
+        self.assertEqual(replies.classify(audience), 'no_record')
+        for more, kind in ((' Our marketing database, however, holds your name and email address, and we decline to delete it.', 'refused'), (' You can opt out by using the form at https://example.com/optout.', 'use_form'),
+                           (' Separately, our people search product holds your home address.', 'unclear'), (' We store cookie IDs that may be yours.', 'unclear'), (' Kindly confirm your address.', 'unclear'), (' However, we know your postal address.', 'unclear'), (' Our identity graph contains your name and home address.', 'unclear'),
+                           (' Our records include your phone number.', 'unclear'), (' Your contact details are in the database of our affiliate, Example People.', 'unclear'), (' If you give us a device identifier we can search again.', 'unclear'),
+                           (' A specialist will review your request within 45 days.', 'received'), (' Regards, Example Audiences. Our partner has your address.', 'unclear'), (' If we can identify you, please contact us.', 'unclear'), (' Kind regards, Privacy Team, Example Audiences LLC', 'no_record')):
+            self.assertEqual(replies.classify(audience + more), kind, more)
+
+    def test_words_that_rule_out_a_receipt_never_let_the_reply_close_the_request(self):
+        states = ' We honor privacy requests received from residents of these states: California, Texas and Oregon. '
+        for text in ('We received your request and it is under review.' + states + 'We have not found any records in a first search, and a specialist will review your request within 45 days.',
+                     'Thank you for your request. Request types we processed this month include access and deletion. We will respond to yours within 45 days.' + states):
+            self.assertEqual(replies.classify(text), 'unclear', text)
+
+    def test_your_own_letter_lacking_something_is_not_nothing_held(self):
+        for text in ('Your email does not have any information relating to the data subject. Please resend it with a name and address.', 'We received your letter. Your deletion request does not have any information relating to the data subject.',
+                     'The email you sent does not have any information relating to the data subject.', 'The attached form does not have any information relating to the data subject.'):
+            self.assertNotIn(replies.classify(text), ('no_record', 'done', 'refused'), text)
+        self.assertEqual(replies.classify('We cannot process your request. Your message does not have any information concerning the individual.'), 'refused')
+        self.assertEqual(replies.classify('We have processed your request and confirmed that we do not hold any personal data concerning the individual.'), 'no_record')
+
+    def test_long_replies_with_the_new_words_are_read_in_time(self):
+        for text in ('keine übereinstimmung x. ' + 'a. ' * 30000, 'zu ihren daten keine übereinstimmung x. ' * 2400, 'zu ihren daten haben wir keine übereinstimmung gefunden. ' * 1700):
+            started = time.monotonic()
+            replies.classify(text)
+            self.assertLess(time.monotonic() - started, timed_budget(5, 20), text[:60])
+
+    def test_a_receipt_or_no_match_does_not_hide_what_else_the_reply_says(self):
+        receipt = 'Hiermit bestätigen wir den Eingang Ihres Antrags. '
+        for more in ('Bitte senden Sie uns eine Kopie Ihres Ausweises.', 'Bitte teilen Sie uns Ihre Anschrift mit.', 'Um Ihre Identität zu prüfen, benötigen wir einen Nachweis.',
+                     'Bitte klicken Sie auf den folgenden Link.', 'Bitte nutzen Sie unser Formular.', 'Eine Löschung lehnen wir ab.', 'Ihre Daten wurden gelöscht.',
+                     'Ihre Daten sind bei uns nicht gespeichert.', 'Können Sie uns Ihr Geburtsdatum nennen?', 'Wir verweigern die Auskunft.', 'Ihre Daten bleiben gespeichert.',
+                     'Teilen Sie uns Ihre Telefonnummer mit.', 'Ihre E-Mail-Adresse haben wir entfernt.'):
+            self.assertEqual(replies.classify(receipt + more), 'unclear', more)
+        for more in ('', 'Wir melden uns innerhalb eines Monats bei Ihnen.', 'Bitte haben Sie etwas Geduld.'):
+            self.assertEqual(replies.classify(receipt + more), 'received', more)
+        nothing = 'Zu Ihren Daten haben wir keine Übereinstimmung gefunden. '
+        for more in ('Ihre Anfrage wird weiter bearbeitet.', 'Wir suchen weiter und melden uns.', 'Ihr Antrag ist noch in Bearbeitung.'):
+            self.assertEqual(replies.classify(nothing + more), 'unclear', more)
+        self.assertEqual(replies.classify(nothing + 'Falls Sie noch Fragen haben, melden Sie sich gern.'), 'no_record')
+        for text in ('Zu Ihren Daten haben wir bisher keine Übereinstimmung gefunden.',
+                     'Abbiamo cancellato i suoi dati. Se desidera, può indicarci un altro indirizzo e-mail.', 'Potete indicarci se avete ricevuto la nostra e-mail?',
+                     'Our audience data contains no names, email addresses, or other contact details. Please send us your cookie ID so we can look it up.',
+                     'We hold audience data, but we have no means of verifying that any record relates to you.',
+                     'At this time, Example Maps is subject to state omnibus privacy statutes in Connecticut, Nebraska, and Texas. As described in our Privacy Policy, '
+                     'we honor verified requests to exercise privacy rights received from residents of these states.'):
+            self.assertEqual(replies.classify(text), 'unclear', text)

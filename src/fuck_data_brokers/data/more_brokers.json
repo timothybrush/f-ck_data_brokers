@@ -1246,25 +1246,27 @@
    "email": "info@techsalerator.com",
    "website": "https://techsalerator.com",
    "rights_url": "https://techsalerator.com/dont-sell-my-data",
-   "evidence": "https://techsalerator.com/data/people-and-consumer-contact-data-in-nepal",
+   "evidence": "https://techsalerator.com/data/people-and-consumer-contact-data-in-vietnam",
    "only": [
     "bhutan",
     "nepal",
-    "thailand"
+    "thailand",
+    "vietnam"
    ],
-   "checked": "2026-12-22"
+   "checked": "2026-12-29"
   },
   {
    "name": "Latest Mailing Database",
    "email": "remove@latestdatabase.com",
    "website": "https://www.latestdatabase.com",
    "rights_url": "https://www.latestdatabase.com/opt-out",
-   "evidence": "https://www.latestdatabase.com/bhutan-email-lists",
+   "evidence": "https://www.latestdatabase.com/vietnam-email-lists",
    "only": [
     "bhutan",
-    "thailand"
+    "thailand",
+    "vietnam"
    ],
-   "checked": "2026-12-22"
+   "checked": "2026-12-29"
   },
   {
    "name": "DataLeadSupply",
@@ -1282,12 +1284,13 @@
    "email": "legal@frescodata.com",
    "website": "https://www.frescodata.com",
    "rights_url": "https://www.frescodata.com/privacy-policy/",
-   "evidence": "https://www.frescodata.com/mailing-lists-and-email-lists-by-countries/thailand/",
+   "evidence": "https://www.frescodata.com/mailing-lists-and-email-lists-by-countries/vietnam/",
    "only": [
-    "thailand"
+    "thailand",
+    "vietnam"
    ],
    "business": true,
-   "checked": "2026-12-23"
+   "checked": "2026-12-29"
   },
   {
    "name": "SS Base (Albaly Group Co., Ltd.)",
@@ -1749,7 +1752,7 @@
     "tennessee",
     "us_other"
    ],
-   "checked": "2026-12-04"
+   "checked": "2026-12-29"
   },
   {
    "name": "Local Crime News (United Reporting)",
@@ -3200,6 +3203,156 @@
     "uk"
    ],
    "checked": "2026-12-16"
+  },
+  {
+   "name": "VSG Direktwerbung GmbH",
+   "email": "office@vsgdirekt.at",
+   "website": "https://www.vsgdirekt.at",
+   "rights_url": "https://www.vsgdirekt.at/datenschutz",
+   "evidence": "https://www.vsgdirekt.at/adressen-und-datenschutz",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-29",
+   "language": "de"
+  },
+  {
+   "name": "Hofstetter Partners Direct AG",
+   "email": "info@hofstetter-partners.ch",
+   "website": "https://www.hofstetter-partners.ch",
+   "rights_url": "https://www.hofstetter-partners.ch/datenschutzerklaerung/",
+   "evidence": "https://www.hofstetter-partners.ch/adressdatenbanken/privatadressen/",
+   "only": [
+    "switzerland"
+   ],
+   "checked": "2026-12-29"
+  },
+  {
+   "name": "cohaga AG",
+   "email": "info@cohaga.ch",
+   "website": "https://cohaga.ch",
+   "rights_url": "https://cohaga.ch/rechtliches/datenschutz/",
+   "evidence": "https://cohaga.ch/leadhub/",
+   "only": [
+    "switzerland"
+   ],
+   "business": true,
+   "checked": "2026-12-29"
+  },
+  {
+   "name": "Address-Base GmbH & Co. KG",
+   "email": "datenschutz@address-base.de",
+   "website": "https://www.address-base.de",
+   "rights_url": "https://www.address-base.de/Privatsphaere-und-Datenschutz:_:2.html",
+   "evidence": "https://www.address-base.de/",
+   "only": [
+    "eu",
+    "switzerland"
+   ],
+   "business": true,
+   "checked": "2026-12-29",
+   "language": "de"
+  },
+  {
+   "name": "REXAGO Information GmbH",
+   "email": "info@rexago.de",
+   "website": "https://www.rexago.com",
+   "rights_url": "https://www.rexago.com/de/datenschutz/",
+   "evidence": "https://www.rexago.com/de/firmenadressen-aus-deutschland-oesterreich-und-der-schweiz-kaufen/",
+   "only": [
+    "eu",
+    "switzerland"
+   ],
+   "business": true,
+   "checked": "2026-12-29",
+   "language": "de"
+  },
+  {
+   "name": "GEMINI DIRECT marketing solutions GmbH",
+   "email": "datenschutz@geminidirect.de",
+   "website": "https://geminidirect.de",
+   "rights_url": "https://geminidirect.de/datenschutz/",
+   "evidence": "https://geminidirect.de/agb",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-29",
+   "language": "de"
+  },
+  {
+   "name": "orthdirekt Listmanagement GmbH",
+   "email": "datenschutz@spenderadressen.de",
+   "website": "https://www.spenderadressen.de",
+   "rights_url": "https://www.spenderadressen.de/datenschutz.html",
+   "evidence": "https://www.spenderadressen.de/konditionen.html",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-29",
+   "language": "de"
+  },
+  {
+   "name": "adpublisher AG",
+   "email": "datenschutz@adpublisher.com",
+   "website": "https://www.adpublisher.com",
+   "rights_url": "https://www.adpublisher.com/",
+   "evidence": "https://www.adpublisher.com/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-29",
+   "language": "de"
+  },
+  {
+   "name": "Inside Lead GmbH",
+   "email": "service@inside-lead.com",
+   "website": "https://www.inside-lead.com",
+   "rights_url": "https://www.inside-lead.com/",
+   "evidence": "https://www.inside-lead.com/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-29",
+   "language": "de"
+  },
+  {
+   "name": "vitalox Informationssysteme GmbH",
+   "email": "datenschutz@vitalox.de",
+   "website": "https://www.vitalox.de",
+   "rights_url": "https://www.vitalox.de/datenschutz/",
+   "evidence": "https://www.vitalox.de/datenschutz/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-29",
+   "language": "de"
+  },
+  {
+   "name": "TT Online Marketing GmbH",
+   "email": "datenschutz@trusted-traffic.de",
+   "website": "https://trusted-traffic.de",
+   "rights_url": "https://trusted-traffic.de/datenschutz/",
+   "evidence": "https://trusted-traffic.de/ueber-uns/",
+   "only": [
+    "eu",
+    "switzerland"
+   ],
+   "checked": "2026-12-29",
+   "language": "de"
+  },
+  {
+   "name": "interfon adress GmbH",
+   "email": "datenschutzbeauftragter@interfon-adress.de",
+   "website": "https://interfon-adress.de",
+   "rights_url": "https://interfon-adress.de/datenschutzerklaerung-adressverlag/",
+   "evidence": "https://interfon-adress.de/datenschutzerklaerung-adressverlag/",
+   "only": [
+    "eu",
+    "switzerland"
+   ],
+   "business": true,
+   "checked": "2026-12-29",
+   "language": "de"
   }
  ],
  "regional": {
@@ -4581,7 +4734,25 @@
   "Luna Park Media": "Read 2026-12-23. A Singapore agency that offers Thai B2C leads for campaign work; its privacy policy covers its own site users and names no contact for the people on those leads.",
   "Companydatabase": "Read 2026-12-23. It sells Thai company and factory contact lists; the only contact read is a Gmail address, and nothing on the site takes a privacy request.",
   "Marketing Expert 1": "Read 2026-12-23. It sells Thai consumer and business lists, and describes them as sourced from the same research and surveys other brokers describe; the only contact read is a Gmail address.",
-  "WaveLeads": "Read 2026-12-23. It sells regional B2B contact data with Thailand named among its markets, but no Thailand dataset page with fields and counts was read."
+  "WaveLeads": "Read 2026-12-23. It sells regional B2B contact data with Thailand named among its markets, but no Thailand dataset page with fields and counts was read.",
+  "Sale Leads": "Read 2026-12-27. It sells a 220,000-record Vietnam contact list. Its privacy policy, dated 16 November 2026, covers site visitors, account holders and buyers, not people on the lists it sells, and its rights contact is given only for that site scope.",
+  "Global Email Database": "Read 2026-12-27. It sells a Vietnam email and mobile list of 4,125,263 records. Its privacy policy, dated 29 October 2026, covers only website visitors and customers, says it does not sell visitor or customer data, and gives a support mailbox with no route for people on the sold lists.",
+  "Buy Email Marketing Lists": "Read 2026-12-27. It sells a Vietnam consumer database of 6,336 emails with names, addresses and phones, but its privacy policy is a generic site policy, its contact page gives only a general mailbox, and its opt-out page was missing.",
+  "Reach Gulf Business": "Read 2026-12-27. It sells Vietnam business and consumer email databases, but its privacy-policy link was unreachable and its site gives only a general contact page with no privacy request route.",
+  "Hot Leads Vault": "Read 2026-12-27. It sells Vietnam email leads and its privacy policy describes rights and deletion, but gives only an obfuscated support mailbox and a general contact page, with no privacy-specific request route.",
+  "LocalLeads": "Read 2026-12-27. It sells Vietnamese B2B leads, but its privacy policy, updated 26 September 2026, covers user accounts and business listings only; the removal route it gives is for businesses' own listings, not people on sold data.",
+  "B2B Connection": "Read 2026-12-27. It sells 57,065 Vietnam business records including emails and Google Maps listings. Its privacy policy, last updated 1 April 2026, covers buyers, sample requesters and site visitors only, and its contact route is a general mailbox.",
+  "DataSN": "Read 2026-12-27. It sells 107,641 Vietnam business yellow-pages records, but its privacy policy, last updated 19 December 2017, covers site users and visitors only and provides no opt-out route for listed businesses.",
+  "Mailing List Store": "Read 2026-12-27. It sells Vietnam email lists of more than 500,000 records; its privacy-policy link redirects to the homepage with no policy, and its contact page gives only phone, messaging and a general form, with no privacy request route.",
+  "ĐúngKhách": "Read 2026-12-27. It sells more than 450,000 Vietnamese company contact records, but its privacy-policy and terms links both point to the contact section and there is no readable privacy policy or rights request route.",
+  "Liebetrau Listservice (RAD Rheinische Agentur für Direktmarketing GmbH)": "Read 2026-12-29. A German list broker that rents out other companies' customer addresses. Its consumer page asks who sent the mailing and passes the request on to the company that keeps the address, so a letter belongs with that company.",
+  "CRIF GmbH (Austria, address publisher)": "Read 2026-12-29. It also passes addresses to clients for marketing, but takes every objection at the address it uses for credit reporting, which this tool does not cover.",
+  "Dun & Bradstreet Austria GmbH": "Tried 2026-12-29. Its 2022 notice says it trades addresses for advertising, but its current privacy page could not be read, so the address for requests is not confirmed.",
+  "eXotargets Data Network GmbH": "Read 2026-12-29. Its privacy page says it has no address or marketing databases of its own, works with other companies' databases, and passes requests on to the company responsible.",
+  "PROLEAGION GmbH": "Read 2026-12-29. It sells consumer addresses from its own database, but its privacy page covers only visitors to its website and gives only a general address. Mesa Click and Now Marketing stayed out for the same reason.",
+  "Traffego GmbH": "Read 2026-12-29. It runs prize draws under its clients' brands and hands the entries to the client and to partners named when the person agrees. It says it sells no lists.",
+  "Smash Online GmbH": "Read 2026-12-29. It sends advertisers' emails to its own subscribers, and its privacy page says details go to named sponsors only when the person has agreed. Its pages do not say it sells or rents out the addresses.",
+  "Green Heads Online-Performance GmbH": "Read 2026-12-29. It sends advertisers' emails to its own subscribers, and its privacy page says details go to named sponsors only when the person has agreed. Its pages do not say it sells or rents out the addresses."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",

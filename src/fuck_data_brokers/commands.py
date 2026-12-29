@@ -131,7 +131,7 @@ def do_setup(state: State, mail: str | None = None, remember: bool = False) -> N
              else '\nLetters give brokers only ' + ', '.join(known) + ' to find you by, and are sent from ' + saved['email'] + ', which they are asked not to add to your records.' if saved.get('reply_only')
              else ('\nLetters will list both email addresses so brokers can find either one.' if len(known) == 2 else '\nLetters will list all ' + str(len(known)) + ' email addresses so brokers can find any of them.') * ('email2' in saved)))
     if saved.get('own_domain') and saved['place'] not in regions.PLACES:
-        print('Letters also ask for records under any other address at ' + saved['own_domain'] + '.' + ' Letters in German do not yet.' * (saved.get('language') == 'de'))
+        print('Letters also ask for records under any other address at ' + saved['own_domain'] + '.')
     rewritten = tracker.redraft(state)
     if saved['place'] in regions.PLACES:
         print('\n' + regions.TIP)
@@ -150,7 +150,7 @@ def do_setup(state: State, mail: str | None = None, remember: bool = False) -> N
 def do_language(state: State, language: str) -> None:
     profile = person.need_profile(state)
     if language == 'de' and person.law_of(state) not in templates.GERMAN_LAWS:
-        raise errors.Oops('The German letter is only for people who chose the European Union, Austria or the Netherlands in setup. Letters for the place you chose stay as they are.')
+        raise errors.Oops('The German letter is only for people who chose the European Union, Austria, the Netherlands, Sweden or France in setup. Letters for the place you chose stay as they are.')
     profile.pop('language', None)
     if language == 'de':
         profile['language'] = language
@@ -172,8 +172,8 @@ def do_import(state: State) -> None:
 
 BROKER_REGIONS = {
     'Africa': {'south_africa'},
-    'Asia': {'india', 'nepal', 'bhutan', 'israel', 'japan', 'turkey', 'south_korea', 'singapore', 'hong_kong', 'taiwan', 'thailand', 'china', 'macao', 'philippines'},  # Türkiye with Israel under Western Asia, as the UN M49 regions place them
-    'Europe': {'eu', 'spain', 'austria', 'netherlands', 'uk', 'switzerland', 'albania', 'bosnia_herzegovina', 'kosovo', 'montenegro', 'north_macedonia', 'serbia', 'ukraine', 'moldova'},
+    'Asia': {'india', 'nepal', 'bhutan', 'israel', 'japan', 'turkey', 'south_korea', 'singapore', 'hong_kong', 'taiwan', 'thailand', 'vietnam', 'china', 'macao', 'philippines'},  # Türkiye with Israel under Western Asia, as the UN M49 regions place them
+    'Europe': {'eu', 'spain', 'austria', 'netherlands', 'sweden', 'france', 'uk', 'switzerland', 'albania', 'bosnia_herzegovina', 'kosovo', 'montenegro', 'north_macedonia', 'serbia', 'ukraine', 'moldova'},
     'North America': {*laws.US_PLACES, 'quebec', 'canada_other', 'mexico', 'costa_rica', 'el_salvador', 'nicaragua', 'panama', 'dominican_republic', 'jamaica', 'barbados', 'bahamas',
                       'belize', 'guatemala', 'honduras', 'trinidad_tobago'},
     'Oceania': {'australia', 'new_zealand'},
@@ -577,7 +577,7 @@ def do_reply(state: State, ref: str | None = None, file: str | None = None) -> N
                              'Which request is this about (the req-... reference in the subject line; "find" with the company\'s name shows it)')
         number = prompts.menu_number(answer, len(maybe))
         ref = maybe[number - 1] if number else answer
-    result = replies.read_reply(state, ref, text)
+    result = replies.read_reply(state, ref, text, sender=inbound.saved_sender(Path(file)) if file else '')
     print('\n' + result['broker'] + ': ' + result['meaning'])
     if result['answer']:
         answer = result['answer']
