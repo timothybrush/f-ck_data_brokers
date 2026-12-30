@@ -149,6 +149,15 @@ def password(profile: Profile, protocol: str, options: dict[str, Any] | None = N
         raise errors.Oops('The saved mail password is missing or unreadable. Run setup --mail again.') from None
 
 
+def sendable(password: str) -> str:
+    """The password, if a mail server can be given it. Python's mail sign-in takes only plain characters, and its own
+    error for any other names that character, which an assistant or a log would then hold."""
+    if not password.isascii():
+        raise errors.Oops('That mail password has a character this tool cannot sign in with, such as an accented letter or a special space. '
+                          'It was not sent. Copy the app password again, or make a new one.')
+    return password
+
+
 def configure(profile: Profile, transport: str, remember: bool) -> None:
     if transport == 'clear':
         save({})

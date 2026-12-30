@@ -10,7 +10,7 @@ import ssl
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import cli, commands, errors, inbound, mailsettings, outbound, prompts, storage, tracker, vault
+from fuck_data_brokers import cli, commands, errors, inbound, mailsettings, mcp_server, outbound, prompts, storage, tracker, vault
 
 from .support import FdbCase
 
@@ -93,6 +93,24 @@ class MailSettingsTests(FdbCase):
             mailsettings.save({})
             keychain.assert_called_with(old, 'clear')
             self.assertFalse(mailsettings.load())
+
+    def test_a_password_mail_sign_in_cannot_take_stops_before_connecting_and_is_never_quoted(self):
+        self.sent_request('california')
+        self.state['profile']['email'] = 'avery@gmail.com'
+        storage.save(self.state)
+        for odd in ('\u00e4', '\u00a0'):
+            with self.subTest(odd=ascii(odd)), mock.patch.dict(os.environ, {'FDB_SMTP_PASS': 'abc' + odd + 'def'}), \
+                    mock.patch('smtplib.SMTP_SSL') as smtp, mock.patch('smtplib.SMTP') as plain, mock.patch('imaplib.IMAP4_SSL') as imap:
+                with self.assertRaises(errors.Oops) as sending:
+                    outbound.smtp_send(self.state['profile'], [])
+                answer = mcp_server.answer_to({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'fdb_check_inbox', 'arguments': {}}})
+                self.assertTrue(answer['result']['isError'])
+                for said in (str(sending.exception), answer['result']['content'][0]['text']):
+                    self.assertIn('Copy the app password again', said)
+                    self.assertNotIn(odd, said)
+                    self.assertNotIn('position', said)
+                for connection in (smtp, plain, imap):
+                    connection.assert_not_called()
 
     def test_invalid_mail_settings_never_fall_back_to_direct_mail(self):
         for settings in ({'transport': 'unknown'}, {'transport': 'graph'}, {'transport': 'smtp', 'SMTP': 5}):

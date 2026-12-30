@@ -120,7 +120,7 @@ def smtp_send(profile: Profile, items: Iterable[dict[str, Any]], password: str |
     options = mailsettings.endpoint(profile, 'SMTP')
     host, port = options['host'], options['port']
     context, implicit = mailsettings.context(options), options['implicit']
-    password = password or mailsettings.password(profile, 'SMTP', options)
+    password = mailsettings.sendable(password or mailsettings.password(profile, 'SMTP', options))
     with (smtplib.SMTP_SSL(host, port, local_hostname='localhost', timeout=60, context=context) if implicit
           else smtplib.SMTP(host, port, local_hostname='localhost', timeout=60)) as server:  # your computer's name is never given; outlook.com also refuses some names
         if not implicit:

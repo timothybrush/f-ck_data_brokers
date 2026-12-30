@@ -578,7 +578,7 @@ def inbox(state: State, password: str | None = None, connect: Callable[..., imap
             return out
         host = imap_host(profile)
         options = mailsettings.endpoint(profile, 'IMAP')
-        password = password or mailsettings.password(profile, 'IMAP', options)
+        password = mailsettings.sendable(password or mailsettings.password(profile, 'IMAP', options))
         with reach(connect, host, options) as box:
             box.login(options['user'], password)
             folders = [(name, imap_folder(name)) for name in mail_folders()]
