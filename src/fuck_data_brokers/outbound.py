@@ -54,6 +54,21 @@ def sending_limit(answer: object) -> bool:
     return 400 <= (code or 0) < 500 or bool(re.search(LIMIT_WORDS, text, re.I))
 
 
+# Some servers say it in words only ("553 Sender address rejected: not owned by user ..."), and some put a policy code on an
+# address that does not exist ("550 5.7.1 ...: Recipient address rejected: User unknown").
+SENDER_REFUSED = r'\bsender (?:address )?(?:rejected|refused|verif)|\bnot owned by user\b|\brelay(?:ing)? (?:access )?denied\b|\bsend as this sender\b'
+NO_SUCH_ADDRESS = r'\buser unknown\b|\bunknown user\b|\bno such (?:user|recipient|mailbox|address)\b|\bmailbox (?:is )?(?:disabled|not found)\b|\bmailbox owner has changed\b|\bdoes not exist\b|\b(?:unknown|invalid) recipient\b|\brecipient (?:is )?(?:unknown|invalid|not found)\b|\bundeliverable address\b|\bmailbox unavailable\b'
+
+
+def not_the_address(answer: object) -> bool:
+    """A refusal that is not about the broker's address: X.7.x is the server's policy, X.1.7 and X.1.8 are the sender (RFC 3463).
+    Postfix says these at the recipient too, for example when your account may not send from a per-broker address."""
+    text = server_words(answer[1]) if isinstance(answer, tuple) and len(answer) == 2 else ''
+    if not text or sending_limit(answer):
+        return False
+    return bool(re.search(SENDER_REFUSED, text, re.I) or re.match(r'#?5\.1\.[78]\b', text) or re.match(r'#?5\.7\.\d', text) and not re.search(NO_SUCH_ADDRESS, text, re.I))
+
+
 def limited(problem: BaseException) -> bool:
     """Whether an error from the mail server is the provider's sending limit."""
     if isinstance(problem, smtplib.SMTPRecipientsRefused):
@@ -112,7 +127,7 @@ def smtp_send(profile: Profile, items: Iterable[dict[str, Any]], password: str |
     The connection is encrypted and the server's identity is checked before the password is given.
     `sent` is called after each email the server accepts, so a failure half way never causes a second copy,
     with bounced=True for one whose address the server says does not exist, and with the server's words in `refused`
-    for one it will not take now (spam, a full mailbox); the rest still go."""
+    for one it will not take now (spam, a full mailbox, a sender it does not accept); the rest still go."""
     if not smtp_host(profile):
         raise errors.Oops('This tool does not know the sending server for ' + (addresses.email_domain(profile['email']) or 'your address') + '. Your provider\'s help pages list it (search its name and "SMTP server"). '
                    'Type it when "send" asks, or set FDB_SMTP_HOST to it. No server or app password? Use the send page instead; it needs nothing.')
@@ -146,7 +161,7 @@ def smtp_send(profile: Profile, items: Iterable[dict[str, Any]], password: str |
                 # Some servers close the connection with the refusal; smtplib then says only "please run connect() first".
                 raise errors.Oops('Your mail server refused a letter with "' + said + '" and closed the connection. That letter is still queued, '
                                   'and nothing after it was tried. Run "send" again: the others go first.') from None
-            if mailbox_full(refused.get(item['to'])):
+            if mailbox_full(refused.get(item['to'])) or not_the_address(refused.get(item['to'])):
                 not_now = refused[item['to']][1]  # type: ignore
             if not_now is not None:
                 said, in_a_row = server_words(not_now) or 'no reason given', in_a_row + 1

@@ -963,9 +963,11 @@
    "rights_url": "https://www.saz.com/de/datenschutz",
    "evidence": "https://www.saz.com/de/direct-marketing-services/address-services",
    "only": [
+    "eu",
     "switzerland"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-30",
+   "language": "de"
   },
   {
    "name": "Moneyhouse (Neue Zürcher Zeitung AG)",
@@ -5026,6 +5028,36 @@
    "preferred": true,
    "checked": "2026-12-24",
    "why": "CoreLogic is now Cotality. https://www.cotality.com/legal/privacy-policy takes requests to know, delete, correct and opt out through this portal, or by phone for California residents. The registry lists a mailbox for state regulators."
+  },
+  "ca-1101": {
+   "name": "BDO GCI, LLC",
+   "rights_url": "https://form.bdo.com/",
+   "preferred_page": true,
+   "checked": "2026-12-30",
+   "why": "California lists the company's home page, which has no form. https://www.bdo.com/do-not-sell-my-personal-information sends privacy requests to BDO GCI to this form. Keep the registry email."
+  },
+  "ca-1069": {
+   "name": "Collective Data Solutions, LLC",
+   "rights_url": "https://www.collectivedata.io/opt-out-do-not-sell-request-process/",
+   "preferred_page": true,
+   "checked": "2026-12-30",
+   "why": "California lists the company's home page, which has no form. This page, the one Oregon lists, has it. Keep the registry email."
+  },
+  "ca-1267": {
+   "name": "Buxton Company, LLC",
+   "email": "consumerprivacy@buxtonco.com",
+   "rights_url": "https://www.audiense.com/legal/consumer-personal-information-requests/",
+   "preferred": true,
+   "checked": "2026-12-30",
+   "why": "https://www.buxtonco.com/privacy now opens the policy of Audiense, which lists Buxton as its own and takes consumer requests on this form. The form asks for copies of two forms of identification, one of them government-issued, so the registry email stays the way in."
+  },
+  "or-data-00421": {
+   "name": "DB SUB, LLC",
+   "email": "privacy@partech.com",
+   "rights_url": "https://datagrail.bridg.com/",
+   "preferred": true,
+   "checked": "2026-12-30",
+   "why": "The page the registry lists opens https://www.bridg.com/privacy-policy, which names DB Sub, LLC and takes privacy requests through this request center or by phone. It answers a request sent by email with the way to its request center, so the registry email stays."
   }
  },
  "same": {

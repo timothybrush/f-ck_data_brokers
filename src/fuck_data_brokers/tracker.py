@@ -285,6 +285,8 @@ def send_all(state: State, limit: int = 20, password: str | None = None, interac
             done.append(item['ref'])
         else:
             done.extend(records.clear_mail(state, lambda m: m['ref'] == item['ref'] and m['label'] == item['label']))
+            if item['label'] != 'reminder':
+                request['answered_at'] = clock.now()  # a reply that came before anyone could read it answers nothing
         storage.save(state)
 
     settings = mailsettings.load(profile)

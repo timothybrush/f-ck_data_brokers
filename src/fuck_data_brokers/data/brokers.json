@@ -7591,8 +7591,10 @@
   },
   "more-saz-services-ag": {
    "email": "datenschutz.ch@saz.com",
+   "language": "de",
    "name": "SAZ Services AG",
    "only": [
+    "eu",
     "switzerland"
    ],
    "rights_url": "https://www.saz.com/de/datenschutz",

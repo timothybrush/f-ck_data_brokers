@@ -133,6 +133,8 @@ def run_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         raise errors.Oops('Use the CLI for OAuth mail. No mailbox access was attempted.')
     if name not in ('fdb_import_brokers', 'fdb_routine'):  # these two bring the list up to date themselves, and say what came new
         roster.keep_current(state)
+    if name in ('fdb_write_letters', 'fdb_forms') and person.need_profile(state) and not state['brokers']:
+        roster.load_brokers(state)  # as the letters command does: without a list it wrote nothing and did not say why
     if reads and not os.environ.get('FDB_SMTP_PASS'):
         raise errors.Oops('Mailbox access from an assistant needs FDB_SMTP_PASS. Saved credentials are for the CLI only.')
     simple = {

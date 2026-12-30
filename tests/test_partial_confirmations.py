@@ -74,6 +74,7 @@ class PartialConfirmationTests(FdbCase):
                       'Von: {0} <{0}>\nGesendet: Dienstag, 8. Dezember 2026 20:05', 'Am 09.12.2026 um 20:03 schrieb {0}:',
                       'Le jeu. 10 déc. 2026 à 20:01, <{0}> a écrit :', 'Il 10/12/2026 20:01, {0} ha scritto:',
                       'Da: {0} <{0}>\nInviato: giovedì 10 dicembre 2026 20:01', 'De: [{0}]\nEnviado: 9/12/2026, 20:01',
+                      'Original request from {0}:', 'Original message from <{0}>:',
                       'Från: {0} <{0}>\nSkickat: den 15 december 2026 20:00\n[You don\'t often get email from {0}. Learn why]'):
             quoted = '\n\n' + quote.format(FIRST) + '\n'
             self.request.update(state='sent', answers=[])
@@ -84,6 +85,14 @@ class PartialConfirmationTests(FdbCase):
             result = replies.read_reply(self.state, self.request['ref'], FIRST_ONLY + quoted)
             self.assertEqual(result['answer']['kind'], 'partial', quote)
             records.clear_mail(self.state, lambda item: True, sent=False)
+
+    def test_the_original_request_line_is_not_the_address_they_searched(self):
+        # Issue 199: nothing was found for "the contact details provided", and the line above the quoted letter named one address.
+        nothing = 'We were unable to locate any records associated with the contact details provided.'
+        for quote in ('Original request from ' + FIRST + ':', 'Original request from <' + FIRST + '>:'):
+            self.request.update(state='sent', answers=[])
+            result = replies.read_reply(self.state, self.request['ref'], nothing + '\n\n' + quote + '\n' + self.request['body'])
+            self.assertEqual((result['kind'], result['answer'], self.request['state']), ('no_record', None, 'no_record'), quote)
 
     def test_a_footer_saying_where_the_mail_was_sent_names_no_address(self):
         # Issue 199: a mailing program's footer repeats the address the reply was delivered to. Read as the broker's

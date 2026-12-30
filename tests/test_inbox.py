@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import clock, commands, errors, inbound, person, replies, tracker
+from fuck_data_brokers import clock, commands, errors, inbound, person, records, replies, tracker
 
 from .support import FdbCase
 
@@ -688,6 +688,47 @@ class InboxTests(FdbCase):
         self.assertEqual([r['state'] for r in (first, second, third, fourth, fifth)], ['acknowledged', 'acknowledged', 'answered', 'answered', 'answered'])
         self.assertEqual([item['answer'] for item in found], [None, None, found[2]['answer'], found[3]['answer'], found[4]['answer']])
         self.assertTrue(all(item['answer'] for item in found[2:]), 'a real demand or refusal still gets its answer')
+
+    def test_a_canned_refusal_right_after_your_answer_sets_off_no_final_notice(self):
+        """Issue 199: the broker's system refused the answer itself, in the minute it arrived. Its own later refusal still counts."""
+        request = self.sent_request('california')
+        sender = 'privacy@' + self.state['brokers'][request['broker']]['email'].split('@')[1]
+        self.assertTrue(replies.read_reply(self.state, request['ref'], 'We cannot process your request.')['answer'])
+        records.clear_mail(self.state, lambda item: item['ref'] == request['ref'])
+        request['answered_at'] = went = clock.now()
+
+        def refusal(ident, received, date):
+            headers = {name: email.utils.formatdate(when) if name == 'Date' else 'from mx.example by mail.example; ' + email.utils.formatdate(when)
+                       for name, when in (('Received', received), ('Date', date)) if when}
+            return self.raw_mail(sender, 'Re: ' + request['subject'], 'We cannot process your request.', ident, headers=headers)
+        # The provider's own line counts, never the date the sender wrote.
+        box = {b'1': refusal('<quick@example.com>', went + 30, went + 9 * 86400)}
+        self.assertEqual(self.look(box), [(request['ref'], 'refused')])
+        self.assertEqual((request['state'], records.unsent(self.state)), ('answered', []))
+        self.assertNotIn('final_notice', request['answers'])
+        box[b'2'] = refusal('<slow@example.com>', went + 2 * 86400, went + 30)
+        self.assertEqual(self.look(box), [(request['ref'], 'refused')])
+        self.assertEqual((request['state'], 'final_notice' in request['answers']), ('refused', True))
+
+    def test_mail_from_a_request_platform_counts_only_with_the_reference(self):
+        request = self.sent_request('california')
+        for number, sender in enumerate(('no-reply@' + 'm.ketch.com', 'no-reply@' + 'trustcenter.to')):
+            request.update(state='sent', answers=[])
+            name = self.state['brokers'][request['broker']]['name']
+            box = {b'1': self.raw_mail(sender, name + ' privacy request', 'Your personal information has been deleted.', '<plain-%d@example.com>' % number)}
+            self.look(box)
+            self.assertEqual(request['state'], 'sent', sender)
+            box[b'2'] = self.raw_mail(sender, 'Request ' + request['ref'], 'Your personal information has been deleted.', '<ref-%d@example.com>' % number)
+            self.look(box)
+            self.assertEqual(request['state'], 'done', sender)
+
+    def test_when_a_mail_came_in(self):
+        import email.policy
+        for line, when in (('by mail.example; Mon, 30 Nov 2026 10:00:00 +0000\nReceived: by other.example; Mon, 30 Nov 2026 09:00:00 +0000', 1796032800),
+                           ('by mail.example; Mon, 30 Nov 2026 10:00:00 -0000', 1796032800), ('by mail.example; Mon, 30 Nov 2026 10:00:00', 1796032800),
+                           ('by mail.example;\n Mon, 30 Nov 2026 12:00:00 +0200 (EET)', 1796032800), ('by mail.example with no date\nDate: Mon, 30 Nov 2026 10:00:00 +0000', 0),
+                           ('by mail.example; not a date', 0), ('by mail.example; Mon, 99 Nov 9999999 10:00:00', 0), ('by mail.example; Mon, 30 Nov 2026 10:00:00 +9999999999999', 0)):
+            self.assertEqual(inbound.arrived_at(email.message_from_string('Received: ' + line + '\n\nx', policy=email.policy.default)), when, line)
 
     def test_inbox_reads_multiple_headerless_messages_without_blocking_or_repeating(self):
         request = self.sent_request('california')

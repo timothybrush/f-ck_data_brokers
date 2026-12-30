@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import calendar
 import email
 import email.policy
 import email.utils
@@ -85,7 +86,8 @@ DAEMONS = ('mailer-daemon', 'postmaster')
 # out with: both went to that broker only.
 # OneTrust, Forgetmenaut (fmnotify.com), DataGrail and datasubject.com often quote no reference, only the broker's name
 # ("On behalf of X", "A message from X"): such a notice is listed for you to read and changes nothing.
-PLATFORMS = ('trustsuperset.com', 'zendesk.com', 'atlassian.net', 'servicetitan.com', 'onetrust.com', 'fmnotify.com', 'datagrail.io', 'datasubject.com', 'transcend.io')
+# trustcenter.to is Concord's (https://www.concord.tech/docs/setting-up-trust-center-domain).
+PLATFORMS = ('trustsuperset.com', 'zendesk.com', 'atlassian.net', 'servicetitan.com', 'onetrust.com', 'fmnotify.com', 'datagrail.io', 'datasubject.com', 'transcend.io', 'ketch.com', 'trustcenter.to')
 # Hosts where a broker's page or form sits on a service many companies use. The service writes for all of them, so its
 # domain, or the broker's corner of it, is not the broker's own.
 HOSTED = ('saymine.io', 'termly.io', 'trustarc.eu', 'privacypillar.com', 'usepylon.com', 'slack.com', 'salesforce-sites.com', 'google.com')
@@ -201,6 +203,16 @@ def automatic_reply(message: Message) -> bool:
     if any(str(value).split(';', 1)[0].strip().lower() == 'auto-replied' for value in message.get_all('Auto-Submitted') or ()):
         return True
     return any(str(value).strip().lower() == 'yes' for value in message.get_all('X-Autoreply') or ())
+
+
+def arrived_at(message: Message) -> float:
+    """When a mail came in, by the top Received line, which your provider writes; 0 when that says no time. The date the sender
+    wrote says nothing certain."""
+    try:  # no zone, and "-0000", are UTC here, never this computer's own time
+        parts = email.utils.parsedate_tz(str(message['Received'] or '').rpartition(';')[2].strip())
+        return max(0, calendar.timegm((*parts[:6], 0, 0, 0)) - (parts[9] or 0)) if parts else 0
+    except Exception:  # a date no parser takes says nothing about when it came
+        return 0
 
 
 def passed_for(top: str) -> list[str]:
@@ -445,7 +457,7 @@ def read_message(state: State, profile: Profile, sent: dict[str, Request], mine:
     theirs = writes_for(broker, sender) or platform(sender) and (ref in full or threaded or by_number and named_request(
         state, {ref: sent[ref]}, str(message['From']) + '\n' + str(message['Subject']) + '\n' + body[:3000]) == ref)
     if bounce or addresses.plain_domain(sender) and theirs:
-        return replies.read_reply(state, ref, text, automatic=automatic, sender=vouched)
+        return replies.read_reply(state, ref, text, automatic=automatic, sender=vouched, arrived=arrived_at(message))
     return {'ref': ref, 'broker': broker['name'], 'kind': 'stranger', 'answer': None, 'meaning': 'A reply came from ' + (sender or 'an unknown address') + ', which is not the broker\'s own address, so I changed nothing. Read it yourself; if it is theirs, paste it with "reply".'}
 
 

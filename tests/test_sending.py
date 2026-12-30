@@ -10,7 +10,7 @@ import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import commands, errors, laws, mcp_server, menu, outbound, pages, person, prompts, roster, storage, templates, tracker
+from fuck_data_brokers import clock, commands, errors, laws, mcp_server, menu, outbound, pages, person, prompts, records, replies, roster, storage, templates, tracker
 
 from .support import FdbCase, REGISTRY
 
@@ -382,6 +382,37 @@ class BrokerAddressTests(FdbCase):
         self.assertEqual((tried, stopped), (to, ''))
         self.assertEqual([r['state'] for r in made], ['draft', 'draft', 'sent', 'sent', 'sent'], 'a full mailbox is not a dead address either')
         self.assertTrue(outbound.sending_limit((550, b'5.2.2 Submission quota exceeded')), 'some providers use this code for your own quota')
+
+    def test_the_time_an_answer_went_out_is_kept(self):
+        # A refusal that came before it, or within minutes, answers nothing (issue 199). A reminder is no answer.
+        request = self.sent_request('california')
+        os.environ['FDB_SMTP_HOST'] = 'smtp.example.com'
+        records.queue(self.state, self.state['profile'], self.state['brokers'][request['broker']], request['ref'], 'reminder', 'A reminder', 'Please answer.')
+        self.assertEqual(len(self.send_refusing({})[1]), 1)
+        self.assertNotIn('answered_at', request)
+        self.assertTrue(replies.read_reply(self.state, request['ref'], 'We cannot process your request.')['answer'])
+        self.assertNotIn('answered_at', request)
+        self.send_refusing({})
+        self.assertAlmostEqual(request['answered_at'], clock.now(), delta=60)
+
+    def test_a_sender_your_mail_server_does_not_accept_marks_no_broker_address_dead(self):
+        """Postfix gives its answer about the sender at the recipient (smtpd_delay_reject), the step at which a server says an
+        address does not exist. With a per-broker address the account may not send from, every broker was marked dead."""
+        made, to = self.five_letters()
+        words = b'5.7.1 <example-broker-1@optout.example.net>: Sender address rejected: not owned by user avery@example.com'
+        tried, _, stopped = self.send_refusing({address: smtplib.SMTPRecipientsRefused({address: (553, words)}) for address in to})
+        self.assertEqual(tried, to[:3], 'the same refusal three times in a row stops the run')
+        self.assertIn('not owned by user', stopped)
+        self.assertEqual([r['state'] for r in made], ['draft'] * 5)
+        self.assertFalse(any('bounced_to' in r for r in made))
+        self.assertEqual(self.send_refusing({})[0], to[3:] + to[:3], 'once the sender is accepted, every letter goes')
+        self.assertFalse(outbound.not_the_address((550, b'5.1.1 The email account that you tried to reach does not exist')))
+        self.assertFalse(outbound.not_the_address((550, b'5.7.1 Daily sending quota exceeded')), 'a sending limit still stops the run at once')
+        for code, words, keeps in ((553, 'Sender address rejected: not owned by user avery@example.com', True), (550, 'Sender verify failed', True), (550, '#5.7.1 Sender rejected', True),
+                                   (554, '<privacy@broker.example>: Relay access denied', True), (550, '5.1.7 Invalid address', True), (550, '5.7.1 Access denied', True), (550, '5.1.8 Access denied, bad outbound sender', True),
+                                   (550, '5.7.1 <privacy@broker.example>: Recipient address rejected: User unknown', False), (550, '5.7.13 Mailbox disabled', False),
+                                   (550, '5.7.17 Mailbox owner has changed', False), (550, '5.7.1 Invalid recipient', False), (550, '5.1.8 Domain of sender address does not exist', True), (550, 'No such user here', False), (550, '5.1.10 Recipient address has null MX', False)):
+            self.assertEqual(outbound.not_the_address((code, words.encode())), keeps, words)
 
     def test_three_refusals_in_a_row_stop_the_run_and_the_next_one_starts_with_other_letters(self):
         made, to = self.five_letters()

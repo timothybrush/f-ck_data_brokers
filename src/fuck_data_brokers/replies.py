@@ -8,7 +8,7 @@ from collections.abc import Iterable, Sequence
 from typing import Any
 
 from . import addresses, clock, errors, formcheck, inbound, laws, outbound, person, records, regions, registry, storage, telecom, templates, tracker
-from .shapes import Profile, Request, State
+from .shapes import Broker, Profile, Request, State
 
 
 # A listing can disappear while the broker still keeps the data (issue 157).
@@ -209,6 +209,29 @@ NOTHING_LOCATED = (
     r'|\b(?:we|i|but|and) do not have (?:these|those|your) (?:personal )?(?:details|data|information|records?) (?:in|on|within) our (?:systems?|records|databases?|files)'
     r'|\b(?:we|i) have not been able to (?:locate|find|identify)(?: or (?:locate|find|identify|verify))? any personal(?:ly identifiable)? (?:information|data) (?:associated with|relating to|about|on) you)'
     r'(?: (?:in|on|within) (?:our|its|their) (?:systems?|records|databases?|files))?(?= *(?:[.!;]|$))')
+# Issue 199: "Because [company] acts solely as a service provider with respect to this information, we are not able to act on
+# your request directly, and we have forwarded your request to the relevant organizations". It read as done, but nothing was
+# deleted. Only said outright of your request: "where we act as a service provider, we cannot act on your request" stands under
+# many receipts and deletions and is about other data, so a sentence with a condition or a part of the data in it does not
+# count, nor a reply that says your data was deleted or that you were opted out. No colon either, so each sentence is read once.
+ONLY_A_PROVIDER = (r'^(?!.*\b(?:we|i) (?:have |[\'’]ve )?(?:(?!not\b|never\b)[\w-]+,? ){0,4}?(?:deleted|erased|removed)\b)'
+                   r'(?!.*\b(?:has|have|was|were|are) (?:(?!not\b|never\b)[\w-]+ ){0,3}?(?:deleted|erased|removed|suppressed|opted out)\b)(?:.*?[.!?;:] )??'
+                   r'(?![^.!?;:]*\b(?:where|when|whenever|whether|if|unless|to the extent|in cases?|insofar|for (?:any |the |those |some |our |other )?(?:data|information|customers?|clients?)|some|certain|also|not acting|not act)\b)'
+                   r'[^.!?;:]*?\b(?:acts?|acting|operates?|operating) (?:solely|only|purely|exclusively|merely|simply) as (?:a |an |the |your |our )?(?:data |third[- ]party )?(?:service provider|processor)\b'
+                   r'[^.!?;:]{0,200}?\b(?:(?:are|is|am) (?:not able|unable) to|cannot|can ?not|can[\'’]?t) (?:directly )?'
+                   r'(?:act (?:up)?on|process|fulfil+|honou?r|complete|respond to|action) (?:your|this|the) (?:[\w-]+ ){0,2}?requests?\b')
+NOT_AFTER = ''.join(r'(?<!\b' + word + ' )' for word in ('that', 'said', 'told you', 'believe', 'think', 'sure', 'unless', 'if', 'once', 'when', 'after', 'until', 'before', 'whether', 'because', 'as'))
+# How a reply may end after an answer that closes the request: thanks or a greeting, and a signature that says nothing more.
+SIGNED_OFF = (r'(?: (?:(?:kind |best |warm )?regards|sincerely|thank you|thanks)\b(?:(?!\?|https?://|\b(?:we|you|your|our|please|is|are|was|were|has|have|had|will|can|cannot|not|no|holds?|contains?|ps|p\.s)\b).){0,1000})? ?$')
+# Issue 199: "Your privacy-related request (Request ID: ...) has been completed. To view your completed request in the privacy
+# portal, click the following link." The link only opens a request that is finished. Only when that is the whole notice: a
+# greeting, these words, the link's address and one short sign-off. Whatever else such a notice says, before or after, may be
+# the real outcome ("status: denied", "we could not verify your identity", "then press Confirm"), and the link stays to be opened.
+VIEW_COMPLETED = (r'^ ?(?:(?:subject|re): [^.!?:]{1,120} )?(?:(?:dear|hi|hello) [^.!?:]{1,80}?[,!.]? )?(?:thank you for (?:contacting us|your (?:privacy )?request)[.!] )?'
+                  r'your (?:privacy(?:-related)? |deletion |removal |erasure |data (?:deletion|privacy|erasure|removal) )?request (?:\((?:request )?id:? [\w-]{1,60}\) )?has been completed\. '
+                  r'to (?:view|see|access) your completed (?:privacy )?request(?: (?:in|on|through|via) (?:the|our|your) (?:privacy )?portal)?,? '
+                  r'(?:please )?(?:click|follow|open|use) (?:on )?(?:the|this) (?:following )?(?:link|button)(?: below)?[.:]?(?: <?https?://\S{1,500}>?)?(?: (?:view|open) (?:your |the )?request)?[.]?'
+                  r'(?: (?:(?:kind |best |warm )?regards|sincerely|thank you|thanks)(?:,? (?:(?:the|your|our) )?(?:[\w&-]+ ){0,4}(?:privacy|support|compliance|data protection)? ?(?:team|office|department))?[.!]?){0,2} ?$')
 REPLY_RULES = [
     ('bounced', r'\b(?:undeliverable|delivery (?:status notification|has failed|failed|incomplete)|could ?n[o\']t be delivered|undelivered mail returned|failed permanently|host or domain name not found|address (?:not found|couldn\'?t be found)|mailbox (?:unavailable|not found|is full)|user unknown|no such (?:user|recipient|address)|recipient address rejected|mailer-daemon)\b'),
     # A deletion they state. "Processed" and "completed" say less and are read further down, after the demands.
@@ -336,6 +359,9 @@ REPLY_RULES = [
     # was read. Read here for the same reason as "honored", so a demand or a reply that nothing is held comes first.
     ('done', r'\b(?:has|have) (?:now |since |already )?been (?:processed|completed)\b'
              r'|\b(?:we have|we\'ve) (?:now |since |already )?(?:completed|processed)\b'
+             # Issue 199: "We completed your deletion request." Not what somebody says ("you state that we completed"), nor
+             # what is still to come ("once we completed"), nor with something kept, refused or still to come after it.
+             r'|' + NOT_AFTER + r'\bwe completed your (?:data |privacy )?(?:deletion|removal|erasure) request(?= *(?:[.!]|$))(?!.{0,600}?\b(?:remains?|retain\w*|kept|keep|stays?|still|denied|declined|rejected|refused|exempt\w*|except|however|unfortunately|form|(?:could|did|do|does|was|were|is|are) ?n[o\'’]t|unable|can(?:not|[\'’]t| not)(?! act on information we hold only)|closed|will|up to|online)\b)'
              r'|\bsuccessfully processed\b|\brequest (?:is|has been) complete'),
     ('done', MARKED_COMPLETE),
     # Issue 173: "you have reached the incorrect email address ... removal requests should be directed to privacy.compliance@...".
@@ -375,6 +401,7 @@ REPLY_RULES = [
     # privacy@...". The link stands between the two halves, and its dots end no sentence.
     ('use_form', r'\bplease click here\b[^!?]{0,400}?\bto (?:fill (?:out|in)|complete|submit) (?:a|the|our) (?:[\w-]+ ){0,3}?(?:request|privacy|deletion|removal|erasure|opt[- ]?out) form\b'
                  r'|\brequests? (?:cannot|can ?not|can[\'’]?t) be (?:made|submitted) (?:through|via|by|at) (?:e-?mail\b|this (?:e-?mail|address|mailbox|inbox)\b|[\w.+-]{1,64}@)'),
+    ('refused', ONLY_A_PROVIDER),
     ('refused', r'\b(?:unable to (?:process|verify|honou?r|complete|fulfil)|cannot (?:process|verify|honou?r|complete|fulfil)|can\'?t (?:process|verify)|(?:is|has been|are) (?:denied|declined|rejected)|we (?:deny|decline)|we (?:reject|refuse) (?:your|the|this|that|such|any|all)(?: [\w\'-]+){0,3}? (?:requests?|submissions?|inquir(?:y|ies)|enquir(?:y|ies)|applications?|demands?)\b|we(?: are|[\'’]re) (?:denying|declining|rejecting|refusing)(?: (?:your|the|this|that|such|any|all))?(?: [\w\'-]+){0,3}? (?:requests?|submissions?|inquir(?:y|ies)|enquir(?:y|ies)|applications?|demands?)\b|not (?:subject to|covered by|applicable)|does not apply|exempt|(?:only|solely) (?:to|for) residents|will not be (?:taking action|acting) on|(?:have|has|had|was|were) (?:now )?(?:been )?(?:closed|cancell?ed)\b[^.!?;]{0,40}?\bwithout (?:taking|having taken) (?:any )?action)\b|\b(?:have|has) not (?:been )?(?:deleted|removed|erased|processed)\b|\bcannot be (?:deleted|removed|erased|processed|completed|honou?red)\b'
                 # A refusal said outright read as a receipt or as unclear: "your request has been refused", "we have declined
                 # your request", "Example declines your request", "our formal refusal of your deletion request". Only the broker
@@ -400,7 +427,7 @@ REPLY_RULES = [
                   r'(?:(?!we\b|has\b|have\b|holds?\b|your\b|not\b)[\w\'’&-]+ ){1,6}?audience data contains no names,? e-?mail addresses?,? (?:or )?(?:any )?other contact details(?:,? and (?:nothing in a request is|requests are not|your request is not) matched against it)?[.!] '
                   r'(?:for (?:that|this) reason, )?(?:(?!not\b|if\b|unless\b|until\b)[\w\'’&-]+ ){1,6}?(?:has|have) no means of (?:verifying|identifying|confirming) that any (?:[\w-]+ ){0,2}?record relates to (?:you|the individual(?:\(s\)|s)?(?: identified in your request)?)'
                   r'(?:,? and cannot (?:give access to|access|delete|correct)(?:(?:, |,? or )(?:give access to|access|delete|correct)){0,3},? (?:your|their|the) (?:audience )?data)?(?:[.!]|$)'
-                  r'(?: (?:(?:kind |best |warm )?regards|sincerely|thank you|thanks)\b(?:(?!\?|https?://|\b(?:we|you|your|our|please|is|are|was|were|has|have|had|will|can|cannot|not|no|holds?|contains?|ps|p\.s)\b).){0,1000})? ?$'),
+                  + SIGNED_OFF),
     ('no_record', NOTHING_MATCHED_IN_GERMAN),
     ('received', r'^(?:just )?confirming that we got your (?:privacy |deletion )?request\b'
                  r'|\byour (?:privacy |deletion )?requests? will be reviewed and processed separately\b'),
@@ -674,14 +701,18 @@ AGENT_ONLY = (r'\b(?:if|when|where) (?:you|the request|this request|a request|su
 # "There is no data available for deletion" beside "to ensure your data remains deleted" says nothing was there to delete.
 NOTHING_TO_DELETE = r'\bthere is no (?:personal )?(?:data|information) available (?:for deletion|to delete)\b'
 SET_ASIDE = {'wants_id': AGENT_ONLY, 'done': NOT_SAID + '|' + NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + ONLY_IF_HELD + '|' + WILL_TELL + '|' + CHECK_LATER, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN,
-             'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME + '|' + POLICY_POINTER + '|' + QUESTION_POINTER + '|' + MORE_DETAILS_OPTION, 'click_link': UNSUBSCRIBE_OPTION + '|' + OTHER_EMAIL_OPTION + '|' + LINK_AFTER_FORM}
+             'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME + '|' + POLICY_POINTER + '|' + QUESTION_POINTER + '|' + MORE_DETAILS_OPTION, 'click_link': UNSUBSCRIBE_OPTION + '|' + OTHER_EMAIL_OPTION + '|' + LINK_AFTER_FORM + '|' + VIEW_COMPLETED}
 SET_ASIDE['suppressed'] = SET_ASIDE['done'] + r'|\bwhether\b[^.!?;]*'
 # What rules a reading out wherever it is said in the reply. Both close a request, and a wrong close costs far more than a
 # reply left for you to read, so either one gives way to a denial or a hedge anywhere in it.
 # Issue 199: AcreMaps honours "requests ... received from residents of these states". "Received" is not a receipt there. Whether
 # it refuses depends on where the person lives, so the person reads it.
 ONLY_RESIDENTS = r'\brequests?\b[^.!?;]{0,120}?\b(?:received |submitted |made )?(?:from|by) (?:[\w-]+ )?residents of (?:these|those|the (?:following|above|listed)|certain) states\b'
-NOT_IF = {'received': ONLY_RESIDENTS, 'done': DENIED + '|' + HEDGED + '|' + NOTHING_TO_DELETE, 'no_record': HEDGED + '|' + SEARCH_CONTINUES,
+# Issue 199: "Please complete our privacy request form using the link below and provide your full street address". The form is
+# where the address goes, so the reply asks for the form and not for an answer with the address in it.
+FORM_ASKS = (r'(?:^|(?<=[.!?;:] ))please (?:complete|fill (?:in|out)|submit) (?:our|the) (?:[\w-]+ ){0,3}?(?:request|opt[- ]?out|deletion|removal) form '
+             r'(?:using|via|through|at) (?:the|this) (?:following )?(?:link|page)(?: below)? and (?:provide|include|enter|give) your\b')
+NOT_IF = {'received': ONLY_RESIDENTS, 'wants_details': FORM_ASKS, 'done': DENIED + '|' + HEDGED + '|' + NOTHING_TO_DELETE + '|' + ONLY_A_PROVIDER, 'no_record': HEDGED + '|' + SEARCH_CONTINUES,
           'suppressed': DENIED + '|' + HEDGED + r'|' + STILL_OPEN_WORDS
                         + r'|\b(?:unsuccessful|failed|not (?:yet )?(?:been )?(?:blocked|opted out|successful))\b'
                         + r'|' + SUPPRESSION + r'(?: of [^.!?;]{0,120}?)? *(?:\?|(?:only )?(?:if|once|when|after|unless)\b)'}
@@ -978,12 +1009,13 @@ ALL_ADDRESSES = r'\b(?:the |all |each of the |every )?(?:other )?(?:e-?mail )?ad
 
 # A quoted letter starts with who sent it: "On 5 Dec, <you@example.com> wrote:", "From: you@example.com Sent: ...", and Outlook
 # adds "You don't often get email from you@example.com". Their mail program wrote that line, not the broker, so the address in
-# it is no answer about that address.
+# it is no answer about that address. A help desk writes "Original request from you@example.com:" (issue 199).
 AN_ADDRESS = r'(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+'
 QUOTED_SENDER = (r'\b(?:from|von|de|da|van|fra|från) ?: *(?:mailto:|[^:]){0,160}?' + AN_ADDRESS + r'(?:mailto:|[^:]){0,160}?'
                  r'\b(?:sent|date|to|gesendet|datum|envoyé|enviado|fecha|inviato|data|verzonden|sendt|skickat) ?:'
                  r'|' + AN_ADDRESS + r'[>\])]* *(?:wrote|a écrit|ha scritto|escribió|schreef|skrev) ?:'
                  r'|\b(?:schrieb|skrev|schreef) (?:mailto:|[^:]){0,120}?' + AN_ADDRESS + r'[>\])]* ?:'
+                 r'|\boriginal (?:request|message|e-?mail|letter|enquiry|inquiry) (?:sent )?(?:from|by) [<\[(]?' + AN_ADDRESS + r'[>\])]* ?:'
                  r'|\bdon[\'’]?t often get e-?mail from ' + AN_ADDRESS)
 # A mailing program's footer says where the mail went: "This email was sent to you@example.com". That is the address the
 # reply was delivered to, not one the broker says it covered (issue 199).
@@ -1046,9 +1078,22 @@ def one_email_only(profile: Profile, theirs: str, original: str) -> list[str]:
     return given if searched else []
 
 
-def read_reply(state: State, ref: str | None, text: str, automatic: bool = False, sender: str = '') -> dict[str, Any]:
+UNREAD_FOR = 5 * 60  # seconds after your answer went out in which nobody has read it yet
+
+
+def answers_nothing(request: Request, broker: Broker, kind: str, automatic: bool, arrived: float) -> bool:
+    """Whether a demand or refusal you answered, said again, is no reply to that answer (issue 199): an autoresponder sent it,
+    or it came before your newest answer went out or within minutes of it. Counted as a second refusal, it would set off the
+    final notice. The time is known only for an answer the tool sent itself. A form of theirs still goes on your forms page."""
+    if kind not in templates.ANSWERS or kind not in request['answers'] or kind == 'use_form' and addresses.form_url(broker):
+        return False
+    return automatic or bool(arrived and arrived < request.get('answered_at', 0) + UNREAD_FOR)
+
+
+def read_reply(state: State, ref: str | None, text: str, automatic: bool = False, sender: str = '', arrived: float = 0) -> dict[str, Any]:
     """Record a broker's reply and say what to do. Returns the answer to send, if there is one. `sender` is the address it
-    came from, given only when your mail provider vouched for it: the number in the reply then counts from that address later."""
+    came from, given only when your mail provider vouched for it: the number in the reply then counts from that address later.
+    `arrived` is when the mail came in, where that is known."""
     profile = person.need_profile(state)
     if not str(text).strip():
         raise errors.Oops('That reply is empty. Paste what the broker wrote.')
@@ -1122,7 +1167,8 @@ def read_reply(state: State, ref: str | None, text: str, automatic: bool = False
     # Their newer word makes what waits to go to them out of date (issues 49 and 50): a new excuse gets its own answer, and
     # "done", "nothing held", a bounce or a new address leaves nothing to send. "Received", a link to click or a reply
     # nobody can read changes nothing, so the mail waiting for them stays.
-    out_of_date = bool(moved) or kind in ('done', 'no_record', 'bounced') or kind in templates.ANSWERS
+    unread = answers_nothing(request, broker, kind, automatic, arrived)
+    out_of_date = bool(moved) or kind in ('done', 'no_record', 'bounced') or kind in templates.ANSWERS and not unread
     if out_of_date:  # what they say now replaces it; it is set aside, never counted as sent
         records.clear_mail(state, lambda item: item['ref'] == ref, sent=False)
     if moved:  # only an address on the broker's own domain is believed; anything else could be anyone
@@ -1143,6 +1189,10 @@ def read_reply(state: State, ref: str | None, text: str, automatic: bool = False
         result['meaning'] = ('They already said ' + settled + ', so this changes nothing and nothing is sent. '
                              'It is most likely their automatic reply again. If they really want more from you, answer them yourself.')
         records.log(request, 'Kept as ' + request['state'] + ': a later reply read as ' + kind + ' changes nothing.')
+    elif unread:
+        result['meaning'] = ('They said this before, and you answered. ' + ('This one was sent by an automatic responder' if automatic else 'This one came before anyone there could have read your answer')
+                             + ', so it is no second refusal. Nothing changes and nothing is sent; the clock keeps running.')
+        records.log(request, 'Not counted as a second ' + kind + ': ' + ('an automatic responder sent it.' if automatic else 'it came before anyone could have read your answer.'))
     elif kind == 'use_form' and request['state'] != 'form' and any(re.search(r'\bform submitted\b', line, re.I) for line in request['log']):
         # Their form already went in, so a second "use our form" reply changes nothing. Such a reply is often a new copy
         # of their autoreply, and a move back to the forms page asks for the form twice and restarts the clock.

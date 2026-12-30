@@ -41,11 +41,11 @@ The review includes **933 distinct service records** across all locations, inclu
 | Quebec | 5 | 2 | 0 |
 | Canada, outside Quebec | 5 | 2 | 0 |
 | European Union, Norway, Iceland or Liechtenstein (without further detail) | 0 | 0 | 0 |
-| Spain | 19 | 3 | 0 |
-| Austria | 7 | 0 | 0 |
-| Netherlands | 3 | 1 | 0 |
+| Spain | 20 | 3 | 0 |
+| Austria | 8 | 0 | 0 |
+| Netherlands | 4 | 1 | 0 |
 | Sweden | 8 | 5 | 0 |
-| France | 25 | 4 | 0 |
+| France | 26 | 4 | 0 |
 | United Kingdom | 41 | 6 | 0 |
 | Brazil | 6 | 3 | 0 |
 | Australia | 10 | 5 | 0 |
@@ -142,7 +142,7 @@ Use a full state name or a code such as `US-OH`.
 
 | Country | Emails | Forms | Browser or phone |
 | --- | ---: | ---: | ---: |
-| Austria | 7 | 0 | 0 |
+| Austria | 8 | 0 | 0 |
 | Belgium | 3 | 2 | 0 |
 | Bulgaria | 2 | 1 | 0 |
 | Croatia | 2 | 0 | 0 |
@@ -151,26 +151,26 @@ Use a full state name or a code such as `US-OH`.
 | Denmark | 3 | 3 | 0 |
 | Estonia | 2 | 0 | 0 |
 | Finland | 3 | 3 | 0 |
-| France | 25 | 4 | 0 |
-| Germany | 17 | 4 | 0 |
+| France | 26 | 4 | 0 |
+| Germany | 18 | 4 | 0 |
 | Greece | 2 | 1 | 0 |
 | Hungary | 2 | 1 | 0 |
 | Iceland | 4 | 0 | 0 |
 | Ireland | 2 | 1 | 0 |
-| Italy | 11 | 3 | 0 |
+| Italy | 12 | 3 | 0 |
 | Latvia | 2 | 0 | 0 |
 | Liechtenstein | 1 | 0 | 0 |
 | Lithuania | 2 | 0 | 0 |
-| Luxembourg | 2 | 0 | 0 |
+| Luxembourg | 3 | 0 | 0 |
 | Malta | 2 | 0 | 0 |
-| Netherlands | 3 | 1 | 0 |
+| Netherlands | 4 | 1 | 0 |
 | Norway | 7 | 2 | 0 |
-| Poland | 4 | 1 | 0 |
+| Poland | 5 | 1 | 0 |
 | Portugal | 4 | 1 | 0 |
 | Romania | 2 | 1 | 0 |
 | Slovakia | 1 | 0 | 0 |
 | Slovenia | 3 | 0 | 0 |
-| Spain | 19 | 3 | 0 |
+| Spain | 20 | 3 | 0 |
 | Sweden | 8 | 5 | 0 |
 
 ## Still outside the batch

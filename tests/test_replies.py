@@ -2024,6 +2024,93 @@ class ReplyTests(FdbCase):
                      'Please reply to this email with any questions.'):
             self.assertNotIn(replies.classify(text), ('no_record', 'received', 'wants_details'), text)
 
+    def test_replies_reported_on_issue_199_on_30_december(self):
+        provider = ('Because Example Analytics acts solely as a service provider with respect to this information, we are not able to act on your '
+                    'request directly, and we have forwarded your request to the relevant organizations for their review.')
+        finished = 'Your privacy-related request (Request ID: ABCD1234EF) has been completed. '
+        view = 'To view your completed request in the privacy portal, click the following link'
+        form = 'Please complete our privacy request form using the link below'
+        for text, kind in {
+            provider: 'refused',
+            # Whatever else it says was processed, your request was not acted on.
+            'Your request has been processed. ' + provider: 'refused',
+            provider + ' Please send your request to privacy@example.com.': 'moved',
+            provider + ' Please use our online form.': 'use_form',
+            'We have deleted the personal data we hold ourselves. ' + provider: 'done',
+            'Your personal data has been deleted from our own marketing database. ' + provider: 'done',
+            'You have been opted out of the sale of your information. ' + provider: 'suppressed',
+            # Said of other people's data, not of your request.
+            'We have received your request and will respond within 45 days. Where we act only as a service provider, we are not able to act on your request.': 'received',
+            'Your personal data has been deleted. Where we act solely as a processor for our clients, we cannot process your request.': 'done',
+            'The records have been deleted. ' + provider: 'done',
+            'We deleted your data. ' + provider: 'done',
+            'Your data has never been deleted. Your request has been completed. ' + provider: 'refused',
+            'We completed your deletion request.': 'done',
+            'We completed your deletion request. We cannot act on information we hold only as a service provider for a business customer.': 'done',
+            'We completed your deletion request. Please send a copy of your passport.': 'wants_id',
+            'We completed your deletion request. Certain information is exempt.': 'refused',
+            finished + view + '.': 'done',
+            'Dear Avery, ' + finished[0].lower() + finished[1:] + view + ': https://example.com/request Thank you, Example Privacy Team': 'done',
+            form + ' and provide your full street address. We need your full street address to find you.': 'use_form',
+            'Please provide your postal address. Alternatively, ' + form[0].lower() + form[1:] + '.': 'wants_details',
+            form + ' and attach a copy of your passport.': 'wants_id',
+            form + '. Please provide your postal address so that we can find you.': 'wants_details',
+            'We have no records about you in our database. If you wish to submit another request, ' + form[0].lower() + form[1:] + '.': 'no_record',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        self.assertEqual(replies.classify(finished + view + '.', [['done', 'your privacy-related request']]), 'done', 'a taught rule is no longer held back by the link')
+        # What a notice says before or after may be the real outcome, and a link may ask for more: it stays a link to open.
+        for more in (' to verify your email.', ' within 7 days to keep your request open.', '. Please click this link to confirm your identity.',
+                     '. We could not confirm your identity, so no action was taken.', '. Resolution: Rejected.', '. The deletion will take up to 45 days.',
+                     '. Then press "Confirm deletion" in the portal.', '. Thank you. Outcome: denied.', '. Thank you, Example. Deletion failed.'):
+            self.assertEqual(replies.classify(finished + view + more), 'click_link', more)
+        for before in ('We were unable to verify your identity. ', 'Status: Denied. ', 'Request type: Access. ', 'Your request was closed as we did not hear from you. '):
+            self.assertEqual(replies.classify(before + finished + view + '.'), 'click_link', before)
+        for start in ('Your identity verification request has been completed. ', 'Your access request has been completed. ', 'Your request has been denied. '):
+            self.assertEqual(replies.classify(start + view + '.'), 'click_link', start)
+        for text in ('We are not acting solely as a service provider here, so there is no reason we cannot act on your request.',
+                     'Once we completed your deletion request, we will write.', 'We completed your deletion request in part.', 'We have not completed your deletion request.',
+                     'You state that we completed your deletion request. We will look into it.', 'We completed your deletion request. The result: denied.',
+                     'We completed your deletion request. The listing under your maiden name remains online.', 'We completed your deletion request. No data was deleted.',
+                     'Our earlier email said we completed your deletion request. That was sent in error.',
+                     'We completed your deletion request. We will delete your data within 45 days.', 'We completed your deletion request. Unfortunately we could not verify your identity.',
+                     'We completed your deletion request. We cannot delete public records.'):
+            self.assertNotIn(replies.classify(text), ('done', 'refused'), text)
+
+    def test_a_refusal_nobody_wrote_after_your_answer_is_no_second_refusal(self):
+        """Issue 199: a canned refusal came back within a minute of the answer to the first one, and set off the final notice."""
+        refusal, passport = 'We cannot process your request.', 'Please send a copy of your passport.'
+        self.person('california')
+        # The second line: your newest answer counts, also when the canned mail repeats the older demand.
+        cases = ((refusal, False, 40, False), (passport, False, 20, False), (refusal, False, -3600, False), (passport, True, 3 * 86400, False),
+                 (refusal, False, 3 * 86400, True), (refusal, False, 0, True))
+        made = tracker.prepare(self.state, len(cases))
+        tracker.mark_sent(self.state, [request['ref'] for request in made])
+        for request, (words, automatic, seconds, second) in zip(made, cases):
+            with self.subTest(words=words, automatic=automatic, seconds=seconds):
+                for demand, kind in ((passport, 'wants_id'), (refusal, 'refused')):
+                    self.assertEqual(replies.read_reply(self.state, request['ref'], demand)['answer']['kind'], kind)
+                    records.clear_mail(self.state, lambda item: item['ref'] == request['ref'])
+                request['answered_at'] = went = clock.now()
+                records.queue(self.state, self.state['profile'], self.state['brokers'][request['broker']], request['ref'], 'reminder', 'A reminder', 'Please answer.')
+                again = replies.read_reply(self.state, request['ref'], words, automatic=automatic, arrived=went + seconds if seconds else 0)
+                self.assertEqual('final_notice' in request['answers'], second)
+                self.assertEqual((request['state'], bool(again['answer'])), ('refused', True) if second else ('answered', False))
+                self.assertEqual([m['label'] for m in self.state['mail'] if m['ref'] == request['ref']], ['final-notice' if second else 'reminder'])
+
+    def test_an_automatic_reply_that_asks_something_new_is_still_read(self):
+        # Only a demand you answered before is a repeat. A new one, and a form of theirs, need you whoever sent them.
+        request = self.sent_request('california')
+        replies.read_reply(self.state, request['ref'], 'We cannot process your request.')
+        records.clear_mail(self.state, lambda item: item['ref'] == request['ref'])
+        request['answered_at'] = clock.now()
+        self.assertEqual(replies.read_reply(self.state, request['ref'], 'Please send a copy of your passport.', automatic=True)['answer']['kind'], 'wants_id')
+        records.clear_mail(self.state, lambda item: item['ref'] == request['ref'])
+        request['answers'].append('use_form')
+        self.state['brokers'][request['broker']]['rights_url'] = 'https://broker.example/privacy-request-form'
+        replies.read_reply(self.state, request['ref'], 'Please use our online form.', automatic=True)
+        self.assertEqual(request['state'], 'form')
+
     def test_a_reply_that_goes_on_after_nothing_matched_stays_open(self):
         nothing = 'Zu Ihren Daten haben wir keine Übereinstimmung gefunden. '
         for more in ('Bitte senden Sie uns eine Kopie Ihres Reisepasses.', 'Bitte teilen Sie uns Ihre früheren Wohnorte mit.', 'Wir benötigen Ihren vollständigen Namen.', 'Haben Sie früher unter einem anderen Namen gewohnt?',
