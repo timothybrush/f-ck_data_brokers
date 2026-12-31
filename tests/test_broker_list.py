@@ -298,6 +298,7 @@ class BrokerListTests(FdbCase):
         found = registry.read_more()
         for key, address, only, markets, business in (
                 ('more-vsg-direktwerbung', ('office', 'vsgdirekt.at'), ['eu'], ('AT',), False),
+                ('more-dun-bradstreet-austria', ('customerservice.at', 'dnb.com'), ['eu'], ('AT',), False),  # its notice covers private people too
                 ('more-hofstetter-partners-direct-ag', ('info', 'hofstetter-partners.ch'), ['switzerland'], ('CH',), False),
                 ('more-cohaga-ag', ('info', 'cohaga.ch'), ['switzerland'], ('CH',), True),
                 ('more-address-base-kg', ('datenschutz', 'address-base.de'), ['eu', 'switzerland'], ('AT', 'CH', 'DE'), True),
@@ -307,8 +308,24 @@ class BrokerListTests(FdbCase):
             for market in ('AT', 'CH', 'DE', 'SE'):
                 self.assertEqual(key in coverage.reviewed(market), market in markets, (key, market))
         looked_at = json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
-        for name in ('CRIF GmbH (Austria, address publisher)', 'Dun & Bradstreet Austria GmbH', 'Liebetrau Listservice (RAD Rheinische Agentur für Direktmarketing GmbH)'):
+        for name in ('CRIF GmbH (Austria, address publisher)', 'Liebetrau Listservice (RAD Rheinische Agentur für Direktmarketing GmbH)'):
             self.assertIn(name, looked_at)
+        self.assertNotIn('Dun & Bradstreet Austria GmbH', looked_at, 'checked, then added: not both')
+
+    def test_the_french_shops_confirmed_from_captures_of_their_pages_are_listed(self):
+        registry.MORE_LIST = self.more
+        bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
+        found, looked_at = registry.read_more(), json.loads(registry.MORE_LIST.read_text(encoding='utf-8'))['looked_at']
+        for key, name, domain in (
+                ('more-reder-l-homme-moderne-la-femme-moderne-sedao', 'REDER', 'lhommemoderne.fr'),
+                ('more-traditions-du-perigord', 'TRADITIONS DU PERIGORD', 'traditionsduperigord.com'),
+                ('more-leon-fargues-jours-heureux-nicole-bernard-au-village', 'LEON FARGUES', 'leonfargues.fr'),
+                ('more-viniphile-les-vignobles-lalande-moreau', 'Viniphile', 'viniphile.fr')):
+            self.assertEqual(found[key], bundled[key], key)
+            self.assertEqual((found[key]['email'].split('@'), found[key]['only']), (['rgpd', domain], ['eu']), key)
+            self.assertNotIn(name, looked_at, 'checked, then added: not both')
+            for market in ('FR', 'BE', 'CH'):
+                self.assertEqual(key in coverage.reviewed(market), market == 'FR', (key, market))
 
     def test_acxiom_germany_takes_requests_by_email_too(self):
         registry.MORE_LIST = self.more

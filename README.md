@@ -8,7 +8,7 @@
 [![License](https://img.shields.io/github/license/gary23w/f-ck_data_brokers?style=flat-square&labelColor=000000&color=2e2e2e)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/gary23w/f-ck_data_brokers?style=flat-square&labelColor=000000&color=2e2e2e)](https://github.com/gary23w/f-ck_data_brokers/commits/main)
 
-🌐 **[Language guides](https://github.com/gary23w/f-ck_data_brokers/wiki/Language-guides)**　[English](#use-it-without-ai) · [简体中文](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Simplified) · [繁體中文](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Traditional) · [Português](https://github.com/gary23w/f-ck_data_brokers/wiki/Portuguese) · [Español](https://github.com/gary23w/f-ck_data_brokers/wiki/Spanish) · [Français](https://github.com/gary23w/f-ck_data_brokers/wiki/French)
+🌐 **[Language guides](https://github.com/gary23w/f-ck_data_brokers/wiki/Language-guides)**　[English](#use-it-without-ai) · [简体中文](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Simplified) · [繁體中文](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Traditional) · [Português](https://github.com/gary23w/f-ck_data_brokers/wiki/Portuguese) · [Español](https://github.com/gary23w/f-ck_data_brokers/wiki/Spanish) · [Français](https://github.com/gary23w/f-ck_data_brokers/wiki/French) · [Deutsch](https://github.com/gary23w/f-ck_data_brokers/wiki/German)
 
 **[Opt out of all eligible brokers where you live](#opt-out-of-all-eligible-brokers)** · [Coverage by location](docs/batch-coverage.md) · [Broker-by-broker sources](docs/batch-sources.csv)
 

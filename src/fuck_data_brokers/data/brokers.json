@@ -6091,6 +6091,17 @@
    "source": "reported, with evidence",
    "website": "https://drunkdrivers.org"
   },
+  "more-dun-bradstreet-austria": {
+   "email": "customerservice.at@dnb.com",
+   "language": "de",
+   "name": "Dun & Bradstreet Austria GmbH",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.dnb.com/de-at/"
+  },
   "more-dun-bradstreet-czech-republic-and-slovakia": {
    "email": "gdpr.cz@dnb.com",
    "name": "Dun & Bradstreet Czech Republic and Slovakia",
@@ -6822,6 +6833,16 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.legendmarketing.ch"
+  },
+  "more-leon-fargues-jours-heureux-nicole-bernard-au-village": {
+   "email": "rgpd@leonfargues.fr",
+   "name": "LEON FARGUES (Jours Heureux, Nicole Bernard, Au Village)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.leonfargues.fr"
   },
   "more-licensedata": {
    "email": "removals@licensedata.org",
@@ -7615,6 +7636,16 @@
    "source": "reported, with evidence",
    "website": "https://recordowl.com"
   },
+  "more-reder-l-homme-moderne-la-femme-moderne-sedao": {
+   "email": "rgpd@lhommemoderne.fr",
+   "name": "REDER (L'Homme Moderne, La Femme Moderne, Sedao)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.lhommemoderne.fr"
+  },
   "more-reveal-phone-owner": {
    "email": "",
    "name": "Reveal Phone Owner",
@@ -7938,6 +7969,16 @@
    "source": "reported, with evidence",
    "website": "https://www.thetradedesk.com"
   },
+  "more-traditions-du-perigord": {
+   "email": "rgpd@traditionsduperigord.com",
+   "name": "TRADITIONS DU PERIGORD",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.traditions-perigord.com"
+  },
   "more-truecaller-india": {
    "email": "rgo.india@truecaller.com",
    "name": "Truecaller India",
@@ -8039,6 +8080,16 @@
    "rights_url": "https://veriform.co.uk/privacy-policy.php",
    "source": "reported, with evidence",
    "website": "https://veriform.co.uk"
+  },
+  "more-viniphile-les-vignobles-lalande-moreau": {
+   "email": "rgpd@viniphile.fr",
+   "name": "Viniphile (Les Vignobles Lalande Moreau)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.viniphile.fr"
   },
   "more-vitalox-informationssysteme": {
    "email": "datenschutz@vitalox.de",
