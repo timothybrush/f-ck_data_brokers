@@ -31,10 +31,12 @@ def message_list(read: Callable[[Client, float], Iterator[MailItem]]) -> Callabl
     """Turn incomplete provider metadata into a brief error without exposing mail or sign-in data."""
     def checked(client: Client, since: float) -> Iterator[MailItem]:
         try:
-            for sender, subject, ident, arrived, thread, download in read(client, since):
+            for sender, subject, ident, arrived, thread, download, provider_id in read(client, since):
                 if not all(value is None or isinstance(value, str) for value in (sender, subject, ident, thread)):
                     raise ValueError()
-                yield sender, subject, ident, arrived, thread, download
+                if not isinstance(provider_id, str) or not provider_id or provider_id in ('.', '..'):
+                    raise ValueError()
+                yield sender, subject, ident, arrived, thread, download, provider_id
         except (ValueError, KeyError, TypeError, OverflowError, AttributeError):
             raise errors.Oops('Unexpected message details from ' + client.host + '. Stopped reading mail.') from None
     return checked
@@ -42,6 +44,14 @@ def message_list(read: Callable[[Client, float], Iterator[MailItem]]) -> Callabl
 
 # The names Google gives a usage limit when it answers 403 (Gmail API guide, "Resolve errors"). Waiting clears them.
 USAGE_LIMITS = ('dailyLimitExceeded', 'rateLimitExceeded', 'userRateLimitExceeded')
+
+
+class Unreadable(errors.Oops):
+    """One message that cannot be had: too large to download, or not returned in a readable form. Every other message is
+    still there to be had."""
+
+    def __init__(self, host: str, why: str = '') -> None:
+        super().__init__(why or 'Response from ' + host + ' was too large.')
 
 
 class Rejected(errors.Oops):
@@ -65,6 +75,16 @@ class Rejected(errors.Oops):
             super().__init__(service + ' refused the request (HTTP ' + str(status) + '). Check your settings and permissions.')
 
 
+def only_this_one(problem: BaseException) -> bool:
+    """Whether a refusal concerns the one message asked about, such as one deleted meanwhile. A missing permission, a
+    usage limit, a failing service or a lost connection would meet every other message too."""
+    return isinstance(problem, Rejected) and problem.status in (400, 404, 409, 410)
+
+
+def not_allowed(problem: BaseException) -> bool:
+    return isinstance(problem, Rejected) and problem.status in (401, 403) and problem.code not in USAGE_LIMITS
+
+
 @overload
 def request(host: str, path: str, headers: dict[str, str], body: bytes | None = None, expect: tuple[int, ...] = ..., raw: Literal[False] = ..., limit: int = ...) -> dict[str, Any]: ...
 @overload
@@ -79,7 +99,7 @@ def request(host: str, path: str, headers: dict[str, str], body: bytes | None = 
         if response.status not in expect:
             raise Rejected(host, response.status, data[:8192])
         if len(data) > limit:
-            raise errors.Oops('Response from ' + host + ' was too large.')
+            raise Unreadable(host)
         if raw:
             return data
         value = json.loads(data)

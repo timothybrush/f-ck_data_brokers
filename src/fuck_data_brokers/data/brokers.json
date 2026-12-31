@@ -1049,7 +1049,7 @@
    "website": "https://contactout.com"
   },
   "ca-1084": {
-   "email": "privacy@prospectbase.com",
+   "email": "privacyrequests@prospectbase.com",
    "name": "ProspectBase UK Limited",
    "rights_url": "https://www.prospectbase.com;",
    "source": "california registry",
@@ -1133,7 +1133,7 @@
    "website": "outlogic.io"
   },
   "ca-1096": {
-   "email": "dpelland@altairci.com",
+   "email": "dciriello@altairci.com",
    "name": "Altair Data Resources, Inc",
    "rights_url": "https://www.altairdata.com/consumer-info",
    "source": "california registry",
@@ -1266,7 +1266,7 @@
    "website": "health-union.com"
   },
   "ca-1115": {
-   "email": "privacy@neptuneops.com",
+   "email": "databrokerregistry@neptuneops.com",
    "name": "Neptune Ops LLC",
    "rights_url": "https://neptuneaii.com/legal/privacy-policy",
    "source": "california registry",
@@ -1644,7 +1644,7 @@
    "website": "https://www.whitepages.com"
   },
   "ca-1171": {
-   "email": "groupdpo@informa.com",
+   "email": "privacysupport@informa.com",
    "name": "Informa Group Limited",
    "rights_url": "https://privacy.informa.com/policies/en/",
    "source": "california registry",
@@ -1686,7 +1686,7 @@
    "website": "www.smartmove.us"
   },
   "ca-1177": {
-   "email": "legal@dtn.com",
+   "email": "privacy@dtn.com",
    "name": "DTN, LLC",
    "rights_url": "www.dtn.com",
    "source": "california registry",
@@ -1735,11 +1735,11 @@
    "website": "https://rushmorelabs.com; https://www.censaianalytics.com"
   },
   "ca-1184": {
-   "email": "dylan@ripple-fx.com",
+   "email": "roi@ripple-fx.com",
    "name": "Ripple Effect Strategies",
    "rights_url": "https://www.ripple-roi.com/privacy-policy",
    "source": "california registry",
-   "website": "ripple-fx.com; ripple-roi.com"
+   "website": "ripple-roi.com"
   },
   "ca-1185": {
    "email": "privacy@realsourcedata.com",
@@ -1798,7 +1798,7 @@
    "website": "www.similarweb.com"
   },
   "ca-1193": {
-   "email": "jhenson@thedatagroup.com",
+   "email": "compliance@thedatagroup.com",
    "name": "The Data Group, LLC",
    "rights_url": "https://thedatagroup.com/california-consumer-privacy-act/",
    "source": "california registry",
@@ -2015,7 +2015,7 @@
    "website": "www.edvisors.com"
   },
   "ca-1226": {
-   "email": "finance@reklaimyours.com",
+   "email": "privacy@reklaimyours.com",
    "name": "Reklaim Ltd.",
    "rights_url": "https://www.reklaimyours.com/privacy-policy",
    "source": "california registry",
@@ -2043,7 +2043,7 @@
    "website": "https://www.leadspace.com"
   },
   "ca-1230": {
-   "email": "support@usadata.com",
+   "email": "privacy@usadata.com",
    "name": "USADATA, Inc",
    "rights_url": "https://www.usadata.com/ccpa",
    "source": "california registry",
@@ -2106,28 +2106,28 @@
    "website": "www.exactcustomer.com"
   },
   "ca-1239": {
-   "email": "hello@adttrbution.com",
+   "email": "hello@adttribution.com",
    "name": "Adttribution Inc",
    "rights_url": "https://adttribution.com/privacy-policy.php",
    "source": "california registry",
    "website": "www.adttribution.com"
   },
   "ca-1241": {
-   "email": "legal@peopleconnect.us",
+   "email": "privacy@truthfinder.com",
    "name": "TruthFinder, LLC",
    "rights_url": "https://www.truthfinder.com/privacy-center/",
    "source": "california registry",
    "website": "www.truthfinder.com; www.courthousedirectory.us; www.getfullreport.com; www.unitedstatesbackgroundchecks.com; www.courtlocations.com; www.locaterecord.net; www.recordlocator.net; www.backgroundchecks.us"
   },
   "ca-1242": {
-   "email": "legal@intelius.com",
+   "email": "privacy@intelius.com",
    "name": "Intelius, LLC",
    "rights_url": "www.intelius.com/privacy-center",
    "source": "california registry",
    "website": "www.intelius.com; www.ussearch.com; www.pro.ussearch.com; www.arrestrecordsearch.com; www.criminalrecords.com; www.peoplefinder.com; www.peoplefind.com; www.telephonenumberlookups.com; www.reversephonelookup.com; www.brbpub.com; www.callercomplaints.com; www.courtreference.com; www.easybackgroundche"
   },
   "ca-1243": {
-   "email": "tara.buck@peopleconnect.us",
+   "email": "privacy@instantcheckmate.com",
    "name": "Instant Checkmate LLC",
    "rights_url": "www.instantcheckmate.com/privacy-center",
    "source": "california registry",
@@ -2162,7 +2162,7 @@
    "website": "www.accurateappend.com"
   },
   "ca-1248": {
-   "email": "jknapp@inmarket.com",
+   "email": "privacy@inmarket.com",
    "name": "InMarket Media, LLC",
    "rights_url": "preferences.inmarket.com;",
    "source": "california registry",
@@ -2234,7 +2234,7 @@
   "ca-1259": {
    "email": "privacy@lightcast.io",
    "name": "Lightcast, LLC",
-   "rights_url": "https://privacyportal.onetrust.com/webform/0f61f895-d08d-410f-b96d-ecfd34fd42e3/8d4dfe0d-998d-4c1d-ab6d-4357670fa8e9",
+   "rights_url": "https://lightcast.io/legal/privacy-request",
    "source": "california registry",
    "website": "lightcast.io; rhetorik.com"
   },
@@ -2379,7 +2379,7 @@
    "website": "www.datalinedata.com"
   },
   "ca-1281": {
-   "email": "jgreer@semcasting.com",
+   "email": "privacychoice@semcasting.com",
    "name": "Semcasting, Inc.",
    "rights_url": "https://privacychoice.com/",
    "source": "california registry",
@@ -2505,7 +2505,7 @@
    "website": "www.telesign.com"
   },
   "ca-1300": {
-   "email": "privacy@grayhairsoftware.com",
+   "email": "compliance@grayhairsoftware.com",
    "name": "GrayHair Software LLC",
    "rights_url": "https://grayhairsoftware.com/privacy-policy/",
    "source": "california registry",
@@ -2548,7 +2548,7 @@
   },
   "ca-1307": {
    "email": "drop@rgrmarketing.com",
-   "name": "ReallyGreatRate, Inc",
+   "name": "RGR Marketing LLC",
    "rights_url": "https://www.rgrmarketing.com/",
    "source": "california registry",
    "website": "www.rgrmarketing.com"
@@ -2701,7 +2701,7 @@
    "website": "www.connectedinvestors.com"
   },
   "ca-1329": {
-   "email": "legal@deepsync.com",
+   "email": "privacy.compliance@deepsync.com",
    "name": "ASL Marketing",
    "rights_url": "https://deepsync.com",
    "source": "california registry",
@@ -2791,13 +2791,6 @@
    "source": "california registry",
    "website": "www.datadesk.io"
   },
-  "ca-1342": {
-   "email": "ian@growinglibraries.com",
-   "name": "Growing Libraries, LLC",
-   "rights_url": "www.growinglibraries.com",
-   "source": "california registry",
-   "website": "www.growinglibraries.com"
-  },
   "ca-1343": {
    "email": "dataprotectionofficer@issgovernance.com",
    "name": "Institutional Shareholder Services Inc.",
@@ -2813,7 +2806,7 @@
    "website": "http://catalist.us"
   },
   "ca-1346": {
-   "email": "privacy@truepeoplesearch.com",
+   "email": "support@truepeoplesearch.com",
    "name": "Free Data Services, LLC",
    "rights_url": "https://www.truepeoplesearch.com/privacy;",
    "source": "california registry",
@@ -2883,7 +2876,7 @@
    "website": "https://www.fusion92.com"
   },
   "ca-1356": {
-   "email": "legal@buildertrend.com",
+   "email": "privacy@buildertrend.com",
    "name": "Buildertrend Solutions, Inc.",
    "rights_url": "https://buildertrend.com/privacy-notice/",
    "source": "california registry",
@@ -2953,7 +2946,7 @@
    "website": "https://datafy.com"
   },
   "ca-1366": {
-   "email": "privacy@mtalley.zendesk.com",
+   "email": "support@fastpeoplesearch.com",
    "name": "Mississippi Tornado Alley, LLC",
    "rights_url": "https://www.advancedbackgroundchecks.com/privacy;",
    "source": "california registry",
@@ -3009,7 +3002,7 @@
    "website": "https://www.openx.com"
   },
   "ca-1375": {
-   "email": "privacy@blis.com",
+   "email": "drop@blis.com",
    "name": "Blis Global Ltd",
    "rights_url": "https://www.blis.com",
    "source": "california registry",
@@ -3275,7 +3268,7 @@
    "website": "www.transunion.com"
   },
   "ca-1414": {
-   "email": "operations@postpilot.com",
+   "email": "privacy@postpilot.com",
    "name": "PostPilot, Inc.",
    "rights_url": "https://www.postpilot.com/privacy-policy",
    "source": "california registry",
@@ -3338,7 +3331,7 @@
    "website": "https://cybba.com"
   },
   "ca-1423": {
-   "email": "hannah@reveliolabs.com",
+   "email": "privacy@reveliolabs.com",
    "name": "Revelio Labs, Inc.",
    "rights_url": "https://www.reveliolabs.com/privacy/",
    "source": "california registry",
@@ -3408,7 +3401,7 @@
    "website": "www.videoamp.com"
   },
   "ca-1433": {
-   "email": "melodyrongstad@bbdirect.com",
+   "email": "privacy@bbdirect.com",
    "name": "BB Direct Inc",
    "rights_url": "https://www.bbdirect.com/about/privacy-compliance.html",
    "source": "california registry",
@@ -4073,7 +4066,7 @@
    "website": "https://donorbureau.com"
   },
   "ca-1540": {
-   "email": "john@fourcornerhome.com",
+   "email": "privacy@fourcornermediaprivacy.com",
    "name": "Four Corner Media Corp",
    "rights_url": "https://fourcornerhome.com/data-privacy-form/;",
    "source": "california registry",
@@ -4108,7 +4101,7 @@
    "website": "publicrecord.com"
   },
   "ca-1546": {
-   "email": "ccpa-drop@adswizz.com",
+   "email": "privacyrequests@adswizz.com",
    "name": "AdsWizz, Inc.",
    "rights_url": "www.adswizz.com",
    "source": "california registry",
@@ -4199,11 +4192,11 @@
    "website": "https://astoriacompany.com"
   },
   "ca-1564": {
-   "email": "drgdsr@clarivate.com",
+   "email": "kristyn.sama@clarivate.com",
    "name": "DR Decision Resources, LLC",
    "rights_url": "https://privacyportal.onetrust.com/webform/7636e208-dda4-4218-8026-e1bc155873fc/draft/c3eedb35-4568-4772-87fb-4d8ae17ac233;",
    "source": "california registry",
-   "website": "https://clarivate.com"
+   "website": "https://insiraglobal.com"
   },
   "ca-1565": {
    "email": "info@dealershiptoolkit.com",
@@ -4507,7 +4500,7 @@
    "website": "www.growthcode.io"
   },
   "ca-1643": {
-   "email": "dale@datamangroup.com",
+   "email": "privacy@datamangroup.com",
    "name": "Dataman Group Inc",
    "rights_url": "https://www.datamangroup.com/privacy/;",
    "source": "california registry",
@@ -4605,7 +4598,7 @@
    "website": "account.monocl.com; https://www.definitivehc.com"
   },
   "ca-1733": {
-   "email": "dpo@sproutsocial.com",
+   "email": "privacy@sproutsocial.com",
    "name": "Sprout Social, Inc.",
    "rights_url": "https://sproutsocial.com/legal/privacy-policy/",
    "source": "california registry",
@@ -4640,7 +4633,7 @@
    "website": "https://kindskiptracing.com"
   },
   "ca-1752": {
-   "email": "karl@quorum.inc",
+   "email": "privacy@quorum.inc",
    "name": "Quorum Data, Inc",
    "rights_url": "quorum.inc/privacy",
    "source": "california registry",
@@ -4654,7 +4647,7 @@
    "website": "www.coxautoinc.com; www.autotrader.com; www.fordblueadvantage.com; www.kbb.com"
   },
   "ca-1754": {
-   "email": "legal@ziffdavis.com",
+   "email": "privacy@ziffdavis.com",
    "name": "Ziff Davis LLC",
    "rights_url": "https://www.ziffdavis.com",
    "source": "california registry",
@@ -4717,35 +4710,35 @@
    "website": "https://www.toptopleads.com; https://www.toptopservices.com; https://www.roofremake.com; https://www.windowsrenew.com; https://www.betterbathquote.com; https://www.saveonautoplans.com"
   },
   "ca-1782": {
-   "email": "gk@delivr.ai",
+   "email": "privacy@delivr.ai",
    "name": "Delivr.ai Inc.",
    "rights_url": "www.delivr.ai",
    "source": "california registry",
-   "website": "https://delivr.ai"
+   "website": "https://www.delivr.ai"
   },
   "ca-1827": {
-   "email": "valentin@findymail.com",
+   "email": "privacy@findymail.com",
    "name": "Peanuts SaaS Studio SAS",
    "rights_url": "https://www.findymail.com/ccpa/",
    "source": "california registry",
    "website": "https://www.findymail.com"
   },
   "ca-1860": {
-   "email": "marketingtechnology@upwork.com",
+   "email": "privacy@upwork.com",
    "name": "Upwork, Inc.",
    "rights_url": "https://www.upwork.com/legal#privacy",
    "source": "california registry",
    "website": "https://www.upwork.com"
   },
   "ca-1861": {
-   "email": "invoices@customers.ai",
+   "email": "privacy@customers.ai",
    "name": "MobileMonkey, Inc",
    "rights_url": "https://customers.ai/privacy-policy;",
    "source": "california registry",
    "website": "customers.ai"
   },
   "ca-1864": {
-   "email": "dnguyen@brightquery.com",
+   "email": "privacy@brightquery.com",
    "name": "Brightquery Inc",
    "rights_url": "https://brightquery.com/pages/privacy",
    "source": "california registry",
@@ -4780,7 +4773,7 @@
    "website": "www.crexi.com"
   },
   "ca-1880": {
-   "email": "jack.marks@senioroi.com",
+   "email": "privacy@senioroi.com",
    "name": "SenioROI, LLC",
    "rights_url": "https://senioroi.com/privacy-request/;",
    "source": "california registry",
@@ -4794,21 +4787,28 @@
    "website": "https://www.commonroom.io"
   },
   "ca-1894": {
-   "email": "privacy@feedzai.com",
+   "email": "privacy@dsr.feedzai.cloud",
    "name": "Feedzai, Inc.",
-   "rights_url": "https://www.feedzai.com/legal/privacy-policy",
+   "rights_url": "https://dsr-form.feedzai.cloud/#/dsar;",
    "source": "california registry",
    "website": "https://www.feedzai.com"
   },
+  "ca-1904": {
+   "email": "privacy@reonomy.com",
+   "name": "Scryer,Inc",
+   "rights_url": "https://www.reonomy.com/legal/california-resident-privacy-notice/",
+   "source": "california registry",
+   "website": "https://www.reonomy.com"
+  },
   "ca-1907": {
-   "email": "awilliams@haines.com",
+   "email": "optout@haines.com",
    "name": "Haines & Co.",
    "rights_url": "www.haines.com",
    "source": "california registry",
    "website": "www.haines.com"
   },
   "ca-1923": {
-   "email": "compliance@alpinedigitalgroup.com",
+   "email": "privacy@mg.alpinedigitalgroup.com",
    "name": "Alpine Digital Group, Inc.",
    "rights_url": "https://alpinedigitalgroup.com/privacy-rights",
    "source": "california registry",
@@ -4829,7 +4829,7 @@
    "website": "https://www.urban-vpn.com"
   },
   "ca-1935": {
-   "email": "srumsey@bulldogmedia.com",
+   "email": "privacy@bulldogmedia.com",
    "name": "BMG Services, LLC",
    "rights_url": "www.bulldogmediagroup.com;",
    "source": "california registry",
@@ -4840,7 +4840,49 @@
    "name": "Tracerfy LLC",
    "rights_url": "https://www.tracerfy.com",
    "source": "california registry",
-   "website": "https://www.tracerfy.com"
+   "website": "https://www.tracerfy.com; https://app.fastappend.com"
+  },
+  "ca-1953": {
+   "email": "compliance@popl.co",
+   "name": "POPL CO",
+   "rights_url": "https://privacy.popl.co/privacy-request;",
+   "source": "california registry",
+   "website": "https://www.popl.co"
+  },
+  "ca-1963": {
+   "email": "drop-compliance@pipeline-360.com",
+   "name": "Pipeline 360 Inc.",
+   "rights_url": "https://www.pipeline360.com/privacy-policy/",
+   "source": "california registry",
+   "website": "https://www.pipeline360.com"
+  },
+  "ca-1970": {
+   "email": "ahdatabroker@urbanscience.com",
+   "name": "AutoHook, LLC",
+   "rights_url": "www.urbanscience.com",
+   "source": "california registry",
+   "website": "www.urbanscience.com"
+  },
+  "ca-1971": {
+   "email": "cvidatabroker@urbanscience.com",
+   "name": "Channelvantage, Inc.",
+   "rights_url": "www.urbanscience.com",
+   "source": "california registry",
+   "website": "www.urbanscience.com"
+  },
+  "ca-1975": {
+   "email": "privacy@privacy.aspire-north.com",
+   "name": "American Spirit Data Solutions",
+   "rights_url": "https://www.americanspiritcorp.com/data-services-and-website-privacy-policy.html",
+   "source": "california registry",
+   "website": "aspire-north.com"
+  },
+  "ca-1976": {
+   "email": "privacy@spectrumlists.com",
+   "name": "The Data Guru Group Llc",
+   "rights_url": "https://spectrummailinglists.com/privacy-statement/",
+   "source": "california registry",
+   "website": "spectrummailinglists.com; onlinelists.com"
   },
   "more-1819-mi-lar": {
    "email": "1819@1819.is",
@@ -4874,7 +4916,8 @@
    "website": "https://www.acxiom.co.uk"
   },
   "more-acxiom-deutschland": {
-   "email": "",
+   "email": "datenschutz@acxiom.com",
+   "language": "de",
    "name": "Acxiom Deutschland GmbH",
    "only": [
     "eu"
@@ -5133,6 +5176,16 @@
    "source": "reported, with evidence",
    "website": "https://arre.st"
   },
+  "more-art-gallery-france-s-lection-reader-s-digest": {
+   "email": "servicedata@selectionrd.com",
+   "name": "Art Gallery France (Sélection Reader's Digest)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.selectionclic.com"
+  },
   "more-assertiva-tecnologia-da-informacao-ltda": {
    "email": "privacidade@assertivasolucoes.com.br",
    "name": "Assertiva Tecnologia da Informacao Ltda",
@@ -5196,6 +5249,7 @@
   },
   "more-az-direct-ag": {
    "email": "datenschutz@az-direct.ch",
+   "language": "de",
    "name": "AZ Direct AG",
    "only": [
     "switzerland"
@@ -5568,6 +5622,7 @@
   "more-cohaga-ag": {
    "business": true,
    "email": "info@cohaga.ch",
+   "language": "de",
    "name": "cohaga AG",
    "only": [
     "switzerland"
@@ -5754,6 +5809,16 @@
    "rights_url": "https://getyaoffers.co.uk/privacy-policy.html",
    "source": "reported, with evidence",
    "website": "https://getyaoffers.co.uk"
+  },
+  "more-damart": {
+   "email": "infodamart@damart.com",
+   "name": "Damart",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.damart.fr"
   },
   "more-data-bubble-consultancy": {
    "email": "info@databubble.co.uk",
@@ -6247,6 +6312,16 @@
    "source": "reported, with evidence",
    "website": "https://www.tracegenie.com"
   },
+  "more-fl-editions-france-loisirs": {
+   "email": "dpo@france-loisirs.com",
+   "name": "FL EDITIONS (France Loisirs)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.franceloisirs.com"
+  },
   "more-floridaparcels-com": {
    "email": "",
    "name": "FloridaParcels.com",
@@ -6421,6 +6496,7 @@
   },
   "more-hofstetter-partners-direct-ag": {
    "email": "info@hofstetter-partners.ch",
+   "language": "de",
    "name": "Hofstetter Partners Direct AG",
    "only": [
     "switzerland"
@@ -6619,6 +6695,7 @@
   },
   "more-k-nzlerbachmann-directmarketing-ag": {
    "email": "datenschutz@kbdirect.ch",
+   "language": "de",
    "name": "KünzlerBachmann Directmarketing AG",
    "only": [
     "switzerland"
@@ -6645,6 +6722,16 @@
    "rights_url": "https://kerko.com/en/privacy",
    "source": "reported, with evidence",
    "website": "https://kerko.com/en"
+  },
+  "more-klarsen": {
+   "email": "contact@klarsen.com",
+   "name": "Klarsen",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.klarsen.com"
   },
   "more-kompass-international-sasu": {
    "business": true,
@@ -6727,6 +6814,7 @@
   },
   "more-legendmarketing": {
    "email": "datenschutz@legendmarketing.ch",
+   "language": "de",
    "name": "Legendmarketing GmbH",
    "only": [
     "switzerland"
@@ -6794,6 +6882,16 @@
    "rights_url": "https://www.localcrimenews.com/welcome/faq",
    "source": "reported, with evidence",
    "website": "https://www.localcrimenews.com"
+  },
+  "more-malesherbes-publications-la-vie": {
+   "email": "",
+   "name": "Malesherbes Publications (La Vie)",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "https://dpo.lavie.fr/contact",
+   "source": "reported, with evidence",
+   "website": "https://www.lavie.fr"
   },
   "more-market-espace": {
    "email": "dpo@marketespace.fr",
@@ -6898,6 +6996,7 @@
   },
   "more-moneyhouse-neue-z-rcher-zeitung-ag": {
    "email": "contact@moneyhouse.ch",
+   "language": "de",
    "name": "Moneyhouse (Neue Zürcher Zeitung AG)",
    "only": [
     "switzerland"
@@ -6944,6 +7043,16 @@
    "rights_url": "",
    "source": "reported, with evidence",
    "website": "https://www.mv-group.fr"
+  },
+  "more-mylist": {
+   "email": "dpo@mylist.fr",
+   "name": "myLIST",
+   "only": [
+    "eu"
+   ],
+   "rights_url": "",
+   "source": "reported, with evidence",
+   "website": "https://www.mylist.fr"
   },
   "more-myoffers-2019": {
    "email": "compliance@myoffersltd.co.uk",
@@ -7072,6 +7181,7 @@
   },
   "more-oneline-ag-win4win": {
    "email": "management@win4win.ch",
+   "language": "de",
    "name": "ONELINE AG (Win4Win)",
    "only": [
     "switzerland"
@@ -7735,6 +7845,7 @@
   },
   "more-swisscom-directories-ag-localsearch": {
    "email": "dataprivacy@localsearch.ch",
+   "language": "de",
    "name": "Swisscom Directories AG (localsearch)",
    "only": [
     "switzerland"
@@ -12730,7 +12841,6 @@
    "email": "ian@growinglibraries.com",
    "name": "Growing Libraries, LLC",
    "rights_url": "https://growinglibraries.com/privacy-policy",
-   "same_as": "ca-1342",
    "source": "texas registry",
    "website": "www.growinglibraries.com"
   },
@@ -15035,10 +15145,10 @@
  "credit": "Official registries: California Privacy Protection Agency data broker registry; Oregon Division of Financial Regulation data broker registry; Texas Secretary of State data broker registry.\nAdditional sources: reviewed international broker reports and platforms checked against their own pages.",
  "sources": {
   "ca": {
-   "brokers": 625,
+   "brokers": 631,
    "captured": "",
-   "etag": "\"54f9e-65f143efcbf40\"",
-   "last_modified": "Fri, 30 Oct 2026 20:00:21 GMT",
+   "etag": "\"55984-663dd0b505440\"",
+   "last_modified": "Wed, 30 Dec 2026 17:14:49 GMT",
    "name": "California Privacy Protection Agency data broker registry",
    "page": "https://cppa.ca.gov/data_broker_registry/",
    "url": "https://cppa.ca.gov/data_broker_registry/registry.csv"

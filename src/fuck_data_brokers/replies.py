@@ -1039,8 +1039,7 @@ def left_out(profile: Profile, theirs: str, original: str) -> list[str]:
     A reply naming none of them, or saying it covers every address given, leaves none out."""
     given, theirs = person.lookup_emails(profile), re.sub(QUOTED_SENDER + '|' + SENT_TO, ' ', ' '.join(str(theirs).split()), flags=re.I)
     # Only names still on the profile and already in the sent letter may go back out.
-    listed = {line.split(': ', 1)[1].lower() for line in original.splitlines()
-              if line.strip().startswith(('Email address: ', 'Other email address: '))}
+    listed = templates.addresses_given(original)
     given = [a for a in given if a.lower() in listed]
     named = [a for a in given if names_address(theirs, a)]
     if len(given) < 2 or not named or len(named) == len(given) or re.search(ALL_ADDRESSES, str(theirs), re.I):
@@ -1063,8 +1062,7 @@ LOOKED_FURTHER = (r'\bnames?\b|\bidentifiers?\b|\b(?:details|information|data) (
 def one_email_only(profile: Profile, theirs: str, original: str) -> list[str]:
     """The addresses to ask about again when "nothing held" rests on a search by one email address and the letter gave
     others. Empty when they looked further, or when the only address they were given is the one they searched."""
-    listed = {line.split(': ', 1)[1].lower() for line in original.splitlines()
-              if line.strip().startswith(('Email address: ', 'Other email address: '))}
+    listed = templates.addresses_given(original)
     given = [a for a in person.lookup_emails(profile) if a.lower() in listed]
     if not given or (len(given) < 2 and not profile.get('reply_only')):
         return []
@@ -1076,6 +1074,26 @@ def one_email_only(profile: Profile, theirs: str, original: str) -> list[str]:
     searched = any(re.search(ONE_EMAIL, piece) and re.search(A_SEARCH, piece) and not re.search(TO_REACH_THEM, piece)
                    for piece in re.split(r'[.!?;]', flat))
     return given if searched else []
+
+
+def reply_kind(state: State, ref: str, text: str, automatic: bool = False) -> str:
+    """The kind a reply would be read as, without recording it or changing the request."""
+    request = state['requests'][ref]
+    broker = state['brokers'][request['broker']]
+    theirs = without_our_words(str(text)[:READ_LIMIT], our_letters(state, request))
+    return classify(theirs, state.get('learned', ()), automatic, letter=request['body'], company=broker['name'])
+
+
+def leaves_unfiled(state: State, ref: str, kind: str) -> bool:
+    """Whether a reply read before sorting was on should be left in the inbox rather than filed, judged from the request
+    as it stands now. A refusal the tool could not answer leaves the next move (a complaint) to the person, so it stays.
+    When it is unclear, this errs toward leaving the mail where it is."""
+    if kind != 'refused':
+        return False
+    request = state.get('requests', {}).get(ref) or {}
+    broker = state.get('brokers', {}).get(request.get('broker', '')) or {}
+    answered = kind in request.get('answers', ()) and broker.get('email')
+    return not answered or request.get('state') == 'refused' or request.get('law') in laws.ROUTE_WITH_REFUSAL
 
 
 UNREAD_FOR = 5 * 60  # seconds after your answer went out in which nobody has read it yet
@@ -1131,6 +1149,7 @@ def read_reply(state: State, ref: str | None, text: str, automatic: bool = False
         settled = 'the opt-out was successful'
     if request['law'] in laws.ROUTE_WITH_REFUSAL and kind in templates.ANSWERS and not settled:
         result['meaning'] += ' ' + laws.REGULATOR[request['law']][1]
+        result['leave'] = True  # under these laws the refusal itself starts the complaint clock, so it stays in front of you
     records.log(request, 'Reply: ' + kind + '.')
     if kind == 'bounced':
         request['bounced_to'] = broker.get('email')
@@ -1168,7 +1187,8 @@ def read_reply(state: State, ref: str | None, text: str, automatic: bool = False
     # "done", "nothing held", a bounce or a new address leaves nothing to send. "Received", a link to click or a reply
     # nobody can read changes nothing, so the mail waiting for them stays.
     unread = answers_nothing(request, broker, kind, automatic, arrived)
-    out_of_date = bool(moved) or kind in ('done', 'no_record', 'bounced') or kind in templates.ANSWERS and not unread
+    already_submitted = kind == 'use_form' and request['state'] != 'form' and any(re.search(r'\bform submitted\b', line, re.I) for line in request['log'])
+    out_of_date = bool(moved) or kind in ('done', 'no_record', 'bounced') or kind in templates.ANSWERS and not settled and not unread and not already_submitted
     if out_of_date:  # what they say now replaces it; it is set aside, never counted as sent
         records.clear_mail(state, lambda item: item['ref'] == ref, sent=False)
     if moved:  # only an address on the broker's own domain is believed; anything else could be anyone
@@ -1193,7 +1213,7 @@ def read_reply(state: State, ref: str | None, text: str, automatic: bool = False
         result['meaning'] = ('They said this before, and you answered. ' + ('This one was sent by an automatic responder' if automatic else 'This one came before anyone there could have read your answer')
                              + ', so it is no second refusal. Nothing changes and nothing is sent; the clock keeps running.')
         records.log(request, 'Not counted as a second ' + kind + ': ' + ('an automatic responder sent it.' if automatic else 'it came before anyone could have read your answer.'))
-    elif kind == 'use_form' and request['state'] != 'form' and any(re.search(r'\bform submitted\b', line, re.I) for line in request['log']):
+    elif already_submitted:
         # Their form already went in, so a second "use our form" reply changes nothing. Such a reply is often a new copy
         # of their autoreply, and a move back to the forms page asks for the form twice and restarts the clock.
         result['meaning'] = 'They point to their web form again, but it was already submitted, so nothing changes.'
@@ -1253,6 +1273,7 @@ def read_reply(state: State, ref: str | None, text: str, automatic: bool = False
             request['state'] = 'refused'
             if 'final_notice' in request['answers']:
                 result['meaning'] += ' You already sent the final notice. See "chase" for where to complain.'
+                result['leave'] = True  # nothing is sent; the next move is yours, so it stays in the inbox
             elif laws.REGULATOR[request['law']][0]:
                 subject, body = templates.final_notice(profile, broker, request['law'], request)
                 request['answers'].append('final_notice')
@@ -1262,6 +1283,7 @@ def read_reply(state: State, ref: str | None, text: str, automatic: bool = False
                 records.log(request, 'Final notice written. They have ' + str(laws.NOTICE_DAYS) + ' days.')
             else:
                 result['meaning'] += ' ' + laws.REGULATOR[request['law']][1]
+                result['leave'] = True  # no complaint route is configured here; nothing is sent and the next move is yours
         else:
             subject, body = templates.answer_letter(profile, broker, request['law'], request, kind)
             request['answers'].append(kind)

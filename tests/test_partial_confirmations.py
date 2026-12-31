@@ -1,6 +1,6 @@
 """A confirmation that names only some of the addresses a broker was given: one follow-up, naming only the others."""
 
-from fuck_data_brokers import person, records, replies, roster, tracker
+from fuck_data_brokers import person, records, replies, roster, templates, tracker
 
 from .support import REGISTRY, FdbCase
 
@@ -48,6 +48,18 @@ class PartialConfirmationTests(FdbCase):
         records.clear_mail(self.state, lambda item: item['ref'] == self.request['ref'])
         again = replies.read_reply(self.state, self.request['ref'], FIRST_ONLY)
         self.assertEqual((again['answer'], self.request['state']), (None, 'done'))
+
+    def test_a_letter_in_german_is_followed_up_the_same_way(self):
+        for place, letter in (('switzerland', templates.swiss_german_letter), ('germany', templates.german_letter)):
+            with self.subTest(place=place):
+                self.request.update(state='sent', answers=[], body=letter(self.state['profile'], self.request['ref'])[1])
+                self.assertEqual(templates.addresses_given(self.request['body']), {FIRST, SECOND, THIRD})
+                result = replies.read_reply(self.state, self.request['ref'], FIRST_ONLY)
+                self.assertEqual((result['answer'] or {}).get('kind'), 'partial')
+                self.assertIn(SECOND + ' and ' + THIRD, result['answer']['body'])
+                self.request.update(state='sent', answers=[])
+                result = replies.read_reply(self.state, self.request['ref'], 'We found no data associated with your email address.')
+                self.assertIsNotNone(result['answer'], 'they searched for one address only')
 
     def test_a_masked_address_on_a_confirmation_page(self):
         result = replies.read_reply(self.state, self.request['ref'], PAGE)

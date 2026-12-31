@@ -1,9 +1,10 @@
-"""Reading replies straight from your own mailbox, read-only, with the same app password as sending."""
+"""Reading replies straight from your own mailbox, with the same app password as sending. It only looks, unless sorting is on."""
 
 from __future__ import annotations
 
 import base64
 import calendar
+import contextlib
 import email
 import email.policy
 import email.utils
@@ -19,7 +20,7 @@ import urllib.parse
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
-from . import addresses, clock, cloudmail, errors, formcheck, mailsettings, outbound, person, registry, replies
+from . import addresses, clock, cloudmail, errors, formcheck, mailapi, mailsettings, mailsort, outbound, person, registry, replies
 from .shapes import Broker, Profile, Request, State
 
 
@@ -29,6 +30,8 @@ if TYPE_CHECKING:
 
 
 reading_server = mailsettings.reading_server
+PEEK_BODY = '(BODY.PEEK[])'
+MAIL_IN = 'Mail in "'
 
 
 def imap_host(profile: Profile) -> str:  # the reading server is the sending server's twin: smtp.example.com, imap.example.com
@@ -61,7 +64,10 @@ def reach(connect: Callable[..., imaplib.IMAP4] | None, host: str, options: dict
                 raise errors.Oops('The mailbox refused STARTTLS. No password was sent.')
             return box
         except BaseException:
-            box.shutdown()
+            try:
+                box.shutdown()  # a failed STARTTLS can leave the socket already closed: its error must not hide the real one
+            except Exception:
+                pass
             raise
     finally:
         socket.setdefaulttimeout(before)
@@ -125,10 +131,11 @@ def platform(sender: str) -> bool:
 LOOK = ('unconfirmed', 'stranger', 'unreadable', 'unclear')
 
 
-def set_aside(state: State, found: Iterable[dict[str, Any]]) -> None:
+def set_aside(state: State, found: Iterable[dict[str, Any]], unfiled: bool = False) -> None:
+    """Keep these for the next "inbox" to show. "unfiled" keeps every reply sorting would leave in the inbox too."""
     waiting = state.setdefault('to_read', [])
     waiting += [clock.day(clock.now()) + '  ' + item['broker'] + ': ' + item['meaning'] + (' Subject: "' + item['subject'] + '".' if item.get('subject') else '')
-                for item in found if item.get('kind') in LOOK]
+                for item in found if item['kind'] in LOOK or unfiled and (item['kind'] in mailsort.STAY or item.get('leave'))]
     del waiting[:-50]
 
 
@@ -324,19 +331,22 @@ def believed_bounce(profile: Profile, request: Request, broker: Broker, sender: 
     return home not in SHARED_MAIL and under(domain, home)
 
 
-def unreadable(state: State, sent: dict[str, Request], seen: set[str], ref: str | None, raw: bytes, problem: BaseException, fresh: bool = False) -> dict[str, Any] | None:
+def unreadable(state: State, sent: dict[str, Request], seen: set[str], ref: str | None, raw: bytes, problem: BaseException, act: bool = True, fresh: bool = False) -> dict[str, Any] | None:
     """One message the reader cannot take apart, such as one in a character set nobody knows. It is listed once, and
     the rest are still read: one odd message, or one made to trip the reader, must not stop every run after it.
-    `fresh` says this run is the first to see it, so it is listed although the reader had already noted it as seen."""
+    `fresh` says this run is the first to see it, so it is listed although the reader had already noted it as seen.
+    With act false, a message already read is classified again for filing and the request is left as it is."""
     try:
         ident = (email.message_from_bytes(raw, policy=email.policy.default)['Message-ID'] or '').strip()
     except Exception:
         ident = ''
     ident = ident or 'sha256:' + hashlib.sha256(raw).hexdigest()
     ref = ref or next((r for r in re.findall(r'req-[0-9a-f]{8}', raw.decode('utf-8', 'replace').lower()) if r in sent), '')
-    if ident in seen and not fresh:
-        return None
-    seen.add(ident)
+    if ident in seen:
+        if act and not fresh:
+            return None
+    elif act:
+        seen.add(ident)
     if not ref:
         return None
     return {'ref': ref, 'broker': state['brokers'][sent[ref]['broker']]['name'], 'kind': 'unreadable', 'answer': None,
@@ -380,8 +390,9 @@ def saved_reply(path: Path) -> str:
     return raw.decode('utf-8-sig', 'replace')
 
 
-def read_message(state: State, profile: Profile, sent: dict[str, Request], mine: set[str], seen: set[str], ref: str | None, how: str, raw: bytes, fallback: str | None = None) -> dict[str, Any] | None:
-    """What one downloaded message means for your requests: an item to list, or None for mail that is not about them."""
+def read_message(state: State, profile: Profile, sent: dict[str, Request], mine: set[str], seen: set[str], ref: str | None, how: str, raw: bytes, fallback: str | None = None, act: bool = True) -> dict[str, Any] | None:
+    """What one downloaded message means for your requests: an item to list, or None for mail that is not about them.
+    With act false, a message already read is classified again for filing and the request is left as it is."""
     message = email.message_from_bytes(raw, policy=email.policy.default)
     sender, part = addresses.sender(message['From']), message.get_body(('plain', 'html'))
     body = part.get_content() if part else ''
@@ -395,9 +406,10 @@ def read_message(state: State, profile: Profile, sent: dict[str, Request], mine:
         ref = next((r for r in re.findall(r'req-[0-9a-f]{8}', full) if r in sent), '') or next((r for r, request in sent.items() if answers_letter(request, quoted)), '')
         if not ref and fallback:
             ref, how = fallback, 'domain'
-    if ident in seen or yours(profile, mine, sender):
+    if yours(profile, mine, sender) or (ident in seen and act):
         return None
-    seen.add(ident)  # downloaded once, read once: a bounce of other mail, or of an old address, is not fetched again
+    if act:
+        seen.add(ident)  # downloaded once, read once: a bounce of other mail, or of an old address, is not fetched again
     named = '' if ref or how != 'platform' else named_request(state, sent, str(message['From']) + '\n' + str(message['Subject']) + '\n' + body[:3000])
     if named:
         return {'ref': named, 'broker': state['brokers'][sent[named]['broker']]['name'], 'kind': 'unconfirmed', 'reads_as': replies.classify(body),
@@ -457,8 +469,25 @@ def read_message(state: State, profile: Profile, sent: dict[str, Request], mine:
     theirs = writes_for(broker, sender) or platform(sender) and (ref in full or threaded or by_number and named_request(
         state, {ref: sent[ref]}, str(message['From']) + '\n' + str(message['Subject']) + '\n' + body[:3000]) == ref)
     if bounce or addresses.plain_domain(sender) and theirs:
-        return replies.read_reply(state, ref, text, automatic=automatic, sender=vouched, arrived=arrived_at(message))
+        if not act:
+            kind = replies.reply_kind(state, ref, text, automatic=automatic)
+            item = {'ref': ref, 'broker': broker['name'], 'kind': kind, 'answer': None}
+            if replies.leaves_unfiled(state, ref, kind):
+                item['leave'] = True  # a refusal the tool could not answer stays in the inbox, however it was read
+            return item
+        found = replies.read_reply(state, ref, text, automatic=automatic, sender=vouched, arrived=arrived_at(message))
+        if found['kind'] == 'refused' and not (found['answer'] or {}).get('draft'):
+            found['leave'] = True  # no answer is waiting to go out, so the next move is the person's
+        return found
     return {'ref': ref, 'broker': broker['name'], 'kind': 'stranger', 'answer': None, 'meaning': 'A reply came from ' + (sender or 'an unknown address') + ', which is not the broker\'s own address, so I changed nothing. Read it yourself; if it is theirs, paste it with "reply".'}
+
+
+def hang_up(box: imaplib.IMAP4) -> None:
+    """Drop the connection without signing out. After Ctrl-C in the middle of an answer, signing out would fail on what is
+    left of it, and that failure would take the place of the Ctrl-C: a scheduled run would then go on and send."""
+    box.state = 'LOGOUT'  # imaplib signs out on leaving unless it is in this state
+    with contextlib.suppress(Exception):
+        box.shutdown()
 
 
 MISSING_FOLDERS = 'Not read, because your mailbox has no folder by this name (check FDB_IMAP_FOLDERS): '
@@ -508,9 +537,244 @@ def imap_folder(name: str) -> str:
     return '"' + wire.replace('\\', '\\\\').replace('"', '\\"') + '"' if re.search(r'[ "\\]', wire) else wire
 
 
-def inbox(state: State, password: str | None = None, connect: Callable[..., imaplib.IMAP4] | None = None, missing: list[str] | None = None, interactive: bool = False) -> list[dict[str, Any]]:
+IMAP_STRING = r'"(?:[^"\\]|\\.)*"'
+
+
+def imap_bare(wire: str) -> str:
+    text = wire.strip()
+    return re.sub(r'\\(.)', r'\1', text[1:-1]) if len(text) >= 2 and text[0] == '"' and text[-1] == '"' else text
+
+
+def imap_quoted(text: str) -> str:
+    """A folder name, already in modified UTF-7, quoted wherever IMAP needs it (RFC 3501, 9: astring)."""
+    return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"' if re.search(r'[ "\\(){%*\]]', text) else text
+
+
+def imap_sort_folder(name: str) -> str:
+    return imap_quoted(imap_bare(imap_folder(name)))
+
+
+def listed_line(line: object) -> str:
+    """One LIST line as text. A name sent as a literal is put back into the quoted form the parser reads."""
+    if isinstance(line, tuple):  # a name sent as a literal
+        line = re.sub(rb'\{\d+\}$', b'', line[0]) + b'"' + re.sub(rb'([\\"])', rb'\\\1', line[1]) + b'"'
+    return line.decode('latin-1') if isinstance(line, bytes) else ''
+
+
+def listed_mailboxes(box: imaplib.IMAP4) -> tuple[str, list[str]]:
+    """The server's hierarchy delimiter and the folder names it lists, still in the form IMAP uses. The delimiter is
+    empty when the server says its folders cannot hold others."""
+    status, lines = box.list()
+    if status != 'OK':
+        raise errors.Oops('Your mailbox would not list its folders.')
+    delim, flat, names = '', False, []
+    for line in lines:
+        match = re.match(r'\(([^)]*)\) (' + IMAP_STRING + r'|(?i:NIL)) (' + IMAP_STRING + r'|[^\s"]+)', listed_line(line))
+        if not match:
+            continue
+        if match.group(2).upper() == 'NIL':
+            flat = True
+        else:
+            delim = imap_bare(match.group(2)) or delim
+        name = imap_bare(match.group(3))
+        if re.fullmatch(r'[ -~]+', name):
+            names.append(imap_quoted(name))
+    return delim or ('' if flat else '/'), names
+
+
+def decode_mailbox(text: str) -> str:
+    """Turn a listed IMAP folder name back into the name a person typed (RFC 3501 modified UTF-7)."""
+    out, index = [], 0
+    while index < len(text):
+        if text[index] != '&':
+            out.append(text[index])
+            index += 1
+            continue
+        end = text.find('-', index)
+        if end < 0:
+            out.append(text[index])
+            index += 1
+            continue
+        chunk = text[index + 1:end]
+        if not chunk:
+            out.append('&')
+        else:
+            raw = chunk.replace(',', '/')
+            try:
+                out.append(base64.b64decode(raw + '=' * (-len(raw) % 4)).decode('utf-16-be'))
+            except Exception:
+                out.append(text[index:end + 1])
+        index = end + 1
+    return ''.join(out)
+
+
+def plain_mailbox(wire: str) -> str:
+    return decode_mailbox(imap_bare(wire))
+
+
+def imap_fetched(data: Iterable[Any]) -> list[tuple[bytes, bytes]]:
+    """Each literal a FETCH brought, with all the server said about it. imaplib gives what stands before the literal with
+    it and what stands after on its own, and a server may put the UID or the date in either place."""
+    items, found = list(data or ()), []
+    for index, item in enumerate(items):
+        if not isinstance(item, tuple):  # a server may slip another message's flag change in
+            continue
+        after = items[index + 1] if index + 1 < len(items) else b''
+        if not isinstance(after, bytes) or re.match(rb'\d+ \(', after):
+            after = b''
+        found.append((item[0] + b' ' + after, item[1]))
+    return found
+
+
+def imap_uid_in(blob: object) -> str:
+    found = re.search(rb'(?:^|[ (])UID (\d+)(?=[ )]|$)', blob if isinstance(blob, bytes) else b'', re.I)
+    return found.group(1).decode('ascii') if found else ''
+
+
+def imap_body(box: imaplib.IMAP4, uid: str) -> tuple[bytes | None, str]:
+    """The text of the message with this UID, and the UID again when the server confirms it is that message. A server
+    that leaves the UID out of its answer still has the message read, but it is not filed."""
+    found = imap_fetched(box.uid('FETCH', uid, PEEK_BODY)[1])
+    for said, raw in found:
+        if imap_uid_in(said) == uid:
+            return raw, uid
+    if len(found) == 1 and not imap_uid_in(found[0][0]):
+        return found[0][1], ''
+    return None, ''
+
+
+def imap_validity(box: imaplib.IMAP4) -> str:
+    """The number under which a folder's UIDs hold, or empty when the server gave none."""
+    try:
+        _status, data = box.response('UIDVALIDITY')
+    except Exception:
+        return ''
+    blob = data[0] if isinstance(data, (list, tuple)) and data else data
+    value = (blob.decode('ascii', 'replace') if isinstance(blob, bytes) else str(blob or '')).strip()
+    return value if re.fullmatch(r'[0-9]+', value) else ''
+
+
+def imap_offers(box: imaplib.IMAP4) -> set[str]:
+    """What the server offers. Asked after sign-in, since many servers say less before it and imaplib's own list is from then."""
+    status, data = box.capability()
+    if status != 'OK':
+        return set()
+    return {word.upper() for item in data or () if isinstance(item, bytes) for word in item.decode('ascii', 'replace').split()}
+
+
+def imap_namespace(box: imaplib.IMAP4, delim: str) -> tuple[bool, str, str]:
+    """Whether NAMESPACE named a personal root, that root, and the delimiter it uses."""
+    try:
+        status, data = box.namespace()
+    except Exception as problem:
+        if connection_gone(problem):
+            raise
+        status, data = 'NO', []
+    said = data[0].decode('latin-1') if status == 'OK' and data and isinstance(data[0], bytes) else ''
+    match = re.match(r'\s*\(\s*\(\s*(' + IMAP_STRING + r')\s+(' + IMAP_STRING + r'|(?i:NIL))', said)
+    if not match or not re.fullmatch(r'[ -~]*', imap_bare(match.group(1))):
+        return False, '', delim
+    root = decode_mailbox(imap_bare(match.group(1)))
+    delim = '' if match.group(2).upper() == 'NIL' else imap_bare(match.group(2)) or delim
+    if root and delim and not root.endswith(delim):
+        root += delim
+    return True, root, delim
+
+
+def imap_root(box: imaplib.IMAP4, offers: set[str], parent: str, delim: str, listed: Iterable[str]) -> tuple[str, str]:
+    """Where the parent folder goes and what separates folder levels there. Some servers keep every folder under INBOX,
+    as "INBOX.Sent". NAMESPACE (RFC 2342) says so; without it, a mailbox whose every other folder is under "INBOX." is
+    taken to be one of those. Folders sorting made before stay in use."""
+    names = [mailbox_key(wire) for wire in listed]
+    root, told = '', False
+    if offers & {'NAMESPACE', 'IMAP4REV2'}:
+        told, root, delim = imap_namespace(box, delim)
+    if not delim:
+        return '', ''
+    below = 'INBOX' + delim
+    others = [name for name in names if name != 'INBOX']
+    if not told and delim == '.' and others and all(name.startswith(below) for name in others):
+        root = below
+    for place in dict.fromkeys((root, '', below)):
+        if any(name.startswith(place + parent + delim) and name[len(place + parent + delim):] in mailsort.status_keys() for name in names):
+            return place, delim
+    return root, delim
+
+
+def imap_ensure(box: imaplib.IMAP4, name: str, needed: bool = True) -> None:
+    """Create a folder and subscribe to it, since many mail apps show only subscribed folders. A refused subscription
+    changes nothing. A refused CREATE is fine when the folder turns out to be there."""
+    wire = imap_sort_folder(name)
+    try:
+        status, data = box.create(wire)
+    except Exception as problem:
+        if connection_gone(problem):
+            raise
+        status, data = 'NO', []
+    if status == 'OK':
+        try:
+            box.subscribe(wire)
+        except Exception as problem:
+            if connection_gone(problem):
+                raise
+        return
+    if not needed or any(isinstance(item, bytes) and b'[ALREADYEXISTS]' in item.upper() for item in data or ()):
+        return
+    if name not in {mailbox_key(other) for other in listed_mailboxes(box)[1]}:
+        raise errors.Oops('Your mailbox would not create the folder "' + name + '".')
+
+
+def imap_move(box: imaplib.IMAP4, uid: str, dest: str) -> tuple[str, str]:
+    """Move one message by UID, in one step. Nothing is copied, marked deleted or expunged: a copy left behind by a
+    failure halfway cannot be told from the only copy later. Returns the UIDVALIDITY and UID it has now, where the
+    server says (COPYUID, RFC 4315), or two empty strings."""
+    box.response('COPYUID')
+    if box.uid('MOVE', uid, imap_sort_folder(dest))[0] != 'OK':
+        raise errors.Oops('Your mailbox would not move it into "' + dest + '".')
+    _code, data = box.response('COPYUID')
+    said = data[-1].decode('ascii', 'replace').split() if data and isinstance(data[-1], bytes) else []
+    if len(said) == 3 and said[1] == uid and all(re.fullmatch(r'[0-9]+', part) for part in said):
+        return said[0], said[2]
+    return '', ''
+
+
+def imap_key(folder: str, validity: str, uid: str) -> str:
+    return validity + ' ' + uid + ' ' + folder if validity and uid else ''
+
+
+def imap_present(box: imaplib.IMAP4, uids: list[str]) -> set[str]:
+    """Which of these UIDs the open folder still holds. A MOVE of one that is gone answers OK all the same."""
+    present: set[str] = set()
+    for start in range(0, len(uids), 500):
+        status, data = box.uid('SEARCH', 'UID', ','.join(uids[start:start + 500]))
+        if status != 'OK':
+            raise errors.Oops('Your mailbox would not say which messages are still there.')
+        present.update(uid.decode('ascii', 'replace') for line in data or () if isinstance(line, bytes) for uid in line.split())
+    return present
+
+
+def connection_gone(problem: BaseException) -> bool:
+    """Whether the connection is gone or silent, so nothing more can be asked over it. imaplib files a read-only folder
+    under the same error as a lost connection, though the connection is fine."""
+    return isinstance(problem, (imaplib.IMAP4.abort, OSError)) and not isinstance(problem, imaplib.IMAP4.readonly)
+
+
+def sort_trouble(problem: BaseException) -> str:
+    """What went wrong while sorting, in a line fit to show."""
+    if connection_gone(problem):
+        return 'the connection to your mailbox was lost.'
+    return addresses.printable(str(problem) or type(problem).__name__)[:240 if isinstance(problem, errors.Oops) else 160]
+
+
+def mailbox_key(wire: str) -> str:
+    """One name for a folder however it is written. INBOX is the same in any case."""
+    name = plain_mailbox(wire)
+    return 'INBOX' if name.upper() == 'INBOX' else name
+
+
+def inbox(state: State, password: str | None = None, connect: Callable[..., imaplib.IMAP4] | None = None, missing: list[str] | None = None, interactive: bool = False, report: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """Read the brokers' replies straight from your own mailbox, the way a mail app does: this computer to your
-    provider, nobody in between. It only looks, it changes nothing there, and it asks only for mail about your requests:
+    provider, nobody in between. Unless sorting is on it only looks, it changes nothing there, and it asks only for mail about your requests:
     mail whose subject carries one of your references or whose In-Reply-To or References header quotes a letter's
     Message-ID, bounces, whose copy of your letter carries one, and mail from the domain of a broker with an open
     request, when no other open request shares that domain, since many brokers write back without the reference, and
@@ -539,9 +803,14 @@ def inbox(state: State, password: str | None = None, connect: Callable[..., imap
             if clean:
                 by_message_id.setdefault(clean, ref)
 
-    def match_header(sender, subject, ident, arrived, thread=''):
+    sorting = mailsort.config(settings := mailsettings.load(profile))
+    filing: list[tuple[Any, dict[str, Any], str, bool]] = []  # handle, item, its key in memory, whether it is in a status folder
+    filed, filed_into = 0, sorting['parent']
+    sort_notes: list[str] = [mailsort.env_problem()] if mailsort.env_problem() else []
+
+    def match_header(sender, subject, ident, arrived, thread='', keep_seen=False):
         sender = addresses.sender(sender)
-        if (ident or '').strip() in seen or yours(profile, mine, sender):
+        if ((ident or '').strip() in seen and not keep_seen) or yours(profile, mine, sender):
             return None
         ref = next((r for r in re.findall(r'req-[0-9a-f]{8}', str(subject).lower()) if r in sent), None)
         if ref:
@@ -574,56 +843,363 @@ def inbox(state: State, password: str | None = None, connect: Callable[..., imap
             found = unreadable(state, sent, seen, ref, raw, problem, fresh=len(seen) > before)
         if found:
             out.append(found)
+        return found
+
+    def already_read(pick, raw):
+        """A message read on an earlier run: classify it again for filing, without acting on the reply."""
+        ref, how, fallback = pick
+        try:
+            return read_message(state, profile, sent, mine, seen, ref, how, raw, fallback, act=False)
+        except Exception as problem:  # one odd message never stops the rest, nor every run after it
+            return unreadable(state, sent, seen, ref, raw, problem, act=False, fresh=True)
+
+    def note(text):
+        if text not in sort_notes:
+            sort_notes.append(text)
+
+    def stopped(problem):
+        note('Mail was read, but filing stopped: ' + sort_trouble(problem))
+
+    def remember(handle, key, entry, inside):
+        if entry.get('ref'):
+            filing.append((handle, entry, key, inside))
+
+    read_before = set(seen)
+
+    def look(memory, key, head, download, handle, inside=False):
+        """One listed message while sorting is on. New mail is read at once; mail read before waits in `later`."""
+        sender, subject, ident, arrived, thread = head
+        ident = str(ident or '').strip()
+        if ident:
+            memory.ids_listed.add(mailsort.digest(ident))
+        if key in memory.listed:
+            return  # Gmail lists a message under each of its labels; the inbox comes first
+        try:  # header lines no parser takes are passed over here too
+            mark = mailsort.digest(addresses.sender(sender), subject, ident)
+            pick = match_header(sender, subject, ident, arrived, thread, keep_seen=True)
+        except Exception:
+            return
+        if ident in seen or not ident:
+            entry = memory.get(key, mark)  # before matching: mail matched by a case number no longer matches once its request is closed
+            if entry is not None:
+                remember(handle, key, entry, inside)
+                return
+        if ident in seen:
+            if key and (pick or memory.was_filed(ident)):
+                later.append((key, mark, ident, pick, download, handle, inside))
+            return
+        if not pick:  # never downloaded: with no Message-ID either, nothing ties it to a request or to mail filed before
+            return
+        raw = download()
+        if raw is None:
+            if key:
+                memory.listed.add(key)  # still in the mailbox, even when filing could not download it
+            return
+        count = len(seen)
+        found = consume(pick, raw)
+        if len(seen) > count:
+            remember(handle, key, memory.put(key, mark, ident, found, raw), inside)
+        elif key:  # no Message-ID, and read before sorting knew it
+            later.append((key, mark, ident, pick, lambda: raw, handle, inside))
+        elif key and memory.reused(ident, raw):
+            memory.put(key, mark, ident, None)  # another message under an ID sorting saw before: never filed
+
+    def settle(memory):
+        """Decide about mail read earlier. Each unknown message is downloaded and its sender checked."""
+        fetched = []
+        for key, mark, ident, pick, download, handle, inside in later:
+            raw = download()
+            if raw is not None:
+                fetched.append((key, mark, ident, pick, raw, handle, inside))
+            elif key:
+                memory.listed.add(key)
+        fetched.sort(key=lambda entry: not entry[6])  # the filed copy before any other
+        rest = []
+        for key, mark, ident, pick, raw, handle, inside in fetched:
+            entry = memory.again(key, mark, ident, raw, inside) if memory.filed else None
+            if entry is not None:
+                remember(handle, key, entry, inside)
+            else:
+                rest.append((key, mark, ident, pick, raw, handle, inside))
+        counts: dict[str, int] = {}
+        for entry in later:
+            counts[entry[2]] = counts.get(entry[2], 0) + 1
+        for key, mark, ident, pick, raw, handle, inside in rest:
+            # Another message stands for this Message-ID, or several could: which one was read is unknown, so none moves.
+            # Nor does one whose ID a message that is gone already used for something else.
+            twice = bool(ident) and (memory.claimed(ident) or counts[ident] > 1 or ident not in read_before or memory.reused(ident, raw))
+            found = already_read(pick, raw) if pick and not twice else None
+            remember(handle, key, memory.put(key, mark, ident, found, raw), inside)
 
     finished = False
     first = min((r['sent_at'] for r in sent.values()), default=0)
-    settings = mailsettings.load(profile)
+    later: list[Any] = []  # mail read before, looked at again for sorting once the new replies are safe
     try:
         if settings.get('transport') in cloudmail.PROVIDERS:
             if sent:
                 client = cloudmail.connect(settings, interactive)
-                for sender, subject, ident, arrived, thread, download in client.messages(first - clock.DAY):
-                    pick = match_header(sender, subject, ident, arrived, thread)
-                    if pick:
-                        consume(pick, download())
+                if not sorting['enabled']:
+                    for sender, subject, ident, arrived, thread, download, _provider_id in client.messages(first - clock.DAY):
+                        pick = match_header(sender, subject, ident, arrived, thread)
+                        if pick:
+                            consume(pick, download())
+                else:
+                    memory = mailsort.Memory(state, settings['transport'] + ' ' + profile['email'])
+
+                    def for_filing(memory, key, ident, download):
+                        """A download made only to file a message. One that cannot be had is passed over: a message gone
+                        meanwhile for this run, one too large or unreadable for good, since it will not change."""
+                        def fetch():
+                            if key in memory.unreadable:
+                                return None
+                            try:
+                                return download()
+                            except mailapi.Unreadable:
+                                memory.unreadable[key] = {'id': mailsort.digest(ident)}
+                            except mailapi.Rejected as problem:
+                                if problem.status != 404:
+                                    raise
+                            return None
+                        return fetch
+
+                    for *head, download, provider_id in client.messages(first - clock.DAY):
+                        look(memory, provider_id, head, download, provider_id)
+                    try:
+                        for *head, download, provider_id in client.filed_messages(first - clock.DAY):
+                            look(memory, provider_id, head, for_filing(memory, provider_id, str(head[2] or '').strip(), download), provider_id, inside=True)
+                        later[:] = [entry[:4] + (for_filing(memory, entry[0], entry[2], entry[4]),) + entry[5:] for entry in later]
+                        settle(memory)
+                        if memory.whole:
+                            memory.remember_gone(read_before)
+                        for provider_id, item, key, inside in filing:
+                            leaf = mailsort.status_folder(state, item) if mailsort.to_file(item, inside) else ''
+                            if not leaf or inside and client.in_place(provider_id, sorting['parent'], leaf):
+                                continue  # already where it belongs, as the listing of that folder showed
+                            try:
+                                filed += bool(client.file(provider_id, sorting['parent'], leaf))
+                            except Exception as problem:
+                                if mailapi.not_allowed(problem):
+                                    raise errors.Oops('your sign-in does not allow it. ' + mailsort.oauth_note(settings['transport'])) from None
+                                if not mailapi.only_this_one(problem):
+                                    raise
+                                note('A message was not filed: ' + sort_trouble(problem))
+                                continue
+                            memory.moved(key, client.moved_to)
+                        memory.prune()
+                    except Exception as problem:
+                        stopped(problem)
             finished = True
+            if report is not None:
+                report.update(filed=filed, parent=sorting['parent'], sort_notes=sort_notes)
             return out
         host = imap_host(profile)
         options = mailsettings.endpoint(profile, 'IMAP')
         password = mailsettings.sendable(password or mailsettings.password(profile, 'IMAP', options))
-        with reach(connect, host, options) as box:
+        with contextlib.ExitStack() as session:
+            box = session.enter_context(reach(connect, host, options))
+            session.push(lambda kind, *_: hang_up(box) if kind is KeyboardInterrupt else None)
             box.login(options['user'], password)
             folders = [(name, imap_folder(name)) for name in mail_folders()]
             if 'FDB_IMAP_FOLDERS' not in os.environ:
                 folders += [('', wire) for wire in junk_folders(box)]  # already as IMAP takes it; nobody typed its name
-            for folder, wire in folders:
+            memory = mailsort.Memory(state, 'imap ' + host + ' ' + options['user']) if sorting['enabled'] else None
+            if sorting['enabled']:
+                once: dict[str, tuple[str, str]] = {}
+                for name, wire in folders:
+                    once.setdefault(mailbox_key(wire), (name, imap_sort_folder(name) if name else wire))
+                folders = list(once.values())
+            headers = ('(UID INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID IN-REPLY-TO REFERENCES)])'
+                       if sorting['enabled'] else
+                       '(INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID IN-REPLY-TO REFERENCES)])')
+
+            def read_folder(folder, wire):
                 # A folder the server does not have answers NO and is passed over.
                 if box.select(wire, readonly=True)[0] != 'OK':
                     if missing is not None and folder:  # a typo in FDB_IMAP_FOLDERS would otherwise read nothing without a word
                         missing.append(folder)
-                    continue
+                    if memory and not folder:  # a folder named in FDB_IMAP_FOLDERS that is not there holds nothing to forget
+                        memory.whole = False
+                    return
+                validity = imap_validity(box) if memory else ''
+                here = mailbox_key(wire) if memory else ''
                 # One search for everything since the first letter went out, and three header lines of each; the matching is
                 # done here. Two requests to the server however many letters are out, and a message read before is not
                 # downloaded again. Nothing that came before a letter is an answer to it.
                 status, found_ids = box.search(None, 'SINCE', imap_day(first)) if sent else ('OK', [b''])
                 numbers = (found_ids[0] or b'').split() if status == 'OK' and found_ids else []
+                if memory and status != 'OK':
+                    memory.whole = False
                 wanted = []
                 for start in range(0, len(numbers), 500):
-                    for item in box.fetch(b','.join(numbers[start:start + 500]), '(INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID IN-REPLY-TO REFERENCES)])')[1]:  # type: ignore
+                    status, answer = box.fetch(b','.join(numbers[start:start + 500]), headers)  # type: ignore
+                    if memory and status != 'OK':
+                        memory.whole = False
+                    for item in imap_fetched(answer) if memory else answer:
                         if not isinstance(item, tuple):  # a server may slip another message's flag change in
                             continue
                         try:  # header lines no parser takes are passed over, and the rest still looked at
                             head, arrived = email.message_from_bytes(item[1], policy=email.policy.default), imaplib.Internaldate2tuple(item[0])
                             thread = ' '.join(str(value) for name in ('In-Reply-To', 'References') for value in head.get_all(name, ()))
-                            pick = match_header(head['From'], head['Subject'], head['Message-ID'], time.mktime(arrived) if arrived else None, thread)
+                            fields = (head['From'], head['Subject'], head['Message-ID'], time.mktime(arrived) if arrived else None, thread)
+                            if memory:
+                                wanted.append((fields, item[0].split()[0], imap_uid_in(item[0])))
+                                continue
+                            pick = match_header(*fields)
                         except Exception:
                             continue
                         if pick:
                             wanted.append((pick, item[0].split()[0]))
-                for pick, number in wanted:
-                    raw = next((item[1] for item in box.fetch(number, '(BODY.PEEK[])')[1] if isinstance(item, tuple)), None)
-                    if raw is not None:
-                        consume(pick, raw)
+                for entry in wanted:
+                    if not memory:
+                        pick, number = entry
+                        raw = next((item[1] for item in box.fetch(number, PEEK_BODY)[1] if isinstance(item, tuple)), None)
+                        if raw is not None:
+                            consume(pick, raw)
+                        continue
+                    fields, number, uid = entry
+                    handle = [wire, uid, validity]
+
+                    def download(handle=handle, number=number):
+                        if not handle[1]:
+                            return next((item[1] for item in box.fetch(number, PEEK_BODY)[1] if isinstance(item, tuple)), None)
+                        # By UID, so the text read is that of the message filed, whatever else left the folder meanwhile.
+                        raw, handle[1] = imap_body(box, handle[1])
+                        return raw
+                    look(memory, imap_key(here, validity, uid), fields, download, handle)
+
+            def look_back(memory, is_status):
+                """Fetch, folder by folder, the text of mail read earlier that sorting knows nothing about."""
+                waiting, later[:] = list(later), []
+                for wire in dict.fromkeys(entry[5][0] for entry in waiting):
+                    entries = [entry for entry in waiting if entry[5][0] == wire]
+                    try:
+                        if box.select(wire, readonly=True)[0] != 'OK' or imap_validity(box) != entries[0][5][2]:
+                            note('A folder changed while mail was being read, so nothing in it was filed.')
+                            memory.whole = False
+                            continue
+                        for key, mark, ident, pick, download, handle, _inside in entries:
+                            raw = download()
+                            if raw is not None:
+                                later.append((key, mark, ident, pick, lambda raw=raw: raw, handle, is_status(mailbox_key(wire))))
+                    except Exception as problem:
+                        if connection_gone(problem):
+                            raise
+                        memory.whole = False
+                        note(MAIL_IN + addresses.printable(plain_mailbox(wire)) + '" could not be read for filing: ' + sort_trouble(problem))
+
+            def file_all(memory, offers, root, delim, is_status, made):
+                nonlocal filed
+                parent = root + sorting['parent']
+                by_folder: dict[str, list[tuple[str, str, str, str]]] = {}  # source -> (uid, validity, destination, key)
+                for (source, uid, validity), item, key, _inside in filing:
+                    if not mailsort.to_file(item, is_status(mailbox_key(source))):
+                        continue
+                    dest = mailsort.folder_path(sorting['parent'], mailsort.status_folder(state, item), delim)
+                    dest = root + dest if dest else ''
+                    if dest and mailbox_key(source) != dest:
+                        by_folder.setdefault(source, []).append((uid, validity, dest, key))
+                if by_folder and not offers & {'MOVE', 'IMAP4REV2'}:  # RFC 6851, and part of IMAP4rev2
+                    note('Your mail server does not offer the MOVE command, so no mail was filed. It was left where it is.')
+                    return
+                if by_folder and not delim:
+                    note('Your mail server has no subfolders, so no mail was filed. It was left where it is.')
+                    return
+                for source, moves in by_folder.items():
+                    validity, shown = moves[0][1], addresses.printable(plain_mailbox(source))
+                    ready = {uid: (dest, key) for uid, _validity, dest, key in moves if uid}
+                    if not validity or len(ready) < len(moves):
+                        note('Your mail server did not identify mail in "' + shown + '" reliably, so it was left where it is.')
+                    if not validity or not ready:
+                        continue
+                    try:  # one folder that is read-only or refuses leaves the others to be filed
+                        if box.select(source, readonly=False)[0] != 'OK':
+                            note('"' + shown + '" could not be opened to file mail.')
+                            continue
+                        if imap_validity(box) != validity:
+                            note('A folder changed while mail was being read, so nothing in it was filed.')
+                            continue
+                        present = imap_present(box, list(ready))
+                    except imaplib.IMAP4.readonly:
+                        box.response('READ-ONLY')  # left there, it would make imaplib refuse every later command
+                        note('"' + shown + '" is read-only, so its mail was left where it is.')
+                        continue
+                    except Exception as problem:
+                        if connection_gone(problem):
+                            raise
+                        note(MAIL_IN + shown + '" was not filed: ' + sort_trouble(problem))
+                        continue
+                    for uid, (dest, key) in ready.items():
+                        if uid not in present:
+                            continue
+                        if dest not in made:  # a folder that cannot be made stops filing: the next one would fare no better
+                            if parent not in made:
+                                imap_ensure(box, parent, needed=False)  # some servers make it only along with the folder inside
+                                made.add(parent)
+                            imap_ensure(box, dest)
+                            made.add(dest)
+                        try:
+                            now = imap_move(box, uid, dest)
+                        except imaplib.IMAP4.readonly:
+                            box.response('READ-ONLY')
+                            note('"' + shown + '" is read-only, so its mail was left where it is.')
+                            break
+                        except Exception as problem:
+                            if connection_gone(problem):
+                                raise
+                            note('A message was not filed: ' + sort_trouble(problem))
+                            continue
+                        filed += 1
+                        memory.moved(key, imap_key(dest, *now))
+
+            for folder, wire in folders:
+                read_folder(folder, wire)
+            if memory:
+                gone = False
+                try:
+                    if sent:
+                        delim, listed = listed_mailboxes(box)
+                        offers = imap_offers(box)
+                        root, delim = imap_root(box, offers, sorting['parent'], delim, listed)
+                        filed_into = root + sorting['parent']
+                        prefix = filed_into + delim
+                        wanted_leaves = set(mailsort.status_keys())
+
+                        def is_status(key):
+                            return bool(delim) and key.startswith(prefix) and key[len(prefix):] in wanted_leaves
+                        done_with = {mailbox_key(wire) for _name, wire in folders}
+                        for wire in listed:
+                            key = mailbox_key(wire)
+                            if key in done_with or not is_status(key):
+                                continue
+                            done_with.add(key)
+                            try:
+                                read_folder('', wire)
+                            except Exception as problem:
+                                if connection_gone(problem):
+                                    raise
+                                memory.whole = False
+                                note(MAIL_IN + addresses.printable(key) + '" could not be read for filing: ' + sort_trouble(problem))
+                        look_back(memory, is_status)
+                        settle(memory)
+                        file_all(memory, offers, root, delim, is_status, {mailbox_key(wire) for wire in listed})
+                        if memory.whole:
+                            memory.remember_gone(read_before)
+                        memory.prune()
+                except Exception as problem:
+                    gone = connection_gone(problem)
+                    stopped(problem)
+                try:
+                    if gone:  # a silent server would only be waited for again
+                        session.pop_all()
+                        box.shutdown()
+                    session.close()
+                except Exception as problem:
+                    if not gone:
+                        note('Mail was read, but your mailbox did not sign out cleanly: ' + sort_trouble(problem))
+                    try:
+                        box.shutdown()
+                    except Exception:
+                        pass
         finished = True
     except ssl.SSLCertVerificationError:
         raise errors.Oops(mailsettings.CERT_HELP) from None
@@ -631,6 +1207,12 @@ def inbox(state: State, password: str | None = None, connect: Callable[..., imap
         raise errors.Oops('Your mailbox said no (' + str(problem)[:120] + '). It wants an app password, and mail-app access (IMAP) switched on in your email settings.')
     finally:  # mail already acted on stays recorded when a run stops partway; read again, a refusal would count twice
         state['read'] = sorted(seen)
+        kept = state.get('sort_seen')
+        if isinstance(kept, dict) and isinstance(kept.get('ids'), dict):
+            kept_ids = {mailsort.digest(ident) for ident in seen}
+            kept['ids'] = {key: value for key, value in kept['ids'].items() if key in kept_ids}
         if not finished:  # the caller never gets the list, and no later run reads this mail again
-            set_aside(state, out)
+            set_aside(state, out, unfiled=sorting['enabled'])
+    if report is not None:
+        report.update(filed=filed, parent=addresses.printable(filed_into), sort_notes=sort_notes)
     return out

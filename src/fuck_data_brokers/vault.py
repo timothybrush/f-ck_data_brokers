@@ -14,7 +14,8 @@ from .shapes import MailSettings
 
 def account(settings: MailSettings) -> str:
     # A different profile, login, server, TLS setting or OAuth registration gets a different entry.
-    identity = json.dumps([str(storage.home()), settings], sort_keys=True)
+    # Filing folders is not part of that sign-in, so turning sort on or off keeps the saved credential.
+    identity = json.dumps([str(storage.home()), {key: value for key, value in settings.items() if key != 'sort'}], sort_keys=True)
     return 'fuck-data-brokers/' + hashlib.sha256(identity.encode()).hexdigest()
 
 

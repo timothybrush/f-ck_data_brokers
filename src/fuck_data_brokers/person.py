@@ -259,6 +259,26 @@ MORE = [(('california',), DROP_TIP),  # more than brokers: each step is free, an
         (('austria',), 'The free WKO Robinsonliste covers personally addressed advertising mail from address publishers and direct marketing companies based in Austria. '
                        'WKO shares the contact details you register with those firms so they can suppress your address. '
                        'It does not cover unaddressed leaflets, email or companies based abroad. Register yourself at https://www.wko.at/robinsonliste'),
+        (('germany',), 'The free DDV-Robinsonliste covers personally addressed advertising mail from companies you are not a customer of, for at least 5 years. '
+                       'The DDV shares the name and postal address you register with participating advertisers so they can suppress your address before mailing. '
+                       'Checking the list is binding only on DDV members and voluntary for other companies. '
+                       'Register yourself online or by post at https://www.ichhabediewahl.de/'),
+        (('germany',), 'Under section 50(5) of the Bundesmeldegesetz (BMG), you can ask your local registration office (Meldebehörde), free of charge, '
+                       'to block population-register disclosures to parties, voter groups and others putting forward candidates in the six months before an election or vote (section 50(1)), '
+                       'and to elected representatives, press and broadcasters about birthdays or wedding anniversaries (section 50(2)). '
+                       'It does not stop simple register lookups (section 44), which may not be used for advertising or address trading. '
+                       'https://www.gesetze-im-internet.de/bmg/__50.html'),
+        (('germany',), 'See what German credit bureaus (such as SCHUFA and other Auskunfteien) hold on you: '
+                       'you can request a free data copy under GDPR Article 15 rather than paying for commercial reports. '
+                       'The Verbraucherzentrale explains how to request free copies at '
+                       'https://www.verbraucherzentrale.de/wissen/digitale-welt/datenschutz/so-verlangen-sie-auskunft-bei-schufa-co-12756'),
+        (('switzerland',), 'The free SDV Robinsonliste covers addressed advertising mail for people living in Switzerland. '
+                           'Checking the list is binding on members of the Schweizer Dialogmarketing Verband (SDV). Companies you are a customer of can still write to you. Each person registers separately, '
+                           'entries are confirmed by postcard and take about 2 to 3 months to take effect. '
+                           'The SDV names the companies that receive the list at https://sdv-konsumenteninfo.ch/robinsonliste-nutzer/ . '
+                           'Register online or by post at https://sdv-konsumenteninfo.ch/robinsonliste'),
+        (('switzerland',), 'To block advertising use of your published phone number and address, ask Swisscom Directories AG (local.ch) to add a star entry (*) to your directory listing. '
+                           'The FDPIC explains both the star entry and the SDV Robinsonliste at https://www.edoeb.admin.ch/de/werbung-marketing'),
         (('netherlands',), 'The free Postfilter register covers unsolicited addressed advertising mail. '
                            'Postfilter shares the address you register, and your name if you add it, with participating companies and organisations so they can remove you from their mailing files. '
                            'It does not cover unaddressed leaflets. A company you are a customer of can still send advertising until you object to that company directly. '
@@ -275,7 +295,19 @@ MORE = [(('california',), DROP_TIP),  # more than brokers: each step is free, an
         (('sweden',), 'NIX adresserat, run by the trade body SWEDMA, stops addressed advertising mail from companies you are not a customer of. '
                       'Registering with BankID is free; the paper form costs the postage. It can take up to 3 months to work fully. '
                       'It does not cover unaddressed mail, surveys, political mail or public information. '
-                      'https://www.swedma.se/reklamsparr-nix-direktmarknadsforing/nix-adresserat-sparregistret-for-att-stoppa-adresserad-direktreklam/')]
+                      'https://www.swedma.se/reklamsparr-nix-direktmarknadsforing/nix-adresserat-sparregistret-for-att-stoppa-adresserad-direktreklam/'),
+        (('france',), 'Your phone operator keeps these lists free of charge. Ask for the Liste rouge if you do not want your landline name, address and number in paper or online directories or given out by directory enquiry services. '
+                      'Ask for the Liste Anti-Prospection if you do not want the directory details of your landline or mobile used to solicit you. '
+                      'Ask for the Liste Anti Annuaire Inversé if you do not want anyone to find your name or address from your landline or mobile number. '
+                      'https://www.cnil.fr/fr/les-listes-dopposition'),
+        (('france',), 'The free Liste Robinson, run by the e-commerce and distance selling federation FEVAD, is for when you do not want mail-order companies, press organisations and associations to send you advertising mail. '
+                      'Sign up with the form on fevad.com. The CNIL lists it with the other opposition lists at https://www.cnil.fr/fr/les-listes-dopposition'),
+        (('france',), 'Since 11 August 2026 you no longer need to register on Bloctel to be protected from sales calls: a business may in principle not call you for marketing unless you consented before the call. '
+                      'Without consent it may still call in two main cases: about a contract you hold with it, or to offer newspapers, periodicals or magazines. '
+                      'A consent lasts at most 1 year. You can withdraw it at any time, even orally during the call, and ask the business for proof of it free of charge. '
+                      'If marketing calls go on without your consent or after you withdrew it, report them on Signal Conso. '
+                      'Report spam SMS, and spam calls (usually meant to make you ring back a premium-rate or foreign number), to 33 700. '
+                      'https://www.service-public.gouv.fr/particuliers/vosdroits/F33267')]
 
 
 def more(state: State) -> list[str]:

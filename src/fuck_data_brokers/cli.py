@@ -29,7 +29,7 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
     ('setup', 'tell it who you are or configure mail', [
         ('--mail', dict(choices=['smtp', 'bridge', 'graph', 'gmail', 'clear'], help='configure SMTP and IMAP, Proton Mail Bridge or OAuth, or clear saved settings')),
         ('--simplelogin', dict(metavar='auto|ID|off', help='send through a new SimpleLogin alias per broker, a specific alias ID, or switch off')),
-        ('--language', dict(choices=['en', 'de'], help='write first letters to German-speaking brokers in German (EEA and Austria), or everything in English again')),
+        ('--language', dict(choices=['en', 'de'], help='write first letters to German-speaking brokers in German (EEA, Austria, Germany, the Netherlands, Sweden, France and Switzerland), or everything in English again')),
         ('--remember', dict(action='store_true', help='save mail credentials in the system password manager'))]), ('brokers', 'download the public list of data brokers', []),
     ('add', 'add one broker by hand', [('name', {}), ('email', {}), ('website', dict(nargs='?', default=''))]),
     ('letters', 'write deletion letters as drafts', [('--limit', dict(type=whole_number, default=20)), ('--type', dict(dest='kind', default='', metavar='TYPE', help='only one type of company, for example people-search; run "types" to see them')), ('--match', dict(default='', help='only brokers whose name contains this text')), ('--registered', dict(action='store_true', help='only brokers on a government registry, for this run')), ('--my-number', dict(action='store_true', help='prompt for your own phone number for HKJunkCall or Whoscall only')), ('--everything', dict(action='store_true', help='for a platform you name with --match: ask for all of it, your account included'))]),
@@ -66,7 +66,8 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
     ('chase', 'reminders and complaint routes', []), ('share', 'print what you taught it, with nothing about you in it, to post as an issue', []),
     ('teach', 'it misread a reply: tell it what a few words meant, and it reads the next one itself', [('kind', {}), ('phrase', {})]),
     ('auto', 'the whole routine in one command; put it on a schedule', [('--limit', dict(type=whole_number, default=20, help='how many new letters each run (default 20)')), ('--send', dict(action='store_true', help='also send using configured mail credentials')), ('--inbox', dict(action='store_true', help='also read replies from your mailbox'))]),
-    ('inbox', 'read the brokers\' replies straight from your own mailbox; it only looks', []),
+    ('inbox', 'read the brokers\' replies straight from your own mailbox; it only looks unless sort is on', []),
+    ('sort', 'file broker mail into folders by request status: off unless you turn it on', [('switch', dict(nargs='?', default='', choices=['', 'on', 'off'])), ('--folder', dict(default='', metavar='NAME', help='parent folder name, default Data brokers'))]),
     ('update', 'which version this is, and how to get a newer one; it changes nothing itself', []),
     ('password', 'is a password of yours in a known leak? only 5 characters of its fingerprint leave your computer', []),
     ('status', 'where things stand', []), ('more', 'free privacy steps and links for brokers that use browser or device IDs', []), ('mcp', 'run as an MCP server for your AI', []),
@@ -77,7 +78,8 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
 EPILOGS = {'optout': 'Replace the brackets in your own copy. Contact only a verified recipient. For a professional profile, see '
                      'https://www.arounddeal.com/remove-profile or https://www.lusha.com/privacy-center/request-removal/ . Review the verification requirements before sharing details.',
            'inbox': 'Over IMAP it reads INBOX and the folder your server marks as junk (spam). To read other folders instead, set FDB_IMAP_FOLDERS to their names, comma separated, '
-                    'for example INBOX,Brokers. A name your mailbox does not have is reported. Microsoft Graph and Gmail sign-in read the Inbox only.'}
+                    'for example INBOX,Brokers. A name your mailbox does not have is reported. Microsoft Graph and Gmail sign-in read the Inbox and junk folders. When sort is on, inbox also files accepted broker answers into folders by status (over IMAP only where the server offers MOVE).',
+           'sort': 'Off by default. On, inbox files accepted broker answers into one folder per request state inside the parent folder, such as acknowledged, done or refused. Mail you still need to act on, and mail about a request with an email waiting to be sent, stays where it is. So do a bounce and a refusal the tool cannot answer (the next move, a complaint, is yours). IMAP needs no new password, but the server must offer the MOVE command. Gmail and Microsoft Graph need a write permission: run setup --mail again after turning sort on. FDB_SORT=on or off and FDB_SORT_FOLDER override the saved settings for one run.'}
 
 
 def main(argv: Sequence[str] | None = None) -> int | None:
@@ -175,7 +177,7 @@ def run_command(args: argparse.Namespace) -> int:
         'fix': lambda: commands.do_fix(state, args.text, args.email, args.page, args.undo),
         'business': lambda: commands.do_business(state, args.switch), 'registered': lambda: commands.do_registered(state, args.switch), 'noid': lambda: commands.do_noid(state, args.ref), 'checkform': lambda: commands.do_checkform(state, args.ref, args.url), 'send': lambda: commands.do_send(state, args.limit), 'forms': lambda: commands.do_forms(state, args.limit, args.match, args.registered, args.kind),
         'formproblem': lambda: commands.do_form_problem(state, args.ref, args.reason),
-        'sent': lambda: print('Marked as sent: ' + (', '.join(tracker.record_sent(state, args.refs)) or 'nothing')), 'reply': lambda: commands.do_reply(state, args.ref, args.file), 'auto': lambda: commands.do_auto(state, args.limit, args.send, args.inbox), 'inbox': lambda: commands.do_inbox(state),
+        'sent': lambda: print('Marked as sent: ' + (', '.join(tracker.record_sent(state, args.refs)) or 'nothing')), 'reply': lambda: commands.do_reply(state, args.ref, args.file), 'auto': lambda: commands.do_auto(state, args.limit, args.send, args.inbox), 'inbox': lambda: commands.do_inbox(state), 'sort': lambda: commands.do_sort(state, args.switch, args.folder),
         'teach': lambda: print('Learned. Rules you taught it: ' + str(replies.teach(state, args.kind, args.phrase)['rules_you_taught']) + '. Run "share" to give them to everyone.'),
         'share': lambda: print('\n'.join(replies.share(state)) or 'Nothing taught yet.'),
     }

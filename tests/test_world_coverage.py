@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import json
 import os
 import unittest
 from pathlib import Path
@@ -112,9 +113,15 @@ class WorldEvidenceTests(unittest.TestCase):
             with self.subTest(p=p), self.assertRaises(errors.Oops):
                 batch.plan(dict(profile=p, brokers={}, requests={}))
         self.assertEqual(coverage.market(profile('eu', 'Österreich')), 'AT')
-        for p in [profile('netherlands', 'Belgium'), profile('netherlands', 'Germany'), profile('austria', 'Netherlands'), profile('sweden', 'Denmark'), profile('austria', 'Sweden')]:
+        for p in [profile('netherlands', 'Belgium'), profile('netherlands', 'Germany'), profile('austria', 'Netherlands'), profile('sweden', 'Denmark'), profile('austria', 'Sweden'), profile('germany', 'Austria'), profile('austria', 'Germany')]:
             with self.subTest(p=p), self.assertRaises(errors.Oops):
                 coverage.market(p)
+        self.assertEqual(coverage.choice('Germany'), {'place': 'germany'})
+        for text in ('Deutschland', 'DE', 'de'):
+            self.assertEqual(coverage.choice(text), {'place': 'germany', 'batch_country': 'DE'}, text)
+        for p in [profile('germany'), profile('germany', 'Germany'), profile('germany', 'Deutschland'),
+                  profile('eu', 'Germany'), profile('eu', 'Deutschland')]:
+            self.assertEqual(coverage.market(p), 'DE', p)
         self.assertEqual(coverage.choice('Netherlands'), {'place': 'netherlands'})
         self.assertEqual(coverage.choice('France'), {'place': 'france'})
         self.assertEqual(coverage.choice('FR'), {'place': 'france', 'batch_country': 'FR'})
@@ -133,8 +140,8 @@ class WorldEvidenceTests(unittest.TestCase):
         self.assertEqual(coverage.market(profile('eu', 'France')), 'FR')
         self.assertEqual(coverage.market(profile('france')), 'FR')
         self.assertEqual(coverage.market(profile('canada_other', 'Canada', 'NL')), 'CA')  # Newfoundland and Labrador, as before
-        for place, asked, code, same in [('sweden', 'eu', 'SE', True), ('eu', 'sweden', 'SE', True), ('netherlands', 'eu', 'NL', True), ('eu', 'netherlands', 'NL', True), ('eu', 'eu', 'DE', True), ('spain', 'eu', 'ES', True),
-                                         ('sweden', 'norway', 'SE', False), ('austria', 'sweden', 'SE', False), ('austria', 'eu', 'NL', False), ('netherlands', 'spain', 'NL', False), ('netherlands', 'austria', 'NL', False),
+        for place, asked, code, same in [('germany', 'eu', 'DE', True), ('eu', 'germany', 'DE', True), ('sweden', 'eu', 'SE', True), ('eu', 'sweden', 'SE', True), ('netherlands', 'eu', 'NL', True), ('eu', 'netherlands', 'NL', True), ('eu', 'eu', 'DE', True), ('spain', 'eu', 'ES', True),
+                                         ('germany', 'austria', 'DE', False), ('austria', 'germany', 'DE', False), ('sweden', 'norway', 'SE', False), ('austria', 'sweden', 'SE', False), ('austria', 'eu', 'NL', False), ('netherlands', 'spain', 'NL', False), ('netherlands', 'austria', 'NL', False),
                                          ('uk', 'eu', 'GB', False), ('vietnam', 'other', 'VN', True), ('other', 'vietnam', 'VN', True), ('vietnam', 'eu', 'VN', False), ('vietnam', 'thailand', 'VN', False),
                                          ('sweden', 'other', 'SE', False), ('eu', None, 'NL', False), ('netherlands', '', 'NL', False), ('us_other', 'oklahoma', 'US-OK', False),
                                          ('netherlands', ['eu'], 'NL', False), ('eu', {'netherlands': 1}, 'NL', False), ('netherlands', 7, 'NL', False)]:  # a damaged file is refused, not a crash
@@ -309,7 +316,7 @@ class WorldBatchTests(FdbCase):
             review = mcp_server.call_tool('fdb_optout_all', {})
             mcp_server.call_tool('fdb_optout_all', {'action': 'draft', 'approved': review['review_code']})
 
-        for country, place, law in (('Netherlands', 'netherlands', 'nl_gdpr'), ('Austria', 'austria', 'at_gdpr'), ('Spain', 'spain', 'es_gdpr'), ('Sweden', 'sweden', 'se_gdpr'), ('France', 'france', 'fr_gdpr')):
+        for country, place, law in (('Netherlands', 'netherlands', 'nl_gdpr'), ('Austria', 'austria', 'at_gdpr'), ('Germany', 'germany', 'de_gdpr'), ('Spain', 'spain', 'es_gdpr'), ('Sweden', 'sweden', 'se_gdpr'), ('France', 'france', 'fr_gdpr')):
             with self.subTest(country=country), mock.patch.dict(os.environ, {'FDB_HOME': os.path.join(self.folder.name, place)}):
                 who = dict(name='Example Person', email='test@example.com', country=country)
                 mcp_server.call_tool('fdb_setup', dict(who, place='eu'))
@@ -399,22 +406,60 @@ class WorldBatchTests(FdbCase):
                 self.assertEqual(state['requests'][sent]['law'], law, 'and it keeps the law it was sent under')
                 self.assertFalse(tracker.chase(state)['reminders'])
 
-    def test_set_profile_preserves_batch_market_when_place_is_unchanged(self):
+    def test_a_batch_request_follows_the_address_a_new_list_gives(self):
+        self.run_cli('Germany', 'd', 'Example Person', 'test@example.com')
+        now = storage.load()
+        letters = [r for r in now['requests'].values() if r.get('via') != 'form' and now['brokers'][r['broker']]['email']]
+        for saved in ('draft', 'sent', 'draft, list read before'):
+            state = json.loads(json.dumps(now))
+            request = state['requests'][letters[0]['ref']]
+            broker = state['brokers'][request['broker']]
+            address = broker['email']
+            if saved != 'draft, list read before':  # an older version may have downloaded the new list already
+                broker['email'] = 'before@example.org'
+            request['regional_target'] = 'before@example.org'
+            if saved == 'sent':
+                request.update(state='sent', sent_at=1, due_at=1)
+            self.assertFalse(regions.allowed(state, request))
+            roster.take(state, {request['broker']: dict(broker, email=address)})
+            with self.subTest(saved=saved):
+                self.assertTrue(regions.allowed(state, request))
+                if saved != 'sent':
+                    self.assertIn(address, Path(request['draft']).read_text(encoding='utf-8'))
+                    self.assertIn(address, [item['to'] for item in records.unsent(state) if item['ref'] == request['ref']])
+                if saved == 'sent':
+                    self.assertEqual([item['ref'] for item in tracker.chase(state)['reminders']], [request['ref']])
+
+    def test_a_batch_form_becomes_a_letter_when_the_company_now_takes_email(self):
         self.run_cli('Germany', 'd', 'Example Person', 'test@example.com')
         state = storage.load()
-        self.assertEqual(state['profile'].get('batch_country'), 'DE')
+        key = 'more-acxiom-deutschland'
+        request = next(r for r in state['requests'].values() if r['broker'] == key)
+        entry = dict(state['brokers'][key])
+        state['brokers'][key]['email'] = ''
+        request.update(via='form', regional_target=roster.route(state['brokers'][key]))
+        request.pop('draft', None)
+        roster.take(state, {key: entry})
+        self.assertTrue(regions.allowed(state, request))
+        self.assertNotIn('via', request)
+        self.assertEqual([item['to'] for item in records.unsent(state) if item['ref'] == request['ref']], [entry['email']])
+
+    def test_set_profile_preserves_batch_market_when_place_is_unchanged(self):
+        self.run_cli('Italy', 'd', 'Example Person', 'test@example.com')
+        state = storage.load()
+        self.assertEqual(state['profile'].get('batch_country'), 'IT')
         sent_ref = records.unsent(state)[0]['ref']
         tracker.mark_sent(state, [sent_ref])
         before_refs = set(state['requests'])
         person.set_profile(state, 'Example Person', 'test@example.com', '', '', '', 'eu', email2='other@example.com')
-        self.assertEqual(state['profile'].get('batch_country'), 'DE')
+        self.assertEqual(state['profile'].get('batch_country'), 'IT')
         tracker.redraft(state)
         self.assertEqual(set(state['requests']), before_refs)
         self.assertTrue(regions.allowed(state, state['requests'][sent_ref]))
         # Explicitly setting a different country or changing place clears batch_country
-        person.set_profile(state, 'Example Person', 'test@example.com', '', '', 'France', 'eu')
+        person.set_profile(state, 'Example Person', 'test@example.com', '', '', 'Belgium', 'eu')
         self.assertNotIn('batch_country', state['profile'])
-        self.assertEqual(coverage.market(state['profile']), 'FR')
+        self.assertEqual(coverage.market(state['profile']), 'BE')
 
     def test_set_profile_preserves_batch_state_when_place_is_unchanged(self):
         self.run_cli('US-OH', 'd', 'Example Person', 'test@example.com')

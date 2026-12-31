@@ -7,7 +7,7 @@ import smtplib
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from . import addresses, clock, cloudmail, company_groups, errors, formcheck, inbound, kinds, laws, mailsettings, outbound, pages, person, records, regions, replies, roster, simplelogin, storage, telecom, templates
+from . import addresses, clock, cloudmail, company_groups, errors, formcheck, inbound, kinds, laws, mailsettings, mailsort, outbound, pages, person, records, regions, replies, roster, simplelogin, storage, telecom, templates
 from .shapes import Broker, Profile, Request, State
 
 
@@ -256,7 +256,7 @@ def send_all(state: State, limit: int = 20, password: str | None = None, interac
     refuses for another reason stays queued, behind the others, and is named in the result with the server's words."""
     profile = person.need_profile(state)
     items, done = send_queue(state, limit, first_letters=first_letters, first_refs=first_refs, scheduled=scheduled), []
-    not_taken = []
+    not_taken, bounced_refs = [], set()
     items = [dict(i, sender=person.for_broker(profile, state['brokers'][state['requests'][i['ref']]['broker']])['email']) for i in items]
 
     def accepted(item, bounced=False, refused=''):
@@ -272,6 +272,7 @@ def send_all(state: State, limit: int = 20, password: str | None = None, interac
             raise errors.Oops('The mail server rejected the SimpleLogin reverse alias. The broker address and queued letter are unchanged.')
         if bounced:  # as a bounce reply: their form if they have one, otherwise the address is dead
             records.clear_mail(state, lambda m: m['ref'] == item['ref'], sent=False)
+            bounced_refs.add(item['ref'])
             request['bounced_to'] = item['to']
             request.update(state='form', via='form', body=templates.form_text(profile, request['law'], item['ref'], request['broker'])) if addresses.form_url(state['brokers'][request['broker']]) else request.update(state='bounced')
             records.log(request, 'Bounced: ' + item['to'] + ' does not exist.')
@@ -293,12 +294,13 @@ def send_all(state: State, limit: int = 20, password: str | None = None, interac
     try:
         if not items:
             return done
+        queued = (item for item in items if item['ref'] not in bounced_refs)
         if state.get('simplelogin'):
-            items = (simplelogin.route(state, item) for item in items)
+            queued = (simplelogin.route(state, item) for item in queued)
         if settings.get('transport') in cloudmail.PROVIDERS:
-            outbound.api_send(cloudmail.connect(settings, interactive), profile, items, accepted)
+            outbound.api_send(cloudmail.connect(settings, interactive), profile, queued, accepted)
         else:
-            outbound.smtp_send(profile, items, password, accepted)
+            outbound.smtp_send(profile, queued, password, accepted)
     except errors.Oops as problem:
         if done:
             raise errors.Oops(str(len(done)) + ' recorded before stopping. ' + str(problem)) from None
@@ -479,11 +481,16 @@ def routine(state: State, limit: int = 20, send: bool = False, read: bool = Fals
     if read:
         try:
             missing = []
-            done['replies'] = inbound.inbox(state, missing=missing)
+            report: dict[str, Any] = {}
+            done['replies'] = inbound.inbox(state, missing=missing, report=report)
             inbound.set_aside(state, done['replies'])
             done['notes'].append(str(len(done['replies'])) + ' new replies read from your mailbox.')
             if missing:
                 done['notes'].append(inbound.MISSING_FOLDERS + ', '.join(missing))
+            if report.get('filed'):
+                done['filed'] = report['filed']
+                done['sort_parent'] = report.get('parent')
+            done['notes'].extend(report.get('sort_notes') or [])
         except Exception as problem:  # whatever went wrong there, the rest of the run still happens
             done['notes'].append('Your mailbox was not read: ' + (str(problem) or type(problem).__name__)[:200])
     chased = chase(state)
@@ -546,6 +553,7 @@ def status(state: State) -> dict[str, Any]:
             'work_contact_sellers': 'written to' if state.get('business') else 'not written to (run "business on" to change it)',
             'who_gets_letters': 'only brokers on a government registry (run "registered off" to change it)' if state.get('registered') else 'every broker on the list (run "registered on" for only those on a government registry)',
             'app_platforms': 'excluded; no app-* emails or forms (run "apps on" to change it)' if roster.apps_avoided(state) else 'only when named with --match (run "apps off" to exclude all app-*)',
+            'auto_sort': mailsort.status_line(),
             **({'read_yourself': state['to_read']} if state.get('to_read') else {}),
             **({'shared_addresses': shared_lines} if shared_lines else {}),
             **({'reported_company_groups': groups} if groups else {}),
@@ -622,6 +630,8 @@ def set_their_ref(state: State, ref: str, number: str) -> Request:
 
 def record_sent(state: State, refs: list[str]) -> list[str]:
     if refs == ['all']:
-        drafts = [item['ref'] for item in records.unsent(state) if item['label'] == 'request']
-        return mark_sent(state, drafts) + records.clear_mail(state, lambda item: item['ref'] in state['requests'] and regions.allowed(state, state['requests'][item['ref']]))
+        waiting = records.unsent(state)
+        drafts = [item['ref'] for item in waiting if item['label'] == 'request']
+        follow_ups = {(item['ref'], item['label']) for item in waiting if item['label'] != 'request'}
+        return mark_sent(state, drafts) + records.clear_mail(state, lambda item: (item['ref'], item['label']) in follow_ups)
     return mark_sent(state, refs)

@@ -289,7 +289,7 @@ THE LINEA 1 MKT SL,ca-1301,Email,US-CA,ca-1301,https://cppa.ca.gov/data_broker_r
 Biointelli Corporation,ca-1304,Email,US-CA,ca-1304,https://cppa.ca.gov/data_broker_registry/,State registration
 "Complete Medical Lists, Inc.",ca-1305,Email,US-CA,ca-1305,https://cppa.ca.gov/data_broker_registry/,State registration
 Nordic Data Resources AS,ca-1306,Email,US-CA,ca-1306,https://cppa.ca.gov/data_broker_registry/,State registration
-"ReallyGreatRate, Inc",ca-1307,Email,US-CA,ca-1307,https://cppa.ca.gov/data_broker_registry/,State registration
+RGR Marketing LLC,ca-1307,Email,US-CA,ca-1307,https://cppa.ca.gov/data_broker_registry/,State registration
 "Reveal Mobile, Inc.",ca-1308,Email,US-CA,ca-1308,https://cppa.ca.gov/data_broker_registry/,State registration
 Pludo Inc,ca-1309,Email,US-CA,ca-1309,https://cppa.ca.gov/data_broker_registry/,State registration
 Index Exchange Inc.,ca-1310,Email,US-CA,ca-1310,https://cppa.ca.gov/data_broker_registry/,State registration
@@ -323,7 +323,6 @@ Azerion US Inc.,ca-1338,Email,US-CA,ca-1338,https://cppa.ca.gov/data_broker_regi
 "Path2Response, LLC",ca-1339,Email,US-CA,ca-1339,https://cppa.ca.gov/data_broker_registry/,State registration
 Tapad,ca-1340,Email,US-CA,ca-1340,https://cppa.ca.gov/data_broker_registry/,State registration
 Datadesk Inc.,ca-1341,Email,US-CA,ca-1341,https://cppa.ca.gov/data_broker_registry/,State registration
-"Growing Libraries, LLC",ca-1342,Email,US-CA,ca-1342,https://cppa.ca.gov/data_broker_registry/,State registration
 Institutional Shareholder Services Inc.,ca-1343,Email,US-CA,ca-1343,https://cppa.ca.gov/data_broker_registry/,State registration
 Catalist LLC,ca-1344,Email,US-CA,ca-1344,https://cppa.ca.gov/data_broker_registry/,State registration
 "Free Data Services, LLC",ca-1346,Email,US-CA,ca-1346,https://cppa.ca.gov/data_broker_registry/,State registration
@@ -606,12 +605,19 @@ MMS Inc,ca-1872,Email,US-CA,ca-1872,https://cppa.ca.gov/data_broker_registry/,St
 "SenioROI, LLC",ca-1880,Email,US-CA,ca-1880,https://cppa.ca.gov/data_broker_registry/,State registration
 "Common Room, Inc.",ca-1890,Email,US-CA,ca-1890,https://cppa.ca.gov/data_broker_registry/,State registration
 "Feedzai, Inc.",ca-1894,Email,US-CA,ca-1894,https://cppa.ca.gov/data_broker_registry/,State registration
+"Scryer,Inc",ca-1904,Email,US-CA,ca-1904,https://cppa.ca.gov/data_broker_registry/,State registration
 Haines & Co.,ca-1907,Email,US-CA,ca-1907,https://cppa.ca.gov/data_broker_registry/,State registration
 "Alpine Digital Group, Inc.",ca-1923,Email,US-CA,ca-1923,https://cppa.ca.gov/data_broker_registry/,State registration
 B.I Science (2009) Ltd,ca-1930,Email,US-CA,ca-1930,https://cppa.ca.gov/data_broker_registry/,State registration
 Urban Cyber Security Inc.,ca-1931,Email,US-CA,ca-1931,https://cppa.ca.gov/data_broker_registry/,State registration
 "BMG Services, LLC",ca-1935,Email,US-CA,ca-1935,https://cppa.ca.gov/data_broker_registry/,State registration
 Tracerfy LLC,ca-1940,Email,US-CA,ca-1940,https://cppa.ca.gov/data_broker_registry/,State registration
+POPL CO,ca-1953,Email,US-CA,ca-1953,https://cppa.ca.gov/data_broker_registry/,State registration
+Pipeline 360 Inc.,ca-1963,Email,US-CA,ca-1963,https://cppa.ca.gov/data_broker_registry/,State registration
+"AutoHook, LLC",ca-1970,Email,US-CA,ca-1970,https://cppa.ca.gov/data_broker_registry/,State registration
+"Channelvantage, Inc.",ca-1971,Email,US-CA,ca-1971,https://cppa.ca.gov/data_broker_registry/,State registration
+American Spirit Data Solutions,ca-1975,Email,US-CA,ca-1975,https://cppa.ca.gov/data_broker_registry/,State registration
+The Data Guru Group Llc,ca-1976,Email,US-CA,ca-1976,https://cppa.ca.gov/data_broker_registry/,State registration
 "Crunchbase, Inc.",ca-1079,Email,US-OR,or-data-00009,https://dfr.oregon.gov/business/licensing/data-broker-registry,State registration
 DealerDirect LLC,ca-1010,Email,US-OR,or-data-00010,https://dfr.oregon.gov/business/licensing/data-broker-registry,State registration
 Deloitte Consulting LLP,ca-1143,Email,US-OR,or-data-00011,https://dfr.oregon.gov/business/licensing/data-broker-registry,State registration
@@ -1153,7 +1159,7 @@ ListKit LLC,ca-1518,Email,US-TX,tx-20250078,https://texas-sos.appianportalsgov.c
 Trans Union LLC,ca-1316,Email,US-TX,tx-20250081,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
 Nexxen Inc,ca-1295,Email,US-TX,tx-20250083,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
 "Azira, LLC",ca-1046,Email,US-TX,tx-20250084,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
-"Growing Libraries, LLC",ca-1342,Email,US-TX,tx-20250085,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
+"Growing Libraries, LLC",tx-20250085,Email,US-TX,tx-20250085,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
 R.L. Polk & Co.,ca-1660,Email,US-TX,tx-20250086,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
 Helix Campaigns LLC,ca-1264,Email,US-TX,tx-20250087,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
 "TripleLift, Inc.",ca-1054,Email,US-TX,tx-20250091,https://texas-sos.appianportalsgov.com/data-broker-registry,State registration
@@ -1442,7 +1448,7 @@ RMT Labs,tx-20260195,Email,US-TX,tx-20260195,https://texas-sos.appianportalsgov.
 "Lusha Systems, Inc",ca-1052,Email,AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CH CI CK CL CM CO CR CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HN HR HT HU ID IE IL IM IN IO IQ IS JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PT PW PY QA RE RO RS RU RW SA SB SC SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TZ UA UG UY UZ VA VC VE VG VI VN VU WF WS XK YT ZA ZM ZW,,https://www.lusha.com/data/,Published business-contact counts by country.
 1819 miðlar,more-1819-mi-lar,Email,IS,,https://1819.is/um/fyrirtaekid/medferd-personuupplysinga/,Reviewed provider listing
 192.com Ltd,more-192-com,Email,GB,,https://www.192.com/info/privacy-policy/,Reviewed provider listing
-Acxiom Deutschland GmbH,more-acxiom-deutschland,Form,DE,,https://www.acxiom.de/datenschutz/datenschutzinformationen-fuer-verbraucher-und-firmendatenbank/,Reviewed provider listing
+Acxiom Deutschland GmbH,more-acxiom-deutschland,Email,DE,,https://www.acxiom.de/datenschutz/datenschutzinformationen-fuer-verbraucher-und-firmendatenbank/,Reviewed provider listing
 Address-Base GmbH & Co. KG,more-address-base-kg,Email,AT CH DE,,https://www.address-base.de/,"Reviewed provider listing. Sells work contacts, so not in the batch"
 Address Scoop,more-address-scoop,Email,US,,https://www.addressscoop.com/faq/,Search of addresses across the United States.
 AddressPoint AB,more-addresspoint-ab,Email,SE,,https://www.adressandring.se/info/addresspoint,Reviewed provider listing
@@ -1475,6 +1481,7 @@ Alumni US,more-alumni-us,Form,US-CA,,https://alumnius.net/university_of_califo-7
 Alumni US,more-alumni-us,Form,US-OR,,https://alumnius.net/university_of_oregon-9208-year-2017,Multiple alumni profile locations name this state or DC. School addresses alone are excluded.
 "AmazingHiring, Inc.",more-amazinghiring,Form,BE BG CH CZ DE DK ES FI FR GB GR HU IE IT NL NO PL PT RO SE,,https://amazinghiring.com/blog/how-hard-is-it-to-hire-a-female-senior-software-engineer-in-europe,Twenty countries with positive counts in the 2021 candidate location chart. Historical data only.
 AroundDeal,more-arounddeal,Form,AF AU BD BN BT CK FJ FM ID IN JP KH KI KP KR LA LK MH MM MN MV MY NC NP NU NZ PG PH PK PW SB SG TH TL TO TV VN VU,,https://www.arounddeal.com/blog/unlocking-sales-and-marketing-success-in-the-asia-pacific-region,"Published contact counts for Asia and the Pacific. Sells work contacts, so not in the batch"
+Art Gallery France (Sélection Reader's Digest),more-art-gallery-france-s-lection-reader-s-digest,Email,FR,,https://www.selectionclic.com/donnees-personnelles/,Reviewed provider listing
 Assertiva Tecnologia da Informacao Ltda,more-assertiva-tecnologia-da-informacao-ltda,Email,BR,,https://assertiva.com.br/plataforma/localize-dados/,Reviewed provider listing
 Assurland,more-assurland,Email,FR,,https://www.assurland.com/donnees-personnelles.html,Reviewed provider listing
 Aura Media Group Limited (YourOffers),more-aura-media-group-youroffers,Email,GB,,https://www.auramediagroup.co.uk/privacy-policy.html,Reviewed provider listing
@@ -1538,6 +1545,7 @@ Creative Flow Ltd,more-creative-flow,Email,GB,,https://www.creative-flow.co.uk/p
 Creditsafe (UK Trace),more-creditsafe-uk-trace,Email,GB,,https://www.creditsafe.com/gb/en/credit-risk/compliance/tracing-investigation.html,Reviewed provider listing
 CriminalRegistry.org,more-criminalregistry-org,Form,US US-DC,,https://criminalregistry.org,US directory with states and DC in its search selector.
 D2 Media Grp Uk Ltd (GetYaOffers),more-d2-media-grp-uk-getyaoffers,Email,GB,,https://getyaoffers.co.uk/privacy-policy.html,Reviewed provider listing
+Damart,more-damart,Email,FR,,https://www.damart.fr/donnees-personnelles-et-cookies,Reviewed provider listing
 Data Bubble Consultancy Limited,more-data-bubble-consultancy,Email,GB,,https://databubble.co.uk/b2c-data/,Reviewed provider listing
 Data HQ Limited,more-data-hq,Email,GB,,https://datahq.co.uk/legal/privacy-notice-for-business-database,"Reviewed provider listing. Sells work contacts, so not in the batch"
 Data-IQ,more-data-iq,Email,NZ,,https://data-iq.co.nz/privacy-policy/,Reviewed provider listing
@@ -1622,6 +1630,7 @@ Fabian Wolf – Data Services,more-fabian-wolf-data-services,Email,DE,,https://a
 FindMugshots,more-findmugshots,Form,US US-DC,,https://www.findmugshots.com,US directory with states and DC in its search selector.
 Firmen-Radar UG (haftungsbeschränkt),more-firmen-radar-ug-haftungsbeschr-nkt,Email,DE,,https://www.firmen-radar.de/datenschutz,"Reviewed provider listing. Sells work contacts, so not in the batch"
 First Locate UK Limited (Tracegenie),more-first-locate-uk-tracegenie,Form,GB,,https://www.tracegenie.com/privacy.html,Reviewed provider listing
+FL EDITIONS (France Loisirs),more-fl-editions-france-loisirs,Email,FR,,https://www.franceloisirs.com/content/6-vie-privee,Reviewed provider listing
 FloridaParcels.com,more-floridaparcels-com,Form,US-FL,,https://floridaparcels.com/,Reviewed provider listing
 Fonecta,more-fonecta,Email,FI,,https://tuki.fonecta.com/tietosuojaseloste,Reviewed provider listing
 Foryou S.r.l.,more-foryou-s-r-l,Email,IT,,https://www.foryouweb.it/liste-contatti-privati-per-telemarketing/,Reviewed provider listing
@@ -1659,6 +1668,7 @@ Justdial,more-justdial,Email,IN,,https://www.justdial.com/privacy-policy,Reviewe
 KünzlerBachmann Directmarketing AG,more-k-nzlerbachmann-directmarketing-ag,Email,CH,,https://kbdirect.ch/asset/files/KBDM_Datenschutzerkl%C3%A4rung_DE.pdf,Reviewed provider listing
 Kaspr,more-kaspr,Email,DE ES FR GB,,https://www.kaspr.io/fr/blog/cognism-acquiert-le-leader-de-la-prospection-commerciale-kaspr,"Business email and phone contact markets named by Kaspr. Sells work contacts, so not in the batch"
 Kerko,more-kerko,Form,XK,,https://kerko.com/en/blog/te-dhenat-personale-dhe-publike,"Reviewed provider listing. Sells work contacts, so not in the batch"
+Klarsen,more-klarsen,Email,FR,,https://www.klarsen.com/legal/politique-confidentialite.pdf,Reviewed provider listing
 Kompass International SASU,more-kompass-international-sasu,Email,AE AM AR AT AU AZ BE BG BR BY CA CH CO CZ DE DK DZ EG ES FI FR GB GE GR HR HU IE IN IR IT JP KG KR LB LU LV MA MC MD MX NL NO NZ PE PL PT RO RS RU SA SE SG SI SK TH TN TR UA VN ZA,,https://www.solutions.kompass.com/faqs/,"Country catalogues of the Kompass business directory. The data policy describes executive and professional contacts. Sells work contacts, so not in the batch"
 La Poste,more-la-poste,Form,FR,,https://www.laposte.fr/professionnel/media-relationnel/solutions-ciblage,Reviewed provider listing
 Latch Media Ltd,more-latch-media,Email,GB,,https://latchmedia.co.uk/privacy,Reviewed provider listing
@@ -1678,6 +1688,7 @@ List SA,more-list-sa,Email,ZA,,https://listsa.co.za/,Reviewed provider listing
 Live Data Solutions,more-live-data-solutions,Email,FR,,https://www.livedata-solutions.com/politique-de-confidentialite,Reviewed provider listing
 Lloyd James Media Ltd (RESIDENT),more-lloyd-james-media-resident,Email,GB,,https://www.lloydjames.com/Dc/lloyd-james-media-privacy-policy.pdf,Reviewed provider listing
 Local Crime News (United Reporting),more-local-crime-news-united-reporting,Form,US-CA,,https://www.localcrimenews.com/welcome/city/,Reviewed provider listing
+Malesherbes Publications (La Vie),more-malesherbes-publications-la-vie,Form,FR,,https://www.lavie.fr/pages/confidentialite,Reviewed provider listing
 Market Espace,more-market-espace,Email,FR,,https://www.marketespace.fr/vie-privee/,Reviewed provider listing
 Marketing Lists Limited,more-marketing-lists,Email,GB,,https://www.marketinglists.co.uk/,Published UK Companies House prospect data.
 "Marketing Punch Ltd (OfferX, Active You)",more-marketing-punch-offerx-active-you,Email,GB,,https://www.activeyou.co.uk/documents/privacy,Reviewed provider listing
@@ -1696,6 +1707,7 @@ MoltSets,more-moltsets,Form,BM CA GL PM,,https://moltsets.com/our-data/global-co
 Moneyhouse (Neue Zürcher Zeitung AG),more-moneyhouse-neue-z-rcher-zeitung-ag,Email,CH,,https://address.moneyhouse.ch/privatadressen,Reviewed provider listing
 Mugshots.org,more-mugshots-org,Form,US-AL US-AZ US-CA US-FL US-IL US-NC US-NY US-PA US-TX,,https://www.mugshots.org/,State tags with positive post counts or visible local listings. Empty navigation links do not count.
 MV GROUP (Profilia),more-mv-group-profilia,Email,FR,,https://www.mv-group.fr/expertises/megabases/,Reviewed provider listing
+myLIST,more-mylist,Email,FR,,https://www.mylist.fr/rgpd/,Reviewed provider listing
 MyOffers 2019 Limited,more-myoffers-2019,Email,GB,,https://www.myoffers.co.uk/about-us/,MyOffers UK consumer competitions.
 N.F.O Software Development Ltd. (me.app),more-n-f-o-software-development-me-app,Form,IL,,https://me.app/he/download/,Caller identification service reports coverage for Israeli calls.
 NKReeGer.com,more-nkreeger-com,Form,US,,https://nkreeger.com,Nationwide criminal record search.

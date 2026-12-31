@@ -161,6 +161,19 @@ class MailSettingsTests(FdbCase):
                 box.shutdown.assert_called_once()
                 self.assertEqual(socket.getdefaulttimeout(), before)
 
+    def test_imap_starttls_failure_keeps_the_real_error_when_shutdown_fails(self):
+        for answer in (('NO', []), ssl.SSLCertVerificationError('untrusted')):
+            with mock.patch.dict(os.environ, {'FDB_IMAP_HOST': '127.0.0.1:1143', 'FDB_IMAP_SECURITY': 'starttls'}):
+                connect = mock.Mock()
+                box = connect.return_value
+                box.starttls.side_effect = [answer]
+                box.shutdown.side_effect = OSError(9, 'Bad file descriptor')
+                with self.assertRaises(errors.Oops) as problem:
+                    inbound.inbox(self.state, self.mail_password, connect)
+                self.assertIn('certificate' if isinstance(answer, Exception) else 'STARTTLS', str(problem.exception))
+                self.assertNotIn('Bad file descriptor', str(problem.exception))
+                box.shutdown.assert_called_once()
+
     def test_verified_custom_tls_and_invalid_settings(self):
         with mock.patch.dict(os.environ, {'FDB_SMTP_HOST': 'smtp.example.org:1025', 'FDB_IMAP_PORT': '1993',
                                           'FDB_MAIL_CA_FILE': 'local.crt'}), mock.patch.object(ssl, 'create_default_context') as context:
@@ -190,3 +203,25 @@ class MailSettingsTests(FdbCase):
             mailsettings.save(settings, 'fake')
             self.assertEqual(len(tracker.routine(self.state, 1, send=True)['sent']), 1)
         self.assertEqual(seen['login'][1], self.mail_password)
+
+    def test_sort_commands_keep_a_remembered_sign_in(self):
+        keys = {}
+
+        def store(settings, action='read', value=''):
+            key = vault.account(settings)
+            if action == 'save':
+                keys[key] = value
+            elif action == 'clear':
+                keys.pop(key, None)
+            else:
+                return keys[key]
+
+        with mock.patch.object(vault, 'access', store), contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.object(prompts, 'read_prompt', side_effect=[''] * 7 + [self.mail_password, '']):
+                self.assertEqual(cli.main(['setup', '--mail', 'bridge', '--remember']), 0)
+            saved = dict(keys)
+            self.assertEqual(cli.main(['sort', 'on']), 0)
+            self.assertEqual(cli.main(['sort', '--folder', 'Broker mail']), 0)
+            self.assertEqual(cli.main(['sort', 'off']), 0)
+            self.assertEqual(keys, saved)
+            self.assertEqual(mailsettings.password(self.profile, 'IMAP'), self.mail_password)

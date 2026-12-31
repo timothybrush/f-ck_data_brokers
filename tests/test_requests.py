@@ -598,3 +598,23 @@ class RequestTests(FdbCase):
         hidden = Path(pages.write_status_page(self.state, hide=True)).read_text(encoding='utf-8')
         for detail in ('Shares an email address', 'Sample Other', '&lt;Group&gt;', 'group.example.com'):
             self.assertNotIn(detail, hidden)
+
+    def test_record_sent_all_skips_follow_ups_excluded_from_unsent(self):
+        self.person()
+        left_out = tracker.prepare(self.state, 1, match='Example Broker 1')[0]
+        no_email = tracker.prepare(self.state, 1, match='Example Broker 2')[0]
+        active = tracker.prepare(self.state, 1, match='Example Broker 3')[0]
+        tracker.mark_sent(self.state, [left_out['ref'], no_email['ref'], active['ref']])
+        for req in (left_out, no_email, active):
+            req['due_at'] = clock.now() - 1
+        tracker.chase(self.state)
+        self.assertEqual(len(self.state['mail']), 3)
+        self.state['brokers'][left_out['broker']]['left_out'] = True
+        self.state['brokers'][no_email['broker']]['email'] = ''
+        self.assertEqual([item['ref'] for item in records.unsent(self.state)], [active['ref']])
+        self.assertEqual(tracker.record_sent(self.state, ['all']), [active['ref'] + ' (reminder)'])
+        self.assertEqual([item['ref'] for item in self.state['mail']], [left_out['ref'], no_email['ref']])
+        self.assertNotIn('Reminder sent.', ' '.join(left_out.get('log', [])))
+        self.assertNotIn('Reminder sent.', ' '.join(no_email.get('log', [])))
+        self.assertIn('Reminder sent.', ' '.join(active.get('log', [])))
+

@@ -9,7 +9,9 @@
    "only": [
     "eu"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-31",
+   "email": "datenschutz@acxiom.com",
+   "language": "de"
   },
   {
    "name": "Acxiom Limited",
@@ -944,7 +946,8 @@
    "only": [
     "switzerland"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "KünzlerBachmann Directmarketing AG",
@@ -954,7 +957,8 @@
    "only": [
     "switzerland"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "SAZ Services AG",
@@ -978,7 +982,8 @@
    "only": [
     "switzerland"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "Swisscom Directories AG (localsearch)",
@@ -989,7 +994,8 @@
    "only": [
     "switzerland"
    ],
-   "checked": "2026-12-02"
+   "checked": "2026-12-02",
+   "language": "de"
   },
   {
    "name": "BatchData (Entree, LLC)",
@@ -2275,6 +2281,66 @@
    "checked": "2026-12-24"
   },
   {
+   "name": "myLIST",
+   "email": "dpo@mylist.fr",
+   "website": "https://www.mylist.fr",
+   "evidence": "https://www.mylist.fr/rgpd/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "name": "Klarsen",
+   "email": "contact@klarsen.com",
+   "website": "https://www.klarsen.com",
+   "evidence": "https://www.klarsen.com/legal/politique-confidentialite.pdf",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "name": "Damart",
+   "email": "infodamart@damart.com",
+   "website": "https://www.damart.fr",
+   "evidence": "https://www.damart.fr/donnees-personnelles-et-cookies",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "name": "FL EDITIONS (France Loisirs)",
+   "email": "dpo@france-loisirs.com",
+   "website": "https://www.franceloisirs.com",
+   "evidence": "https://www.franceloisirs.com/content/6-vie-privee",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "name": "Art Gallery France (Sélection Reader's Digest)",
+   "email": "servicedata@selectionrd.com",
+   "website": "https://www.selectionclic.com",
+   "evidence": "https://www.selectionclic.com/donnees-personnelles/",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "name": "Malesherbes Publications (La Vie)",
+   "website": "https://www.lavie.fr",
+   "rights_url": "https://dpo.lavie.fr/contact",
+   "evidence": "https://www.lavie.fr/pages/confidentialite",
+   "only": [
+    "eu"
+   ],
+   "checked": "2026-12-31"
+  },
+  {
    "name": "Assurland",
    "email": "donneespersonnelles@assurland.com",
    "website": "https://www.assurland.com",
@@ -2342,7 +2408,8 @@
    "only": [
     "switzerland"
    ],
-   "checked": "2026-12-08"
+   "checked": "2026-12-08",
+   "language": "de"
   },
   {
    "name": "ONELINE AG (Win4Win)",
@@ -2352,7 +2419,8 @@
    "only": [
     "switzerland"
    ],
-   "checked": "2026-12-08"
+   "checked": "2026-12-08",
+   "language": "de"
   },
   {
    "name": "Foryou S.r.l.",
@@ -3227,7 +3295,8 @@
    "only": [
     "switzerland"
    ],
-   "checked": "2026-12-29"
+   "checked": "2026-12-29",
+   "language": "de"
   },
   {
    "name": "cohaga AG",
@@ -3239,7 +3308,8 @@
     "switzerland"
    ],
    "business": true,
-   "checked": "2026-12-29"
+   "checked": "2026-12-29",
+   "language": "de"
   },
   {
    "name": "Address-Base GmbH & Co. KG",
@@ -4645,6 +4715,10 @@
   "Direct Fichiers": "Read 2026-12-08. A French list broker that says it neither holds nor hosts any data; it sources files from other suppliers for each order.",
   "CALOGA": "Read 2026-12-08. A French list broker fined by the CNIL on 15 May 2025 (SAN-2025-002); the CNIL notice says it stopped all activity in 2024.",
   "Edgewhere": "Read 2026-12-08. A French trusted third party for its clients' customer data; its policy says it works as their processor and sends people to those clients to exercise their rights.",
+  "Blancheporte": "Read 2026-12-31. Its terms say it may share postal details with some commercial partners for mail offers. The page read does not say it sells or rents out the data.",
+  "Cyrillus SAS": "Read 2026-12-31. Its privacy policy says details may be passed to its commercial partners unless you object. The page read does not say it sells or rents out the data.",
+  "Daxon (MOVITEX SAS)": "Read 2026-12-31. Its data page says details may be passed to its commercial partners. The page read does not say it sells or rents out the data.",
+  "Helline (Witt Group France)": "Read 2026-12-31. Its terms say the data may also be passed to third parties. The page read does not say it sells or rents out the data.",
   "Mesa Click S.r.l.": "Read 2026-12-08. It rents consumer lists of mobile numbers and email addresses, but its privacy notice covers only users of its own website: requests go in writing to the company, whose only address is its general one (privacy@mesaclick.com is only for asking the list of processors). Now Marketing stayed out for the same reason.",
   "ChexSystems (chexsystems.com)": "Tried 2026-12-08. Status 403 on the home page. Reported in issue 92 as a consumer reporting agency; credit reporting, which this tool does not cover.",
   "Clarity Services (clarityservices.com)": "Read 2026-12-08. Experian's Clarity Services sells FCRA-regulated reports and scores to lenders: credit reporting, which this tool does not cover.",
@@ -4749,12 +4823,21 @@
   "ĐúngKhách": "Read 2026-12-27. It sells more than 450,000 Vietnamese company contact records, but its privacy-policy and terms links both point to the contact section and there is no readable privacy policy or rights request route.",
   "Liebetrau Listservice (RAD Rheinische Agentur für Direktmarketing GmbH)": "Read 2026-12-29. A German list broker that rents out other companies' customer addresses. Its consumer page asks who sent the mailing and passes the request on to the company that keeps the address, so a letter belongs with that company.",
   "CRIF GmbH (Austria, address publisher)": "Read 2026-12-29. It also passes addresses to clients for marketing, but takes every objection at the address it uses for credit reporting, which this tool does not cover.",
-  "Dun & Bradstreet Austria GmbH": "Tried 2026-12-29. Its 2022 notice says it trades addresses for advertising, but its current privacy page could not be read, so the address for requests is not confirmed.",
   "eXotargets Data Network GmbH": "Read 2026-12-29. Its privacy page says it has no address or marketing databases of its own, works with other companies' databases, and passes requests on to the company responsible.",
   "PROLEAGION GmbH": "Read 2026-12-29. It sells consumer addresses from its own database, but its privacy page covers only visitors to its website and gives only a general address. Mesa Click and Now Marketing stayed out for the same reason.",
   "Traffego GmbH": "Read 2026-12-29. It runs prize draws under its clients' brands and hands the entries to the client and to partners named when the person agrees. It says it sells no lists.",
   "Smash Online GmbH": "Read 2026-12-29. It sends advertisers' emails to its own subscribers, and its privacy page says details go to named sponsors only when the person has agreed. Its pages do not say it sells or rents out the addresses.",
-  "Green Heads Online-Performance GmbH": "Read 2026-12-29. It sends advertisers' emails to its own subscribers, and its privacy page says details go to named sponsors only when the person has agreed. Its pages do not say it sells or rents out the addresses."
+  "Green Heads Online-Performance GmbH": "Read 2026-12-29. It sends advertisers' emails to its own subscribers, and its privacy page says details go to named sponsors only when the person has agreed. Its pages do not say it sells or rents out the addresses.",
+  "Trebbau direct media GmbH": "Read 2026-12-31. A German list broker that finds and arranges other companies' address lists and parcel inserts (https://www.trebbau.com/leistungen/adressen-beilagenvermarktung). Those companies own the addresses and decide who may use them, as with Liebetrau Listservice and eXotargets.",
+  "adality GmbH": "Read 2026-12-31. Its data security page (https://adality.de/unternehmen/daten-sicherheit) says its display advertising uses anonymised cookies without a name or email address. Its CRM onboarding matches a client's own customer data or AZ Direct data, and AZ Direct is on the list. Nothing read says it sells or rents out data itself.",
+  "Adtargeting GmbH": "Read 2026-12-31. Its privacy policy (https://www.adtargeting.de/datenschutz.html) is a generic website privacy notice and its site (https://www.adtargeting.de/) does not state that it sells or rents personal data lists.",
+  "Dealfront Group GmbH": "Read 2026-12-31. Already on the California and Texas registry lists (ca-1528).",
+  "Bertelsmann Data Services GmbH": "Read 2026-12-31. It makes a common ID so that the Bertelsmann companies taking part can share customer data for advertising (https://dataservices.bertelsmann.de/privacystatement), and deletes the names and contact details once the ID exists. Nothing read says data goes to companies outside the group, as with Poste Italiane.",
+  "Dun & Bradstreet Austria GmbH": "Tried 2026-12-29. Its 2022 notice says it trades addresses for advertising, but its current privacy page could not be read, so the address for requests is not confirmed. Reported again 2026-12-31 with an address for objections; the site answered with a bot check, so it is still not confirmed here.",
+  "REDER": "Reported 2026-12-31 as renting or exchanging customer data (https://www.lhommemoderne.fr/content/109-reglement-general-sur-la-protection-des-donnees). The site refused the check, so the page and its address for requests are not confirmed here.",
+  "TRADITIONS DU PERIGORD": "Reported 2026-12-31 as renting or exchanging customer data (https://www.traditions-perigord.com/content/18-reglement-general-sur-la-protection-des-donnees). The site refused the check, so the page and its address for requests are not confirmed here.",
+  "LEON FARGUES": "Reported 2026-12-31 as renting or exchanging customer data (https://www.leonfargues.fr/content/18-charte-de-protection-des-donnees). The site refused the check, so the page and its address for requests are not confirmed here.",
+  "Viniphile": "Reported 2026-12-31 as renting or exchanging customer data (https://www.viniphile.fr/content/32-politique-de-confidentialite). The site refused the check, so the page and its address for requests are not confirmed here."
  },
  "dead": {
   "americantresurytaxsolutions@gmail.com": "Checked 2026-11-29. Gmail answers 550 5.1.1: the account does not exist. Texas lists it for American Treasury Tax Solutions; see \"found\".",
@@ -4909,8 +4992,9 @@
    "name": "Adttribution Inc",
    "email": "privacy@adttribution.com",
    "rights_url": "https://www.adttribution.com/opt-out/",
-   "checked": "2026-12-08",
-   "why": "California lists an address on a misspelled domain (see \"dead\") and a privacy page that answers 404. Adttribution's opt-out page takes opt-outs by email address and gives this address for questions about opting out; its privacy policy gives it for opt-out requests by email."
+   "preferred": true,
+   "checked": "2026-12-31",
+   "why": "California listed an address on a misspelled domain (see \"dead\") until 30 December 2026, and now lists the general contact address and a privacy page that answers 404. Adttribution's opt-out page takes opt-outs by email address and gives this address for questions about opting out; its privacy policy gives it for opt-out requests by email."
   },
   "or-data-00270": {
    "name": "CARDLYTICS INC",
@@ -4943,8 +5027,9 @@
   "ca-1248": {
    "name": "InMarket Media, LLC",
    "rights_url": "https://preferences.inmarket.com/form/deletion",
-   "checked": "2026-12-04",
-   "why": "California lists a named person's mailbox (see \"dead\"). InMarket's privacy policy links this page as its \"Delete My Personal Information\" form, with a toll-free number as the other way to ask."
+   "preferred": true,
+   "checked": "2026-12-31",
+   "why": "California listed a named person's mailbox (see \"dead\") until 30 December 2026, and now lists the address InMarket's privacy policy gives for questions about it. The policy links this page as its \"Delete My Personal Information\" form, with a toll-free number as the other way to ask."
   },
   "ca-1194": {
    "name": "Hunter Web Services, Inc",

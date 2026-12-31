@@ -28,7 +28,18 @@ def load(profile: Profile | None = None) -> MailSettings:
         return {}
     try:
         saved = json.loads(path.read_text(encoding='utf-8'))
-        if not isinstance(saved, dict) or not isinstance(saved.get('email'), str) or not saved['email']:
+        if not isinstance(saved, dict):
+            raise ValueError()
+        sort = saved.get('sort')
+        if sort is not None:
+            if not isinstance(sort, dict) or not isinstance(sort.get('enabled', False), bool):
+                raise ValueError()
+            parent = sort.get('parent', 'Data brokers')
+            if not isinstance(parent, str) or not parent.strip() or len(parent) > 80 or parent.strip() in ('.', '..') or any(letter in parent for letter in '\r\n\0/\\'):
+                raise ValueError()
+            if set(saved) == {'sort'}:  # no mailbox was set up, so how mail is filed belongs to no address
+                return saved
+        if not isinstance(saved.get('email'), str) or not saved['email']:
             raise ValueError()
         transport = saved.get('transport')
         if transport not in ('smtp', 'graph', 'gmail') or not isinstance(saved.get('remember', False), bool):
@@ -61,11 +72,13 @@ def save(settings: MailSettings, credential: str | None = None) -> None:
         return
     if credential:
         settings = dict(settings, remember=True)
+    if old.get('sort') and 'sort' not in settings:
+        settings = dict(settings, sort=old['sort'])  # setting up a mailbox keeps how mail is filed
     with storage.private_output(path) as out:
         out.write(json.dumps(settings, indent=2).encode())
         if credential:
             vault.access(settings, 'save', credential)
-        if old.get('remember') and old != settings:
+        if old.get('remember') and {key: value for key, value in old.items() if key != 'sort'} != {key: value for key, value in settings.items() if key != 'sort'}:
             try:
                 vault.access(old, 'clear')
             except errors.Oops:

@@ -1274,6 +1274,18 @@ class ReplyTests(FdbCase):
         self.assertIn('already submitted', again['meaning'])
         self.assertEqual((request['state'], request['due_at']), ('sent', due), 'it stays off the forms page and the clock keeps running')
 
+        # If a reminder is already queued after the deadline, a repeated form redirect must not drop it.
+        request['due_at'] = clock.now() - 1
+        tracker.chase(self.state)
+        self.assertEqual([m['label'] for m in self.state['mail']], ['reminder'])
+        reminded = request.get('reminded')
+        self.assertIsNotNone(reminded)
+        third = replies.read_reply(self.state, ref, portal)
+        self.assertEqual(third['kind'], 'use_form')
+        self.assertIn('already submitted', third['meaning'])
+        self.assertEqual([m['label'] for m in self.state['mail']], ['reminder'])
+        self.assertEqual(request.get('reminded'), reminded)
+
     def test_a_newer_address_from_a_reply_outlasts_the_next_reading_of_the_list(self):
         # Every run reads the list again (roster.take). The address a reply named must not give way to the old one the
         # list still gives, or the letter goes back to the mailbox that sent it away, once a run.

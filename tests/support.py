@@ -47,7 +47,7 @@ class FdbCase(unittest.TestCase):
         self.addCleanup(env.stop)
         for key in ('FDB_SMTP_HOST', 'FDB_SMTP_PORT', 'FDB_SMTP_SSL', 'FDB_SMTP_PASS', 'FDB_SMTP_USER', 'FDB_IMAP_HOST', 'FDB_IMAP_FOLDERS',
                     'FDB_SMTP_SECURITY', 'FDB_IMAP_PORT', 'FDB_IMAP_SECURITY', 'FDB_IMAP_SSL', 'FDB_IMAP_USER', 'FDB_IMAP_PASS', 'FDB_MAIL_CA_FILE', 'FDB_SIMPLELOGIN_API_KEY',
-                    'FDB_GRAPH_ACCESS_TOKEN', 'FDB_GMAIL_ACCESS_TOKEN', 'FDB_GMAIL_CLIENT_SECRET'):
+                    'FDB_GRAPH_ACCESS_TOKEN', 'FDB_GMAIL_ACCESS_TOKEN', 'FDB_GMAIL_CLIENT_SECRET', 'FDB_SORT', 'FDB_SORT_FOLDER'):
             os.environ.pop(key, None)
         # Nothing is downloaded. A test that does not stand in for the network itself is told the computer is offline, the
         # way the tool is told when it really is; a test that needs an answer puts its own in place of this one.

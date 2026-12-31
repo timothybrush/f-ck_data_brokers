@@ -11,6 +11,7 @@ from fuck_data_brokers import cli, commands, errors, person, registry, replies, 
 from .support import FdbCase
 
 REVIEWED = Path(__file__).resolve().parents[1] / 'docs' / 'german-letter-review.md'
+SWISS_REVIEWED = Path(__file__).resolve().parents[1] / 'docs' / 'swiss-german-letter-review.md'
 GERMAN = 'Sehr geehrte Damen und Herren,'
 
 
@@ -72,12 +73,51 @@ class GermanLetterTests(FdbCase):
         self.assertNotIn('language', self.state['profile'])
 
     def test_german_is_refused_where_the_letter_quotes_another_law(self):
-        self.live_in('switzerland')
+        self.live_in('uk')
         storage.save(self.state)
         with mock.patch.object(roster, 'keep_current'), contextlib.redirect_stdout(io.StringIO()) as shown, contextlib.redirect_stderr(shown):
             self.assertNotEqual(cli.main(['setup', '--language', 'de']), 0)
         self.assertIn('stay as they are', shown.getvalue())  # in Türkiye or China they are not in English either
         self.assertNotIn('language', storage.load()['profile'])
+
+    def test_the_swiss_letter_is_the_reviewed_text_word_for_word(self):
+        self.live_in('switzerland', email2='a@example.org, b@example.net', reply_only=True, own_domain='example.net')
+        self.state['profile']['language'] = 'de'
+        broker = {'name': 'Schweizer Adressen AG', 'email': 'datenschutz@adressen.example', 'only': ['switzerland'], 'language': 'de'}
+        subject, body = templates.first_letter(self.state['profile'], broker, 'fadp', 'req-1a2b3c4d')
+        text = SWISS_REVIEWED.read_text(encoding='utf-8')
+        title, rest = text.split('## Betreff\n\n')[1].split('\n\n## Schreiben\n\n')
+        expected = rest.split('\n\n## Hinweise')[0]
+        for blank, value in (('[Optional bei einer gesonderten Antwortadresse] ', ''), ('[Optional bei einer eigenen Domain] ', ''), ('[Domain]', 'example.net'), ('[Name]', 'Avery Exampleton'), ('[E-Mail-Adresse]', 'a@example.org'),
+                             ('[weitere Adressen, falls angegeben]', 'b@example.net'), ('[Ort und Land, falls angegeben]', 'Musterstadt'),
+                             ('[Antwortadresse]', 'avery@example.com'), ('[Referenz]', 'req-1a2b3c4d')):
+            self.assertIn(blank, expected)
+            expected = expected.replace(blank, value)
+        self.assertEqual(body, expected)
+        self.assertEqual(subject, title.replace('[Referenz]', '[req-1a2b3c4d]'))
+        self.assertNotIn('DSGVO', body)
+        self.assertNotIn('DSGVO', subject)
+
+    def test_swiss_german_letter_works_via_cli_and_ignores_quoted_self(self):
+        self.live_in('switzerland')
+        self.state['brokers'] = {
+            'more-ch-de': {'name': 'Schweizer Adressen AG', 'email': 'datenschutz@ch.example', 'only': ['switzerland'], 'language': 'de', 'website': '', 'rights_url': '', 'source': 'test'},
+            'more-ch-en': {'name': 'Global Data Inc', 'email': 'privacy@global.example', 'only': ['switzerland'], 'website': '', 'rights_url': '', 'source': 'test'},
+        }
+        self.assertFalse(any(GERMAN in r['body'] for r in self.letters().values()))
+        self.choose('de')
+        made = {r['broker']: r for r in self.state['requests'].values()}
+        self.assertTrue(made['more-ch-de']['body'].startswith(GERMAN))
+        self.assertIn('DSG, SR 235.1', made['more-ch-de']['body'])
+        self.assertNotIn('DSGVO', made['more-ch-de']['body'])
+        self.assertIn('Federal Act on Data Protection', made['more-ch-en']['body'])
+        request = made['more-ch-de']
+        tracker.mark_sent(self.state, [request['ref']])
+        quoted = '\n\n' + '\n'.join('> ' + line for line in request['body'].splitlines())
+        for words, kind in (('', 'unclear'), ('Guten Tag, wir prüfen Ihr Begehren.', 'unclear'), ('Your data has been deleted.', 'done'),
+                            ('Wir haben keine Daten zu Ihrer Person gespeichert.', 'no_record')):
+            state = json.loads(json.dumps(self.state))
+            self.assertEqual(replies.read_reply(state, request['ref'], words + quoted)['kind'], kind, words)
 
     def test_choosing_german_says_that_german_replies_are_yours_to_read(self):
         """A broker that answers in German is read as unclear and reminded as if it had not answered, so the choice says so."""
@@ -112,12 +152,27 @@ class GermanLetterTests(FdbCase):
         self.live_in('spain')  # its letter cites the Spanish act, which the German text does not
         with self.assertRaises(errors.Oops) as refused:
             commands.do_language(self.state, 'de')
-        self.assertIn('the European Union, Austria, the Netherlands, Sweden or France', str(refused.exception))
+        self.assertIn('the European Union, Austria, Germany, the Netherlands, Sweden, France or Switzerland', str(refused.exception))
+
+    def test_choosing_germany_supports_the_german_letter_and_keeps_it_from_eu(self):
+        self.choose('de')
+        self.assertIn(GERMAN, self.letters()['more-adressen']['body'])
+        self.live_in('germany')
+        self.assertEqual(self.state['profile'].get('language'), 'de')
+        tracker.redraft(self.state)
+        letters = self.letters()
+        self.assertEqual(letters['more-adressen']['law'], 'de_gdpr')
+        self.assertIn(GERMAN, letters['more-adressen']['body'])
+        self.assertNotIn(GERMAN, letters['more-adresses']['body'])
+        self.choose('en')
+        self.assertNotIn('language', self.state['profile'])
+        self.choose('de')
+        self.assertEqual(self.state['profile'].get('language'), 'de')
 
     def test_another_law_or_a_platform_stays_in_english(self):
         broker = self.state['brokers']['more-adressen']
         self.state['profile']['language'] = 'de'
-        for law, everything in (('uk_gdpr', None), ('fadp', None), ('es_gdpr', None), ('gdpr', True), ('gdpr', False), ('gdpr', 'tel')):
+        for law, everything in (('uk_gdpr', None), ('es_gdpr', None), ('gdpr', True), ('gdpr', False), ('gdpr', 'tel'), ('fadp', True), ('fadp', False), ('fadp', 'tel')):
             self.assertNotIn(GERMAN, templates.first_letter(self.state['profile'], broker, law, 'req-1a2b3c4d', everything)[1], (law, everything))
 
     def test_a_letter_that_says_why_it_skips_an_id_form_still_says_so(self):
@@ -149,8 +204,8 @@ class GermanLetterTests(FdbCase):
         registry.MORE_LIST = self.more
         marked = {key: b for key, b in registry.read_more().items() if b.get('language')}
         self.assertIn('more-az-direct', marked)
-        self.assertNotIn('more-az-direct-ag', marked, 'the Swiss law needs a letter of its own')
-        self.assertTrue(all(b['language'] == 'de' and 'eu' in b['only'] and b['email'] for b in marked.values()))
+        self.assertIn('more-az-direct-ag', marked, 'Swiss FADP now has its own German letter')
+        self.assertTrue(all(b['language'] == 'de' and (set(b['only']) & {'eu', 'switzerland'}) and b['email'] for b in marked.values()))
         # A mark taken off the list goes from your copy too.
         key, broker = 'more-az-direct', marked['more-az-direct']
         roster.take(self.state, {key: broker})

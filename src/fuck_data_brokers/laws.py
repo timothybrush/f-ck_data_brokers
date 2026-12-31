@@ -33,6 +33,7 @@ PLACES = {
     'eu': ('European Union, Norway, Iceland or Liechtenstein', 'gdpr'),  # the GDPR applies in all of the EEA
     'spain': ('Spain', 'es_gdpr'),
     'austria': ('Austria', 'at_gdpr'),
+    'germany': ('Germany', 'de_gdpr'),
     'netherlands': ('Netherlands', 'nl_gdpr'),
     'sweden': ('Sweden', 'se_gdpr'),
     'france': ('France', 'fr_gdpr'),
@@ -125,7 +126,7 @@ US_PLACES = ('california', 'colorado', 'connecticut', 'delaware', 'indiana', 'io
 # Vietnam: Decree 356/2025/ND-CP Article 5(4) gives 2 working days to respond and 20 days to delete, or 30 where a processor or third party must delete too, extendable once by up to 20 days. The reminder waits for the longer ordinary period.
 # South Korea, Singapore and Hong Kong: 30 days is a reminder interval only.
 # Philippines: NPC Advisory No. 2021-01 section 5(E) allows 30 working days to comply, extendable by 15 working days for a complex request with notice; the tool waits 45 days.
-# Spain, Austria, the Netherlands, Sweden and France use the EU reminder interval. Article 12(3) counts a calendar month.
+# Spain, Austria, Germany, the Netherlands, Sweden and France use the EU reminder interval. Article 12(3) counts a calendar month.
 # Costa Rica: five business days to decide under Article 7. The tool waits 30 days before reminding.
 # Barbados: 21 days to stop direct marketing (section 17). The Bahamas: 40 days under section 11.
 # The Bahamas still lists the 2025 replacement as not in force. Check https://laws.bahamas.gov.bs/cms/legislation/acts_only/not-in-force.html before changing the letter.
@@ -319,12 +320,12 @@ LAW_TEXT = {
     'policy': 'Under your privacy policy and any privacy law that applies where I live, I request that you delete the personal information you hold about me, stop publishing it, and confirm the action taken or the reason it is declined.',
 }
 
-# Austria, the Netherlands, Sweden and France have their own complaint routes. Keep the existing English GDPR wording and reminder interval.
-LAW_NAME['at_gdpr'] = LAW_NAME['nl_gdpr'] = LAW_NAME['se_gdpr'] = LAW_NAME['fr_gdpr'] = LAW_NAME['gdpr']
-LAW_TEXT['at_gdpr'] = LAW_TEXT['nl_gdpr'] = LAW_TEXT['se_gdpr'] = LAW_TEXT['fr_gdpr'] = LAW_TEXT['gdpr']
-DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['nl_gdpr'] = DEADLINE_DAYS['se_gdpr'] = DEADLINE_DAYS['fr_gdpr'] = DEADLINE_DAYS['gdpr']
+# Austria, Germany, the Netherlands, Sweden and France have their own complaint routes. Keep the existing English GDPR wording and reminder interval.
+LAW_NAME['at_gdpr'] = LAW_NAME['de_gdpr'] = LAW_NAME['nl_gdpr'] = LAW_NAME['se_gdpr'] = LAW_NAME['fr_gdpr'] = LAW_NAME['gdpr']
+LAW_TEXT['at_gdpr'] = LAW_TEXT['de_gdpr'] = LAW_TEXT['nl_gdpr'] = LAW_TEXT['se_gdpr'] = LAW_TEXT['fr_gdpr'] = LAW_TEXT['gdpr']
+DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['de_gdpr'] = DEADLINE_DAYS['nl_gdpr'] = DEADLINE_DAYS['se_gdpr'] = DEADLINE_DAYS['fr_gdpr'] = DEADLINE_DAYS['gdpr']
 # These send one letter, word for word. Only the complaint route differs, so a letter that went out follows the route for where you live now.
-EU_LETTER = ('gdpr', 'at_gdpr', 'nl_gdpr', 'se_gdpr', 'fr_gdpr')
+EU_LETTER = ('gdpr', 'at_gdpr', 'de_gdpr', 'nl_gdpr', 'se_gdpr', 'fr_gdpr')
 
 # Where to complain when a broker refuses. Read from each regulator's own pages.
 REGULATOR = {
@@ -344,6 +345,16 @@ REGULATOR = {
                 'Complaints are normally free. The DSB can decline cases unrelated to data protection or charge up to EUR 400. '
                 'Use the general complaint form, post or email. See https://dsb.gv.at/eingabe-an-die-dsb/beschwerde for the requirements '
                 'and https://dsb.gv.at/eingabe-an-die-dsb/formulare for the forms.'),
+    # Sections 9, 19(2) and 40(1) BDSG and the BfDI's page on who takes a complaint, read 2026-12-31.
+    'de_gdpr': ('the competent German state data protection authority (Landesdatenschutzbehörde)',
+                'Under GDPR Article 77, you can complain to a data protection authority where you live, work or where the breach happened. '
+                'In Germany, private companies such as data brokers and address traders are supervised by the state data protection authorities '
+                'under section 40(1) of the BDSG (https://www.gesetze-im-internet.de/bdsg_2018/__40.html ). '
+                'The federal commissioner (BfDI) supervises federal public bodies, and telecommunications and postal providers only for those services. '
+                'The BfDI explains who is responsible and links every state authority: '
+                'https://www.bfdi.bund.de/DE/Buerger/Inhalte/Allgemein/Datenschutz/BeschwerdeBeiDatenschutzbehoereden.html . '
+                'An authority that is not responsible passes your complaint on (section 19(2) of the BDSG). '
+                'Attach your request (your letter) and any reply.'),
     # The AP's pages on complaints and on how it handles them, and articles 4, 35 and 36 of the Uitvoeringswet AVG, as in force from 1 September 2026.
     'nl_gdpr': ('the Autoriteit Persoonsgegevens (AP)',
                 'Under GDPR Article 77, complain about your own personal data at https://klachten.autoriteitpersoonsgegevens.nl (the form is in Dutch) or by post. '
@@ -459,7 +470,7 @@ def covers(place: str, entry: Broker, key: str = '') -> bool:
     if key.startswith('step-') or entry.get('regional'):
         return False
     only = entry.get('only', PLACES)
-    return place in only or (place in ('spain', 'austria', 'netherlands', 'sweden', 'france') and 'eu' in only)
+    return place in only or (place in ('spain', 'austria', 'germany', 'netherlands', 'sweden', 'france') and 'eu' in only)
 
 
 def applicable(law: str) -> str:

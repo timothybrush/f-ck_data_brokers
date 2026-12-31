@@ -395,6 +395,26 @@ class BrokerAddressTests(FdbCase):
         self.send_refusing({})
         self.assertAlmostEqual(request['answered_at'], clock.now(), delta=60)
 
+    def test_a_bounce_cancels_remaining_queued_mail_for_the_same_request(self):
+        request = self.sent_request('california')
+        ref = request['ref']
+        to = self.state['brokers'][request['broker']]['email']
+        os.environ['FDB_SMTP_HOST'] = 'smtp.example.com'
+        replies.read_reply(self.state, ref, 'Please send a copy of your passport.')
+        request['due_at'] = clock.now() - 1
+        tracker.chase(self.state)
+        self.assertEqual([m['label'] for m in self.state['mail']], ['answer-wants_id', 'reminder'])
+
+        dead = smtplib.SMTPRecipientsRefused({to: (550, b'5.1.1 User unknown')})
+        tried, done, stopped = self.send_refusing({to: dead})
+        self.assertEqual(stopped, '')
+        self.assertEqual(tried, [to], 'the cancelled reminder for the bounced request must not be sent')
+        self.assertEqual(len(done), 1)
+        self.assertIn('bounced:', done[0])
+        self.assertEqual(self.state['mail'], [])
+        self.assertEqual(request['bounced_to'], to)
+        self.assertEqual(request['state'], 'form')
+
     def test_a_sender_your_mail_server_does_not_accept_marks_no_broker_address_dead(self):
         """Postfix gives its answer about the sender at the recipient (smtpd_delay_reject), the step at which a server says an
         address does not exist. With a per-broker address the account may not send from, every broker was marked dead."""

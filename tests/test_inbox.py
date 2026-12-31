@@ -208,7 +208,7 @@ class InboxTests(FdbCase):
     def test_the_inbox_command_names_a_folder_it_could_not_find(self):
         self.sent_request('california')
 
-        def found_nothing(state, password=None, connect=None, missing=None):
+        def found_nothing(state, password=None, connect=None, missing=None, interactive=False, report=None):
             missing.append('Brokres')
             return []
 

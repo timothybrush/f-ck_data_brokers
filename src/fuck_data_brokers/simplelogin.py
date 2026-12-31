@@ -7,7 +7,7 @@ import os
 import re
 from typing import Any
 
-from . import addresses, errors, mailapi, person, storage
+from . import addresses, errors, mailapi, person, storage, templates
 from .shapes import State
 
 
@@ -75,7 +75,8 @@ def route(state: State, item: dict[str, Any]) -> dict[str, Any]:
         raise errors.Oops('SimpleLogin did not return a usable reverse alias for this broker. The letter is still queued.')
     body = item['body']
     if profile.get('reply_only'):
-        body = body.replace(person.reply_only_note(profile), person.reply_only_note(dict(profile, email=source)))
+        for note, with_alias in zip(templates.reply_only_notes(profile), templates.reply_only_notes(dict(profile, email=source))):
+            body = body.replace(note, with_alias)
         if mailbox.lower() in body.lower():
             raise errors.Oops('This letter contains your reply-only mailbox. Review it before sending.')
     return dict(item, sender=mailbox, to=reverse, body=body, relay=True)

@@ -265,6 +265,7 @@
     "ecuador": "EC",
     "el_salvador": "SV",
     "france": "FR",
+    "germany": "DE",
     "guatemala": "GT",
     "guyana": "GY",
     "honduras": "HN",
@@ -940,6 +941,17 @@
           ],
           "note": "Published contact counts for Asia and the Pacific.",
           "url": "https://www.arounddeal.com/blog/unlocking-sales-and-marketing-success-in-the-asia-pacific-region"
+        }
+      ]
+    },
+    "more-art-gallery-france-s-lection-reader-s-digest": {
+      "name": "Art Gallery France (Sélection Reader's Digest)",
+      "sources": [
+        {
+          "markets": [
+            "FR"
+          ],
+          "url": "https://www.selectionclic.com/donnees-personnelles/"
         }
       ]
     },
@@ -1645,6 +1657,17 @@
             "GB"
           ],
           "url": "https://getyaoffers.co.uk/privacy-policy.html"
+        }
+      ]
+    },
+    "more-damart": {
+      "name": "Damart",
+      "sources": [
+        {
+          "markets": [
+            "FR"
+          ],
+          "url": "https://www.damart.fr/donnees-personnelles-et-cookies"
         }
       ]
     },
@@ -2432,6 +2455,17 @@
         }
       ]
     },
+    "more-fl-editions-france-loisirs": {
+      "name": "FL EDITIONS (France Loisirs)",
+      "sources": [
+        {
+          "markets": [
+            "FR"
+          ],
+          "url": "https://www.franceloisirs.com/content/6-vie-privee"
+        }
+      ]
+    },
     "more-floridaparcels-com": {
       "name": "FloridaParcels.com",
       "sources": [
@@ -2829,6 +2863,17 @@
         }
       ]
     },
+    "more-klarsen": {
+      "name": "Klarsen",
+      "sources": [
+        {
+          "markets": [
+            "FR"
+          ],
+          "url": "https://www.klarsen.com/legal/politique-confidentialite.pdf"
+        }
+      ]
+    },
     "more-kompass-international-sasu": {
       "name": "Kompass International SASU",
       "sources": [
@@ -3152,6 +3197,17 @@
             "US-CA"
           ],
           "url": "https://www.localcrimenews.com/welcome/city/"
+        }
+      ]
+    },
+    "more-malesherbes-publications-la-vie": {
+      "name": "Malesherbes Publications (La Vie)",
+      "sources": [
+        {
+          "markets": [
+            "FR"
+          ],
+          "url": "https://www.lavie.fr/pages/confidentialite"
         }
       ]
     },
@@ -3586,6 +3642,17 @@
             "FR"
           ],
           "url": "https://www.mv-group.fr/expertises/megabases/"
+        }
+      ]
+    },
+    "more-mylist": {
+      "name": "myLIST",
+      "sources": [
+        {
+          "markets": [
+            "FR"
+          ],
+          "url": "https://www.mylist.fr/rgpd/"
         }
       ]
     },

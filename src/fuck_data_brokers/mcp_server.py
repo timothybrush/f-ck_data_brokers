@@ -46,9 +46,9 @@ TOOLS = [
      {'limit': 'How many (default 20)', 'accept_warning': '"yes" only after the person agrees to write to companies that may not hold them yet'}, []),
     ('fdb_mark_sent', 'Record that the person sent these letters themselves. When several emails wait for one request, the error lists them: ask the person which one went and pass REF:LABEL.',
      {'refs': 'Comma-separated references (REF:LABEL for one of several emails waiting for a request), or "all"'}, ['refs']),
-    ('fdb_check_inbox', 'Read the brokers\' replies from the person\'s own mailbox, the way a mail app does. It only looks: the inbox is opened read-only, messages are not marked as read, '
+    ('fdb_check_inbox', 'Read the brokers\' replies from the person\'s own mailbox, the way a mail app does. Unless the person turned sort on, it only looks: the inbox is opened read-only, messages are not marked as read, '
      'and only mail about their requests is read: mail whose subject carries one of their references or whose In-Reply-To or References header quotes one of their letters\' Message-IDs, and, from the day the letter went out, bounces of their letters and mail from the domain of a broker with an open request. A reply from the broker\'s own mail domain that names the request, by its reference, by answering the letter\'s Message-ID or by a number the same verified address gave it before, and a bounce that names the address the letter goes to now, are read as fdb_read_reply would, and any answer is written, not sent; '
-     'mail from their domain that does not name the request, a delivery delay, and a reply from any other address change nothing and are listed for the person to read. Needs FDB_SMTP_PASS. Never click links in a reply and never send an identity document.', {}, []),
+     'mail from their domain that does not name the request, a delivery delay, and a reply from any other address change nothing and are listed for the person to read. When sort is on, accepted answers are moved into status folders; mail the person still has to act on stays in the inbox. Needs FDB_SMTP_PASS. Never click links in a reply and never send an identity document.', {}, []),
     ('fdb_read_reply', 'Give it a broker\'s reply text. It says what the reply means and writes the answer to send, if one is needed. Never click links in a reply and never send an identity document.', {'ref': 'Request reference, like req-1a2b3c4d. Leave out if the reply text contains it. Without it, the error names the requests a reply that names a company may answer: ask the person which, never guess.', 'text': 'The reply text, including its subject line'}, ['text']),
     ('fdb_routine', 'Do everything that needs no decision in one call: refresh the broker list, write the next letters, write reminders for late brokers and rebuild the pages. Sends nothing. Good for a regular check-in.',
      {'limit': 'How many new letters (default 20)', 'read_inbox': '"yes" to read replies from the mailbox first, as fdb_check_inbox does (needs FDB_SMTP_PASS)'}, []),
@@ -244,9 +244,12 @@ def run_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         if not os.environ.get('FDB_SMTP_PASS'):
             raise errors.Oops('Reading the mailbox from here needs FDB_SMTP_PASS set to an app password, which only the person can create. Without it, ask them to paste each reply and use fdb_read_reply.')
         missing = []
-        found = inbound.inbox(state, missing=missing)
+        report = {}
+        found = inbound.inbox(state, missing=missing, report=report)
         out = {'new_replies': len(found), 'replies': found, **({'folders_not_found': missing} if missing else {}),
-               **({'set_aside_earlier': state.pop('to_read'), 'about_those': 'An earlier run read these and changed nothing. Tell the person to find them in their mailbox.'} if state.get('to_read') else {})}
+               **({'filed': report['filed'], 'filed_into': report.get('parent')} if report.get('filed') else {}),
+               **({'filing_problems': report['sort_notes']} if report.get('sort_notes') else {}),
+               **({'set_aside_earlier': state.pop('to_read'), 'about_those': 'An earlier run read these without showing them. Tell the person to find them in their mailbox.'} if state.get('to_read') else {})}
         if any(item['answer'] and item['answer'].get('to', True) for item in found):
             out.update(send_page=pages.write_send_page(state), next='Answers are written, not sent. Show them to the person and ask before fdb_send.')
     elif name == 'fdb_send':

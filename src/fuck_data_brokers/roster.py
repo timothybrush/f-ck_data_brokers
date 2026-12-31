@@ -22,6 +22,10 @@ def import_registry(state: State, text: str | None = None) -> dict[str, Any]:
     return take(state, registry.usable(found))
 
 
+def route(broker: Broker) -> str:
+    return broker.get('email') or addresses.form_url(broker)
+
+
 def take(state: State, found: dict[str, Broker]) -> dict[str, Any]:
     if regions.region(state.get('profile')):
         return load_regional(state)
@@ -42,12 +46,20 @@ def take(state: State, found: dict[str, Broker]) -> dict[str, Any]:
         if 'moved_to' not in broker:  # the list changed the address itself, or the newer one bounced: the list is believed again
             state['brokers'][key].pop('moved_from', None)
             state['brokers'][key].pop('moved_to', None)
-        state['brokers'][key].pop('left_out', None)
+        for mark in ('left_out', 'same_as'):  # the list has this entry as one to write to
+            state['brokers'][key].pop(mark, None)
         for field in ('request_subject', 'language'):
             if field not in broker:
                 state['brokers'][key].pop(field, None)
         if not broker.get('email'):
             records.clear_mail(state, lambda item, k=key: item['ref'] in state['requests'] and state['requests'][item['ref']]['broker'] == k, sent=False)
+    # A request "optout-all" made goes on at the address or form the list gives today, as any other request does.
+    # coverage.allowed still holds it back unless that is the reviewed one.
+    rerouted = set()
+    for ref, request in state['requests'].items():
+        if request.get('batch_market') and request['broker'] in found and request.get('regional_target') != route(state['brokers'][request['broker']]):
+            request['regional_target'] = route(state['brokers'][request['broker']])
+            rerouted.add(ref)
     state['lists'] = registry.shipped()  # the lists this copy was brought up to date with: see keep_current
     dead = registry.corrections().get('dead', {})
     # A company the list now reaches only through its own page gets each first letter still waiting for it as a form sheet,
@@ -72,7 +84,7 @@ def take(state: State, found: dict[str, Broker]) -> dict[str, Any]:
                            body=templates.form_text(person.need_profile(state), request['law'], request['ref'], request['broker']))
             records.log(request, 'The list now gives only their form: written as a form sheet.')
         elif broker and broker['email'] and request['state'] == 'draft' and (
-                old_addresses.get(request['broker']) != broker['email'] or old_subjects.get(request['broker']) != broker.get('request_subject')):
+                request['ref'] in rerouted or old_addresses.get(request['broker']) != broker['email'] or old_subjects.get(request['broker']) != broker.get('request_subject')):
             profile = person.for_broker(person.need_profile(state), broker)
             if request.get('via') == 'form':
                 # Only a first, unsent form can switch to a newly published address. A broker may have
@@ -127,7 +139,13 @@ def load_brokers(state: State) -> dict[str, Any]:
     taken = take(state, found)
     gone = {key: broker['same_as'] if broker['same_as'] not in excluded else ''
             for key, broker in data['brokers'].items() if broker.get('same_as') and key not in excluded}
-    dropped += forget(state, gone)
+    moved = moved_registry(state, data['brokers'], found)
+    for key, same in moved.items():
+        asked = key in state.get('skip', ()) or any(r['broker'] == key and r['sent_at'] for r in state['requests'].values())
+        if asked and not state['brokers'][key].get('same_as'):  # an earlier refresh took the other entry for a new company
+            for ref in [ref for ref, r in state['requests'].items() if r['broker'] == same and not r['sent_at'] and r['state'] in ('draft', 'form')]:
+                del state['requests'][ref]
+    dropped += forget(state, {**gone, **moved})
     unwanted_business(state, refresh=True)  # a company the list now marks as a seller of work contacts: its unsent first letter goes, unless turned on
     unwanted_apps(state)  # when avoiding all app-* platforms, any unsent draft or form for one is discarded on refresh
     return {**taken, 'dropped': dropped, 'from': where}
@@ -160,6 +178,22 @@ def outdated(state: State) -> bool:
     return any(not key.startswith('me-') for key in state['brokers']) and state.get('lists') != registry.shipped()
 
 
+def moved_registry(state: State, listed: dict[str, Broker], found: dict[str, Broker]) -> dict[str, str]:
+    """Companies whose registration your copy has ended while another registry still lists them, with the entry they go by
+    now. Without this, the other entry would count as a company you never wrote to."""
+    registries = tuple(source['key'] + '-' for source in registry.SOURCES)
+    by_name: dict[str, list[str]] = {}
+    for key, broker in found.items():
+        by_name.setdefault(registry.name_key(broker['name']), []).append(key)
+    now = {}
+    for key, broker in state['brokers'].items():
+        if key.startswith(registries) and key not in listed:
+            same = next((other for other in by_name.get(registry.name_key(broker.get('name', '')), []) if registry.one_company(found[other], broker)), '')
+            if same:
+                now[key] = same
+    return now
+
+
 def forget(state: State, gone: dict[str, str]) -> int:
     """A company found to be one already listed, or left out on purpose, after your copy of the list was made leaves
     your copy too, so it is not written to twice. A letter for it not yet sent is thrown away. One that already went out
@@ -172,6 +206,9 @@ def forget(state: State, gone: dict[str, str]) -> int:
     for key, same in sorted(gone.items()):
         if key not in state['brokers']:
             continue
+        skipped = same and key in state.get('skip', ()) and not state['brokers'][key].get('same_as')
+        if skipped:
+            state['skip'] = sorted({*state['skip'], same})  # a company you skip stays skipped under its other entry
         for ref in [ref for ref, r in state['requests'].items() if r['broker'] == key and not r['sent_at'] and r['state'] in ('draft', 'form', 'form_blocked')]:
             del state['requests'][ref]
         if any(r['broker'] == key for r in state['requests'].values()):
@@ -182,6 +219,8 @@ def forget(state: State, gone: dict[str, str]) -> int:
         else:
             del state['brokers'][key]
             dropped += 1
+            if skipped:
+                state['skip'].remove(key)  # nothing is left under it, and "skip --undo" goes by the names in your copy
     return dropped
 
 

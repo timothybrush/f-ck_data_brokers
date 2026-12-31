@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import cli, commands, errors, mailapi, mcp_server, pages, records, simplelogin, storage, tracker
+from fuck_data_brokers import cli, commands, errors, mailapi, mcp_server, pages, records, simplelogin, storage, templates, tracker
 
 from .support import FdbCase
 
@@ -65,6 +65,16 @@ class SimpleLoginTests(FdbCase):
         self.assertNotIn('only-in-memory', json.dumps(storage.load()))
         self.assertEqual(self.broker['email'], self.contact['contact'])
         self.assertFalse(records.unsent(self.state))
+
+    def test_a_letter_in_german_names_the_alias_too(self):
+        for letter in (templates.german_letter, templates.swiss_german_letter):
+            self.letter['body'] = letter(self.state['profile'], self.letter['ref'])[1]
+            self.assertIn('avery@example.com', self.letter['body'])
+            with mock.patch.object(simplelogin, 'api', side_effect=[self.alias, self.contact]):
+                self.state.pop('simplelogin_aliases', None)
+                item = simplelogin.route(self.state, dict(records.unsent(self.state)[0], body=self.letter['body']))
+            self.assertIn('Ich verwende alias@example.net aus', item['body'])
+            self.assertNotIn('avery@example.com', item['body'])
 
     def test_an_alias_at_the_domain_only_you_use_is_not_sent_from(self):
         # The letter asks for every address at that domain and says the alias is not in the broker's records: not both.
