@@ -540,9 +540,53 @@ class LetterTests(FdbCase):
         for other in ('Postfilter', 'Robinsonliste', 'Lista Robinson', 'NIX'):
             self.assertNotIn(other, ' '.join(steps))
         elsewhere = {'profile': None, 'brokers': {}, 'requests': {}}
-        for place in ('eu', 'austria', 'spain', 'sweden', 'netherlands'):
+        for place in ('eu', 'austria', 'spain', 'sweden', 'netherlands', 'belgium'):
             person.set_profile(elsewhere, 'Avery Exampleton', 'avery@example.com', '', '', '', place)
             self.assertFalse([step for step in person.more(elsewhere) if 'Bloctel' in step or 'Liste rouge' in step], place)
+
+    def test_belgium_keeps_the_gdpr_letter_and_names_the_apd(self):
+        self.assertEqual(laws.PLACES['belgium'], ('Belgium', 'be_gdpr'))
+        request = self.sent_request('belgium')
+        self.assertEqual(request['law'], 'be_gdpr')
+        self.assertIn(laws.LAW_TEXT['gdpr'], request['body'])
+        self.assertIn(laws.LAW_TEXT['gdpr'], templates.form_text(self.state['profile'], request['law'], request['ref']))
+        self.assertEqual((laws.LAW_NAME['be_gdpr'], laws.DEADLINE_DAYS['be_gdpr']), (laws.LAW_NAME['gdpr'], 30))
+        self.assertIn('be_gdpr', laws.EU_LETTER)
+        name, how = laws.REGULATOR['be_gdpr']
+        self.assertIn('APD/GBA', name)
+        for words in ('GDPR Article 77', 'wait one month', 'French, Dutch or German', 'EML or MSG', 'rue de la Presse 35, 1000 Bruxelles',
+                      'https://www.autoriteprotectiondonnees.be/citoyen/agir/introduire-une-plainte'):
+            self.assertIn(words, how)
+        self.assertNotIn('@', how, 'no email address in the complaint route: the leak check flags a real one')
+        ref = request['ref']
+        self.assertNotIn(how, replies.read_reply(self.state, ref, 'Your request has been denied.')['meaning'])
+        tracker.mark_sent(self.state, [ref])
+        answer = replies.read_reply(self.state, ref, 'Your request has been denied.')['answer']
+        tracker.mark_sent(self.state, [ref])
+        self.assertIn('APD/GBA', answer['body'])
+        request['notice_due'] = 1
+        complaint, = tracker.chase(self.state)['complaints']
+        self.assertIn('APD/GBA', complaint['regulator'])
+        self.assertIn('wait one month', complaint['how'])
+
+    def test_belgium_steps_name_the_do_not_call_list_and_the_robinson_list(self):
+        self.sent_request('belgium')
+        steps = person.more(self.state)
+        calls, = [step for step in steps if 'Bel-me-niet-meer' in step]
+        for words in ('Companies active in Belgium', '02 882 19 75', 'free', 'five working days', 'for life', 'explicitly agreed', 'not sales calls', 'ConsumerConnect'):
+            self.assertIn(words, calls)
+        robinson, = [step for step in steps if 'Robinson list' in step]
+        for words in ('free', 'Belgian Association of Marketing (BAM)', 'by post', 'not legally required', 'Sign up again if you move'):
+            self.assertIn(words, robinson)
+        self.assertEqual([word for step in steps for word in step.split() if word.startswith('https://')],
+                         ['https://news.economie.fgov.be/248054-assez-d-etre-demarche-par-telephone-reagissez/', 'https://www.robinson.be/fr'])
+        self.assertFalse([step for step in steps if '@' in step], 'no email address: the leak check flags a real one')
+        for other in ('Bloctel', 'Liste rouge', 'FEVAD', 'Robinsonliste', 'NIX'):
+            self.assertNotIn(other, ' '.join(steps))
+        elsewhere = {'profile': None, 'brokers': {}, 'requests': {}}
+        for place in ('eu', 'france', 'netherlands', 'germany'):
+            person.set_profile(elsewhere, 'Avery Exampleton', 'avery@example.com', '', '', '', place)
+            self.assertFalse([step for step in person.more(elsewhere) if 'Bel-me-niet-meer' in step or 'robinson.be' in step], place)
 
     def test_western_balkans_ukraine_and_moldova_requests(self):
         cases = [

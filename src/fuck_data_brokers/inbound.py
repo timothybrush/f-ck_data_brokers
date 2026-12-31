@@ -20,7 +20,7 @@ import urllib.parse
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
-from . import addresses, clock, cloudmail, errors, formcheck, mailapi, mailsettings, mailsort, outbound, person, registry, replies
+from . import addresses, clock, cloudmail, errors, formcheck, mailapi, mailsettings, mailsort, outbound, person, prompts, registry, replies
 from .shapes import Broker, Profile, Request, State
 
 
@@ -387,7 +387,7 @@ def saved_reply(path: Path) -> str:
         return raw.decode('utf-16', 'replace')
     if b'\0' in raw:
         raise errors.Oops('That file is not text, so it cannot be read. Save the email as .eml or .txt, or run "reply" with no file and paste it.')
-    return raw.decode('utf-8-sig', 'replace')
+    return ''.join(map(prompts.own_text, raw.splitlines(keepends=True)))
 
 
 def read_message(state: State, profile: Profile, sent: dict[str, Request], mine: set[str], seen: set[str], ref: str | None, how: str, raw: bytes, fallback: str | None = None, act: bool = True) -> dict[str, Any] | None:

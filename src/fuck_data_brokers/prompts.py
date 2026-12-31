@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import getpass
 import json
+import locale
 import os
 import sys
+from contextlib import suppress
 
 from . import errors
 
@@ -76,11 +78,35 @@ def can_ask() -> bool:
     return sys.stdin.isatty() and sys.stdout.isatty()
 
 
+def own_text(raw: bytes) -> str:
+    """Text a program on this computer saved or piped in: UTF-8, with or without the mark some programs put before it.
+    A line that is not UTF-8 is read in the system's own code page, as older Windows programs save it."""
+    try:
+        return raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        own = locale.getpreferredencoding(False).lower()
+        return raw.decode(own if own.startswith('cp') and own != 'cp65001' else 'cp1252', 'replace')
+
+
+def read_pipes_as_utf8() -> None:
+    """Python on Windows reads a pipe in the system's old code page: "Müller" was saved as "MÃ¼ller" and went into every
+    letter, and a German or Turkish reply was no longer recognised. Bytes that are not UTF-8 are kept for piped()."""
+    reconfigure = getattr(sys.stdin, 'reconfigure', None)  # a stand-in such as StringIO has none
+    if reconfigure is None or sys.stdin.isatty():
+        return
+    with suppress(ValueError):  # something was read already
+        reconfigure(encoding='utf-8', errors='surrogateescape')
+
+
+def piped(line: str) -> str:
+    return own_text(line.encode('utf-8', 'surrogateescape'))
+
+
 def read_prompt(prompt: str, secret: bool = False) -> str:
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         # getpass hides what is typed at a terminal. Piped input shows nothing to hide, and on Windows getpass waits for
         # console keys that never come, so the answer is read like any other.
-        return getpass.getpass(prompt) if secret and sys.stdin.isatty() else input(prompt)
+        return getpass.getpass(prompt) if secret and sys.stdin.isatty() else piped(input(prompt))
 
     if os.name == 'nt':
         return read_windows_prompt(prompt, secret)

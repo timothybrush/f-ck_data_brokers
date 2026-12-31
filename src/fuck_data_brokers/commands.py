@@ -150,7 +150,7 @@ def do_setup(state: State, mail: str | None = None, remember: bool = False) -> N
 def do_language(state: State, language: str) -> None:
     profile = person.need_profile(state)
     if language == 'de' and person.law_of(state) not in templates.GERMAN_LAWS:
-        raise errors.Oops('The German letter is only for people who chose the European Union, Austria, Germany, the Netherlands, Sweden, France or Switzerland in setup. Letters for the place you chose stay as they are.')
+        raise errors.Oops('The German letter is only for people who chose the European Union, Austria, Germany, the Netherlands, Sweden, France, Belgium or Switzerland in setup. Letters for the place you chose stay as they are.')
     profile.pop('language', None)
     if language == 'de':
         profile['language'] = language
@@ -173,7 +173,7 @@ def do_import(state: State) -> None:
 BROKER_REGIONS = {
     'Africa': {'south_africa'},
     'Asia': {'india', 'nepal', 'bhutan', 'israel', 'japan', 'turkey', 'south_korea', 'singapore', 'hong_kong', 'taiwan', 'thailand', 'vietnam', 'china', 'macao', 'philippines'},  # Türkiye with Israel under Western Asia, as the UN M49 regions place them
-    'Europe': {'eu', 'spain', 'austria', 'germany', 'netherlands', 'sweden', 'france', 'uk', 'switzerland', 'albania', 'bosnia_herzegovina', 'kosovo', 'montenegro', 'north_macedonia', 'serbia', 'ukraine', 'moldova'},
+    'Europe': {'eu', 'spain', 'austria', 'germany', 'netherlands', 'sweden', 'france', 'belgium', 'uk', 'switzerland', 'albania', 'bosnia_herzegovina', 'kosovo', 'montenegro', 'north_macedonia', 'serbia', 'ukraine', 'moldova'},
     'North America': {*laws.US_PLACES, 'quebec', 'canada_other', 'mexico', 'costa_rica', 'el_salvador', 'nicaragua', 'panama', 'dominican_republic', 'jamaica', 'barbados', 'bahamas',
                       'belize', 'guatemala', 'honduras', 'trinidad_tobago'},
     'Oceania': {'australia', 'new_zealand'},
@@ -568,7 +568,7 @@ def do_reply(state: State, ref: str | None = None, file: str | None = None) -> N
         text = inbound.saved_reply(Path(file))
     else:
         print('Paste the reply. Finish with a line containing only a dot.')
-        text = ''.join(iter(lambda: (lambda line: '' if line.strip() == '.' else line)(sys.stdin.readline()), ''))  # type: ignore
+        text = ''.join(iter(lambda: (lambda line: '' if line.strip() == '.' else line)(prompts.piped(sys.stdin.readline())), ''))  # type: ignore
     if not ref and not replies.find_ref(state, text) and text.strip():
         maybe = replies.maybe_refs(state, text)  # issue 115: the broker rewrote the subject line and the reference went with it
         if maybe:

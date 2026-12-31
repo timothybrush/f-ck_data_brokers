@@ -46,7 +46,7 @@ def country_names() -> dict[str, str]:
     names.update({'usa': 'US', 'unitedstatesofamerica': 'US', 'can': 'CA', 'uk': 'GB', 'greatbritain': 'GB',
                   'unitedkingdom': 'GB', 'england': 'GB', 'wales': 'GB', 'scotland': 'GB', 'northernireland': 'GB',
                   'turkiye': 'TR', 'thebahamas': 'BS', 'czechrepublic': 'CZ', 'deutschland': 'DE', 'espana': 'ES',
-                  'osterreich': 'AT', 'italia': 'IT', 'nederland': 'NL', 'thenetherlands': 'NL', 'holland': 'NL', 'sverige': 'SE', 'brasil': 'BR', 'newzealand': 'NZ'})
+                  'osterreich': 'AT', 'italia': 'IT', 'nederland': 'NL', 'thenetherlands': 'NL', 'holland': 'NL', 'sverige': 'SE', 'belgique': 'BE', 'belgie': 'BE', 'brasil': 'BR', 'newzealand': 'NZ'})
     return names
 
 

@@ -125,6 +125,9 @@ class WorldEvidenceTests(unittest.TestCase):
         self.assertEqual(coverage.choice('Netherlands'), {'place': 'netherlands'})
         self.assertEqual(coverage.choice('France'), {'place': 'france'})
         self.assertEqual(coverage.choice('FR'), {'place': 'france', 'batch_country': 'FR'})
+        self.assertEqual(coverage.choice('Belgium'), {'place': 'belgium'})
+        for text in ('Belgique', 'België', 'BE', 'be'):
+            self.assertEqual(coverage.choice(text), {'place': 'belgium', 'batch_country': 'BE'}, text)
         for text in ('Nederland', 'The Netherlands', 'Holland', 'NL', 'nl'):
             self.assertEqual(coverage.choice(text), {'place': 'netherlands', 'batch_country': 'NL'}, text)
         self.assertEqual(coverage.choice('Sweden'), {'place': 'sweden'})
@@ -139,6 +142,8 @@ class WorldEvidenceTests(unittest.TestCase):
         self.assertEqual(coverage.market(profile('france', 'France')), 'FR')
         self.assertEqual(coverage.market(profile('eu', 'France')), 'FR')
         self.assertEqual(coverage.market(profile('france')), 'FR')
+        for p in [profile('belgium'), profile('belgium', 'Belgium'), profile('belgium', 'Belgique'), profile('eu', 'Belgium'), profile('eu', 'België')]:
+            self.assertEqual(coverage.market(p), 'BE', p)
         self.assertEqual(coverage.market(profile('canada_other', 'Canada', 'NL')), 'CA')  # Newfoundland and Labrador, as before
         for place, asked, code, same in [('germany', 'eu', 'DE', True), ('eu', 'germany', 'DE', True), ('sweden', 'eu', 'SE', True), ('eu', 'sweden', 'SE', True), ('netherlands', 'eu', 'NL', True), ('eu', 'netherlands', 'NL', True), ('eu', 'eu', 'DE', True), ('spain', 'eu', 'ES', True),
                                          ('germany', 'austria', 'DE', False), ('austria', 'germany', 'DE', False), ('sweden', 'norway', 'SE', False), ('austria', 'sweden', 'SE', False), ('austria', 'eu', 'NL', False), ('netherlands', 'spain', 'NL', False), ('netherlands', 'austria', 'NL', False),
@@ -316,7 +321,7 @@ class WorldBatchTests(FdbCase):
             review = mcp_server.call_tool('fdb_optout_all', {})
             mcp_server.call_tool('fdb_optout_all', {'action': 'draft', 'approved': review['review_code']})
 
-        for country, place, law in (('Netherlands', 'netherlands', 'nl_gdpr'), ('Austria', 'austria', 'at_gdpr'), ('Germany', 'germany', 'de_gdpr'), ('Spain', 'spain', 'es_gdpr'), ('Sweden', 'sweden', 'se_gdpr'), ('France', 'france', 'fr_gdpr')):
+        for country, place, law in (('Netherlands', 'netherlands', 'nl_gdpr'), ('Austria', 'austria', 'at_gdpr'), ('Germany', 'germany', 'de_gdpr'), ('Spain', 'spain', 'es_gdpr'), ('Sweden', 'sweden', 'se_gdpr'), ('France', 'france', 'fr_gdpr'), ('Belgium', 'belgium', 'be_gdpr')):
             with self.subTest(country=country), mock.patch.dict(os.environ, {'FDB_HOME': os.path.join(self.folder.name, place)}):
                 who = dict(name='Example Person', email='test@example.com', country=country)
                 mcp_server.call_tool('fdb_setup', dict(who, place='eu'))
@@ -339,7 +344,7 @@ class WorldBatchTests(FdbCase):
                 self.assertEqual(sorted(r['broker'] for r in requests.values()), sorted(before), 'nothing is thrown away or added')
                 self.assertTrue(all(regions.allowed(state, r) for r in requests.values()))
                 self.assertFalse(regions.allowed(state, dict(requests[overdue], batch_place=['eu'])), 'a damaged record is refused, not a crash')
-                # Austria, the Netherlands, Sweden and France send the EU letter word for word, so a letter that went out takes their complaint route. Spain's letter differs.
+                # Austria, the Netherlands, Sweden, France and Belgium send the EU letter word for word, so a letter that went out takes their complaint route. Spain's letter differs.
                 went_out = law if law in laws.EU_LETTER else 'gdpr'
                 self.assertEqual({ref: r['law'] for ref, r in requests.items() if r['sent_at']}, {overdue: went_out, refused: went_out})
                 unsent = [r for r in requests.values() if not r['sent_at']]

@@ -1,7 +1,10 @@
 """The MCP server: what an AI can do, and what it cannot do without the person."""
 
+import contextlib
+import io
 import json
 import os
+import sys
 from pathlib import Path
 from unittest import mock
 
@@ -145,3 +148,44 @@ class McpTests(FdbCase):
         failed, text = mark([first['ref'], second['ref']])
         self.assertFalse(failed)
         self.assertEqual(json.loads(text)['marked_sent'], [first['ref'], second['ref']])
+
+    def test_mcp_serve_reads_utf8_even_when_stdin_uses_a_legacy_code_page(self):
+        # On Windows without UTF-8 mode, piped stdin defaults to a legacy code page such as cp1252.
+        # MCP stdio messages are UTF-8: umlauts must not become mojibake, bytes undefined in cp1252
+        # (such as 0x81 in CJK UTF-8) must decode cleanly, and bad UTF-8 must not crash the server.
+        setup_req = json.dumps({
+            'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+            'params': {'name': 'fdb_setup', 'arguments': {
+                'name': 'Avery M\u00fcller', 'email': 'avery@example.com',
+                'city': 'M\u00fcnchen', 'country': 'Deutschland', 'place': 'germany',
+            }},
+        }, ensure_ascii=False).encode('utf-8')
+        cjk_req = json.dumps({
+            'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+            'params': {'name': 'fdb_add_broker', 'arguments': {
+                'name': '\u4f01\u67e5\u67e5', 'email': 'privacy@broker.example.com',
+            }},
+        }, ensure_ascii=False).encode('utf-8')
+        ping_req = json.dumps({'jsonrpc': '2.0', 'id': 3, 'method': 'ping'}).encode('utf-8')
+        payload = b'\r\n' + setup_req + b'\n' + cjk_req + b'\n' + b'\xff\xfe\n' + ping_req + b'\n'
+        stdin = io.TextIOWrapper(io.BytesIO(payload), encoding='cp1252')
+        stdout = io.StringIO()
+        with mock.patch.object(sys, 'stdin', stdin), contextlib.redirect_stdout(stdout):
+            mcp_server.mcp_serve()
+        replies = [json.loads(line) for line in stdout.getvalue().splitlines()]
+        self.assertEqual([r['id'] for r in replies], [1, 2, None, 3])
+        self.assertFalse(replies[0]['result']['isError'])
+        saved = storage.load()
+        self.assertEqual(saved['profile']['name'], 'Avery M\u00fcller')
+        self.assertEqual(saved['profile']['city'], 'M\u00fcnchen')
+        self.assertFalse(replies[1]['result']['isError'])
+        self.assertIn('\u4f01\u67e5\u67e5', [b['name'] for b in saved['brokers'].values()])
+        self.assertEqual(replies[2]['error']['code'], -32700)
+        self.assertEqual(replies[3]['result'], {})
+
+    def test_mcp_serve_still_works_with_a_text_stream_without_a_buffer(self):
+        stdin = io.StringIO('\n' + json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}) + '\n')
+        stdout = io.StringIO()
+        with mock.patch.object(sys, 'stdin', stdin), contextlib.redirect_stdout(stdout):
+            mcp_server.mcp_serve()
+        self.assertEqual(json.loads(stdout.getvalue()), {'jsonrpc': '2.0', 'id': 1, 'result': {}})

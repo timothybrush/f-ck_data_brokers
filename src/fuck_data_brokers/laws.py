@@ -37,6 +37,7 @@ PLACES = {
     'netherlands': ('Netherlands', 'nl_gdpr'),
     'sweden': ('Sweden', 'se_gdpr'),
     'france': ('France', 'fr_gdpr'),
+    'belgium': ('Belgium', 'be_gdpr'),
     'uk': ('United Kingdom', 'uk_gdpr'),
     'brazil': ('Brazil', 'lgpd'),
     'australia': ('Australia', 'au_privacy'),
@@ -126,7 +127,7 @@ US_PLACES = ('california', 'colorado', 'connecticut', 'delaware', 'indiana', 'io
 # Vietnam: Decree 356/2025/ND-CP Article 5(4) gives 2 working days to respond and 20 days to delete, or 30 where a processor or third party must delete too, extendable once by up to 20 days. The reminder waits for the longer ordinary period.
 # South Korea, Singapore and Hong Kong: 30 days is a reminder interval only.
 # Philippines: NPC Advisory No. 2021-01 section 5(E) allows 30 working days to comply, extendable by 15 working days for a complex request with notice; the tool waits 45 days.
-# Spain, Austria, Germany, the Netherlands, Sweden and France use the EU reminder interval. Article 12(3) counts a calendar month.
+# Spain, Austria, Germany, the Netherlands, Sweden, France and Belgium use the EU reminder interval. Article 12(3) counts a calendar month.
 # Costa Rica: five business days to decide under Article 7. The tool waits 30 days before reminding.
 # Barbados: 21 days to stop direct marketing (section 17). The Bahamas: 40 days under section 11.
 # The Bahamas still lists the 2025 replacement as not in force. Check https://laws.bahamas.gov.bs/cms/legislation/acts_only/not-in-force.html before changing the letter.
@@ -320,12 +321,12 @@ LAW_TEXT = {
     'policy': 'Under your privacy policy and any privacy law that applies where I live, I request that you delete the personal information you hold about me, stop publishing it, and confirm the action taken or the reason it is declined.',
 }
 
-# Austria, Germany, the Netherlands, Sweden and France have their own complaint routes. Keep the existing English GDPR wording and reminder interval.
-LAW_NAME['at_gdpr'] = LAW_NAME['de_gdpr'] = LAW_NAME['nl_gdpr'] = LAW_NAME['se_gdpr'] = LAW_NAME['fr_gdpr'] = LAW_NAME['gdpr']
-LAW_TEXT['at_gdpr'] = LAW_TEXT['de_gdpr'] = LAW_TEXT['nl_gdpr'] = LAW_TEXT['se_gdpr'] = LAW_TEXT['fr_gdpr'] = LAW_TEXT['gdpr']
-DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['de_gdpr'] = DEADLINE_DAYS['nl_gdpr'] = DEADLINE_DAYS['se_gdpr'] = DEADLINE_DAYS['fr_gdpr'] = DEADLINE_DAYS['gdpr']
+# Austria, Germany, the Netherlands, Sweden, France and Belgium have their own complaint routes. Keep the existing English GDPR wording and reminder interval.
+LAW_NAME['at_gdpr'] = LAW_NAME['de_gdpr'] = LAW_NAME['nl_gdpr'] = LAW_NAME['se_gdpr'] = LAW_NAME['fr_gdpr'] = LAW_NAME['be_gdpr'] = LAW_NAME['gdpr']
+LAW_TEXT['at_gdpr'] = LAW_TEXT['de_gdpr'] = LAW_TEXT['nl_gdpr'] = LAW_TEXT['se_gdpr'] = LAW_TEXT['fr_gdpr'] = LAW_TEXT['be_gdpr'] = LAW_TEXT['gdpr']
+DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['de_gdpr'] = DEADLINE_DAYS['nl_gdpr'] = DEADLINE_DAYS['se_gdpr'] = DEADLINE_DAYS['fr_gdpr'] = DEADLINE_DAYS['be_gdpr'] = DEADLINE_DAYS['gdpr']
 # These send one letter, word for word. Only the complaint route differs, so a letter that went out follows the route for where you live now.
-EU_LETTER = ('gdpr', 'at_gdpr', 'de_gdpr', 'nl_gdpr', 'se_gdpr', 'fr_gdpr')
+EU_LETTER = ('gdpr', 'at_gdpr', 'de_gdpr', 'nl_gdpr', 'se_gdpr', 'fr_gdpr', 'be_gdpr')
 
 # Where to complain when a broker refuses. Read from each regulator's own pages.
 REGULATOR = {
@@ -389,6 +390,15 @@ REGULATOR = {
                 'If its reply is incomplete or wrong, contest it with the company first. Write the complaint in French, name the company, give your own name and contact details, '
                 'and attach your request (your letter) and any reply. File online at https://www.cnil.fr/fr/plaintes , which needs an account, '
                 'or by post: CNIL, Service des plaintes, 3 Place de Fontenoy, 75007 Paris. See https://www.cnil.fr/fr/adresser-une-plainte .'),
+    # The APD's page on filing a complaint, read 2026-12-31.
+    'be_gdpr': ('the Autorité de protection des données / Gegevensbeschermingsautoriteit (APD/GBA)',
+                'Under GDPR Article 77 you can complain to the APD. Exercise your rights with the company first (your letter did), and wait one month for its answer before you complain. '
+                'The complaint must be written, dated and signed, in French, Dutch or German. Give your name and contact details, explain the facts and identify the company. '
+                'Attach all your exchanges with the company: emails in full, with the sender, recipient and date visible, as EML or MSG files. '
+                'Send the APD complaint form through its online portal, which creates a citizen account, '
+                'or post it signed to: Autorité de protection des données, rue de la Presse 35, 1000 Bruxelles. '
+                'Your identity is in principle passed on to the company, and the APD says it can take several months before it handles a complaint. '
+                'See https://www.autoriteprotectiondonnees.be/citoyen/agir/introduire-une-plainte .'),
     'lgpd': ('the Agência Nacional de Proteção de Dados (ANPD)', 'Read https://www.gov.br/anpd/pt-br/canais_atendimento/cidadao-titular-de-dados/denuncia-peticao-de-titular-referente-lgpd . A petition has to name you and include proof that you asked the company first; your letter is that proof. It is filed with a gov.br login. The ANPD says it usually does not reply to each person.'),
     'au_privacy': ('the Office of the Australian Information Commissioner (OAIC)', 'Complain to the company first (your letter is that complaint) and give it 30 days to respond. Then lodge a written complaint at https://www.oaic.gov.au/privacy/privacy-complaints/lodge-a-privacy-complaint-with-us . Name the company, say what happened and when, attach your request and their replies, and say what outcome you want. If the online form does not work, email the downloadable form to oaicintake@oaic.gov.au .'),
     'nz_privacy': ('the Office of the Privacy Commissioner', 'Try to resolve the complaint with the company first (section 74(1)(a)). The Commissioner asks you to allow at least 30 working days and follow up before complaining. A missed access response deadline counts as a refusal under section 69(4)(a). Check for any valid extension first. Keep your request, dated replies and the outcome you want. Start at https://privacy.org.nz/your-rights/making-a-complaint-to-the-privacy-commissioner/complaint-self-assessment/ .'),
@@ -470,7 +480,7 @@ def covers(place: str, entry: Broker, key: str = '') -> bool:
     if key.startswith('step-') or entry.get('regional'):
         return False
     only = entry.get('only', PLACES)
-    return place in only or (place in ('spain', 'austria', 'germany', 'netherlands', 'sweden', 'france') and 'eu' in only)
+    return place in only or (place in ('spain', 'austria', 'germany', 'netherlands', 'sweden', 'france', 'belgium') and 'eu' in only)
 
 
 def applicable(law: str) -> str:

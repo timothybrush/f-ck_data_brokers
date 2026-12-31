@@ -123,7 +123,7 @@ class BrokerListTests(FdbCase):
             self.assertRegex(entry['evidence'], r'^https://', entry['name'] + ' says where it was read')
             self.assertTrue(set(entry.get('only', [])) <= set(laws.PLACES), entry['name'])
             if 'eu' in entry.get('only', []):
-                for place in ('spain', 'austria', 'germany', 'netherlands', 'sweden', 'france'):
+                for place in ('spain', 'austria', 'germany', 'netherlands', 'sweden', 'france', 'belgium'):
                     self.assertTrue(laws.covers(place, entry), entry['name'])
                     self.assertNotIn(place, entry['only'], 'EU-wide entries need only the shared choice')
             if 'us_other' in entry.get('only', []):
@@ -181,11 +181,11 @@ class BrokerListTests(FdbCase):
         self.assertFalse([name for name in looked_at if name.startswith('Thryv Australia')], 'checked, then added: not both')
 
     def test_eu_choices_share_brokers_but_keep_local_entries_separate(self):
-        for place, expected in (('spain', {'eu', 'es'}), ('austria', {'eu', 'at'}), ('germany', {'eu', 'de'}), ('netherlands', {'eu', 'nl'}), ('sweden', {'eu', 'se'}), ('france', {'eu', 'fr'}), ('eu', {'eu'}), ('switzerland', set())):
+        for place, expected in (('spain', {'eu', 'es'}), ('austria', {'eu', 'at'}), ('germany', {'eu', 'de'}), ('netherlands', {'eu', 'nl'}), ('sweden', {'eu', 'se'}), ('france', {'eu', 'fr'}), ('belgium', {'eu', 'be'}), ('eu', {'eu'}), ('switzerland', set())):
             with self.subTest(place=place):
                 state = storage.load()
                 person.set_profile(state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', '', '', place)
-                for key, scope in (('eu', 'eu'), ('es', 'spain'), ('at', 'austria'), ('de', 'germany'), ('nl', 'netherlands'), ('se', 'sweden'), ('fr', 'france')):
+                for key, scope in (('eu', 'eu'), ('es', 'spain'), ('at', 'austria'), ('de', 'germany'), ('nl', 'netherlands'), ('se', 'sweden'), ('fr', 'france'), ('be', 'belgium')):
                     state['brokers'][key] = {'name': key, 'email': key + '@example.com', 'only': [scope]}
                     state['brokers'][key + '-form'] = {'name': key + ' form', 'email': '', 'only': [scope], 'rights_url': 'https://example.com/' + key}
                 self.assertEqual({r['broker'] for r in tracker.prepare(state)}, expected)
@@ -311,6 +311,22 @@ class BrokerListTests(FdbCase):
         for name in ('CRIF GmbH (Austria, address publisher)', 'Liebetrau Listservice (RAD Rheinische Agentur für Direktmarketing GmbH)'):
             self.assertIn(name, looked_at)
         self.assertNotIn('Dun & Bradstreet Austria GmbH', looked_at, 'checked, then added: not both')
+
+    def test_address_base_is_only_for_germany_austria_and_switzerland(self):
+        """Its pages offer company addresses for these three countries. "eu" in "only" must not open it to the rest of the EU."""
+        key = 'more-address-base-kg'
+        broker = coverage.catalog()[1][key]
+        self.assertTrue(broker['business'], 'company addresses, so only for people who turn "business" on')
+        proof = coverage.markets()['providers'][key]
+        self.assertTrue(proof['enforce_market'])
+        self.assertEqual([source['markets'] for source in proof['sources']], [['AT', 'CH', 'DE']])
+        for place, country, allowed in (('germany', '', True), ('austria', '', True), ('switzerland', '', True),
+                                        ('eu', 'Germany', True), ('eu', 'Austria', True), ('eu', '', False),
+                                        ('eu', 'Italy', False), ('france', '', False), ('spain', '', False),
+                                        ('netherlands', '', False), ('sweden', '', False), ('uk', '', False),
+                                        ('other', 'Poland', False)):
+            profile = dict(place=place, country=country, region='')
+            self.assertEqual(coverage.permitted(profile, key, broker), allowed, (place, country))
 
     def test_the_french_shops_confirmed_from_captures_of_their_pages_are_listed(self):
         registry.MORE_LIST = self.more

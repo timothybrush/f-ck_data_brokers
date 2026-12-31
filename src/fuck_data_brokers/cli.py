@@ -29,7 +29,7 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
     ('setup', 'tell it who you are or configure mail', [
         ('--mail', dict(choices=['smtp', 'bridge', 'graph', 'gmail', 'clear'], help='configure SMTP and IMAP, Proton Mail Bridge or OAuth, or clear saved settings')),
         ('--simplelogin', dict(metavar='auto|ID|off', help='send through a new SimpleLogin alias per broker, a specific alias ID, or switch off')),
-        ('--language', dict(choices=['en', 'de'], help='write first letters to German-speaking brokers in German (EEA, Austria, Germany, the Netherlands, Sweden, France and Switzerland), or everything in English again')),
+        ('--language', dict(choices=['en', 'de'], help='write first letters to German-speaking brokers in German (EEA, Austria, Germany, the Netherlands, Sweden, France, Belgium and Switzerland), or everything in English again')),
         ('--remember', dict(action='store_true', help='save mail credentials in the system password manager'))]), ('brokers', 'download the public list of data brokers', []),
     ('add', 'add one broker by hand', [('name', {}), ('email', {}), ('website', dict(nargs='?', default=''))]),
     ('letters', 'write deletion letters as drafts', [('--limit', dict(type=whole_number, default=20)), ('--type', dict(dest='kind', default='', metavar='TYPE', help='only one type of company, for example people-search; run "types" to see them')), ('--match', dict(default='', help='only brokers whose name contains this text')), ('--registered', dict(action='store_true', help='only brokers on a government registry, for this run')), ('--my-number', dict(action='store_true', help='prompt for your own phone number for HKJunkCall or Whoscall only')), ('--everything', dict(action='store_true', help='for a platform you name with --match: ask for all of it, your account included'))]),
@@ -120,6 +120,8 @@ def run_cli(argv: Sequence[str] | None = None) -> int | None:
         # Some wrappers have fixed settings. Keep their encoding and leave MCP output clean.
         with suppress(ValueError):
             reconfigure(errors='replace')
+    if args.command != 'mcp':  # it reads the bytes itself
+        prompts.read_pipes_as_utf8()
     if args.command in (None, 'mcp', 'update-list'):
         return menu.menu() if not args.command else mcp_server.mcp_serve() if args.command == 'mcp' else commands.do_update_list(args)
     if args.command in ('update', 'password'):  # touch no state

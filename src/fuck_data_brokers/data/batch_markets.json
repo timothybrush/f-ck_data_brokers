@@ -254,6 +254,7 @@
     "austria": "AT",
     "bahamas": "BS",
     "barbados": "BB",
+    "belgium": "BE",
     "belize": "BZ",
     "bhutan": "BT",
     "bosnia_herzegovina": "BA",
@@ -580,6 +581,7 @@
       ]
     },
     "more-address-base-kg": {
+      "enforce_market": true,
       "name": "Address-Base GmbH & Co. KG",
       "sources": [
         {
@@ -588,6 +590,7 @@
             "CH",
             "DE"
           ],
+          "note": "Company addresses (B2B) for Germany, Austria and Switzerland only. Its pages offer no private consumer addresses (B2C) and name no other country.",
           "url": "https://www.address-base.de/"
         }
       ]

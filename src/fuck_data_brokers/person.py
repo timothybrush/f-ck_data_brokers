@@ -307,7 +307,16 @@ MORE = [(('california',), DROP_TIP),  # more than brokers: each step is free, an
                       'A consent lasts at most 1 year. You can withdraw it at any time, even orally during the call, and ask the business for proof of it free of charge. '
                       'If marketing calls go on without your consent or after you withdrew it, report them on Signal Conso. '
                       'Report spam SMS, and spam calls (usually meant to make you ring back a premium-rate or foreign number), to 33 700. '
-                      'https://www.service-public.gouv.fr/particuliers/vosdroits/F33267')]
+                      'https://www.service-public.gouv.fr/particuliers/vosdroits/F33267'),
+        (('belgium',), 'Companies active in Belgium must check the "Ne m\'appelez plus" (Bel-me-niet-meer) list and may not call the numbers on it to promote their products or services. '
+                       'Register your landline or mobile by calling 02 882 19 75 from the number you want to register. Registering is free, but your operator may charge for a national call. '
+                       'The number is on the list within five working days and stays on it for life, unless you change or cancel it. '
+                       'A company may still call you if you explicitly agreed to it, for example when signing a contract or filling in a questionnaire, and for calls that are not sales calls, such as confirming an appointment. '
+                       'Report a company that calls anyway to the FPS Economy through ConsumerConnect. '
+                       'https://news.economie.fgov.be/248054-assez-d-etre-demarche-par-telephone-reagissez/'),
+        (('belgium',), 'The free Robinson list, run by the Belgian Association of Marketing (BAM), is for when you do not want advertising addressed to you by post. '
+                       'Sign up on robinson.be or by post. Companies are not legally required to use it: those that do remove the people on it from their mailing lists, so expect less addressed advertising, not none. '
+                       'Sign up again if you move. https://www.robinson.be/fr')]
 
 
 def more(state: State) -> list[str]:

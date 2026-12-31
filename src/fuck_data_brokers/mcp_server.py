@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import sys
@@ -324,8 +325,20 @@ def mcp_line(line: str) -> dict[str, Any] | list[dict[str, Any]] | None:
     return answer_to(message)
 
 
+def mcp_bytes(chunk: bytes) -> dict[str, Any] | list[dict[str, Any]] | None:
+    """Decode one UTF-8 line from stdin and answer it, or return a parse error when the bytes are not UTF-8."""
+    try:
+        line = chunk.decode('utf-8').strip()
+    except UnicodeDecodeError:
+        return {'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': 'That was not UTF-8.'}}
+    return mcp_line(line) if line else None
+
+
 def mcp_serve() -> None:
-    for line in filter(None, map(str.strip, sys.stdin)):
-        answer = mcp_line(line)
+    # MCP stdio messages are UTF-8. Reading raw bytes avoids the legacy Windows code page
+    # (such as cp1252) on piped stdin when Python UTF-8 mode is off.
+    raw = getattr(sys.stdin, 'buffer', None)
+    answers = map(mcp_bytes, raw) if isinstance(raw, (io.BufferedIOBase, io.RawIOBase)) else map(mcp_line, filter(None, map(str.strip, sys.stdin)))
+    for answer in answers:
         if answer is not None:
             print(json.dumps(answer), flush=True)
