@@ -540,7 +540,7 @@ class LetterTests(FdbCase):
         for other in ('Postfilter', 'Robinsonliste', 'Lista Robinson', 'NIX'):
             self.assertNotIn(other, ' '.join(steps))
         elsewhere = {'profile': None, 'brokers': {}, 'requests': {}}
-        for place in ('eu', 'austria', 'spain', 'sweden', 'netherlands', 'belgium'):
+        for place in ('eu', 'austria', 'spain', 'sweden', 'netherlands', 'belgium', 'portugal'):
             person.set_profile(elsewhere, 'Avery Exampleton', 'avery@example.com', '', '', '', place)
             self.assertFalse([step for step in person.more(elsewhere) if 'Bloctel' in step or 'Liste rouge' in step], place)
 
@@ -584,9 +584,51 @@ class LetterTests(FdbCase):
         for other in ('Bloctel', 'Liste rouge', 'FEVAD', 'Robinsonliste', 'NIX'):
             self.assertNotIn(other, ' '.join(steps))
         elsewhere = {'profile': None, 'brokers': {}, 'requests': {}}
-        for place in ('eu', 'france', 'netherlands', 'germany'):
+        for place in ('eu', 'france', 'netherlands', 'germany', 'portugal'):
             person.set_profile(elsewhere, 'Avery Exampleton', 'avery@example.com', '', '', '', place)
             self.assertFalse([step for step in person.more(elsewhere) if 'Bel-me-niet-meer' in step or 'robinson.be' in step], place)
+
+    def test_portugal_keeps_the_gdpr_letter_and_names_the_cnpd(self):
+        self.assertEqual(laws.PLACES['portugal'], ('Portugal', 'pt_gdpr'))
+        request = self.sent_request('portugal')
+        self.assertEqual(request['law'], 'pt_gdpr')
+        self.assertIn(laws.LAW_TEXT['gdpr'], request['body'])
+        self.assertIn(laws.LAW_TEXT['gdpr'], templates.form_text(self.state['profile'], request['law'], request['ref']))
+        self.assertEqual((laws.LAW_NAME['pt_gdpr'], laws.DEADLINE_DAYS['pt_gdpr']), (laws.LAW_NAME['gdpr'], 30))
+        self.assertIn('pt_gdpr', laws.EU_LETTER)
+        name, how = laws.REGULATOR['pt_gdpr']
+        self.assertIn('CNPD', name)
+        for words in ('GDPR Article 77', 'https://www.cnpd.pt/cidadaos/participacoes/', 'may in some cases share',
+                      'personal data needed to verify', 'Av. D. Carlos I, 134', 'Article 32 of Lei n.º 58/2019'):
+            self.assertIn(words, how)
+        self.assertNotIn('@', how, 'no email address in the complaint route: the leak check flags a real one')
+        ref = request['ref']
+        self.assertNotIn(how, replies.read_reply(self.state, ref, 'Your request has been denied.')['meaning'])
+        tracker.mark_sent(self.state, [ref])
+        answer = replies.read_reply(self.state, ref, 'Your request has been denied.')['answer']
+        tracker.mark_sent(self.state, [ref])
+        self.assertIn('CNPD', answer['body'])
+        request['notice_due'] = 1
+        complaint, = tracker.chase(self.state)['complaints']
+        self.assertIn('CNPD', complaint['regulator'])
+        self.assertIn('GDPR Article 77', complaint['how'])
+
+    def test_portugal_steps_name_the_lista_de_oposicao(self):
+        self.sent_request('portugal')
+        steps = person.more(self.state)
+        step, = [item for item in steps if 'Lista de Oposição' in item]
+        for words in ('free', 'AMD', 'addressed advertising mail', 'telemarketing calls made by a person',
+                      'email, SMS or automated calls', 'consent to directly', 'members (associados)',
+                      'companies that subscribe to the list', 'by post or email',
+                      'https://www.amd.pt/iniciativas/lista-de-oposicao'):
+            self.assertIn(words, step)
+        self.assertEqual([word for item in steps for word in item.split() if word.startswith('https://')],
+                         ['https://www.amd.pt/iniciativas/lista-de-oposicao'])
+        self.assertFalse([item for item in steps if '@' in item], 'no email address: the leak check flags a real one')
+        elsewhere = {'profile': None, 'brokers': {}, 'requests': {}}
+        for place in ('eu', 'spain', 'france', 'belgium'):
+            person.set_profile(elsewhere, 'Avery Exampleton', 'avery@example.com', '', '', '', place)
+            self.assertFalse([item for item in person.more(elsewhere) if 'Lista de Oposição' in item], place)
 
     def test_western_balkans_ukraine_and_moldova_requests(self):
         cases = [

@@ -316,7 +316,11 @@ MORE = [(('california',), DROP_TIP),  # more than brokers: each step is free, an
                        'https://news.economie.fgov.be/248054-assez-d-etre-demarche-par-telephone-reagissez/'),
         (('belgium',), 'The free Robinson list, run by the Belgian Association of Marketing (BAM), is for when you do not want advertising addressed to you by post. '
                        'Sign up on robinson.be or by post. Companies are not legally required to use it: those that do remove the people on it from their mailing lists, so expect less addressed advertising, not none. '
-                       'Sign up again if you move. https://www.robinson.be/fr')]
+                       'Sign up again if you move. https://www.robinson.be/fr'),
+        (('portugal',), 'The free Lista de Oposição (Lista Robinson), run by AMD (Associação Portuguesa de Marketing Directo e Digital), covers addressed advertising mail and telemarketing calls made by a person. '
+                       'It does not cover email, SMS or automated calls. A company you gave consent to directly can still contact you. '
+                       'AMD shares the details you register with its members (associados) and the companies that subscribe to the list. '
+                       'Send the signed form by post or email. The form and the registration details are at https://www.amd.pt/iniciativas/lista-de-oposicao')]
 
 
 def more(state: State) -> list[str]:

@@ -48,6 +48,7 @@ The review includes **951 distinct service records** across all locations, inclu
 | Sweden | 8 | 5 | 0 |
 | France | 35 | 5 | 0 |
 | Belgium | 3 | 2 | 0 |
+| Portugal | 4 | 1 | 0 |
 | United Kingdom | 41 | 6 | 0 |
 | Brazil | 6 | 3 | 0 |
 | Australia | 10 | 5 | 0 |

@@ -126,6 +126,9 @@ class WorldEvidenceTests(unittest.TestCase):
         self.assertEqual(coverage.choice('France'), {'place': 'france'})
         self.assertEqual(coverage.choice('FR'), {'place': 'france', 'batch_country': 'FR'})
         self.assertEqual(coverage.choice('Belgium'), {'place': 'belgium'})
+        self.assertEqual(coverage.choice('Portugal'), {'place': 'portugal'})
+        for text in ('PT', 'pt'):
+            self.assertEqual(coverage.choice(text), {'place': 'portugal', 'batch_country': 'PT'}, text)
         for text in ('Belgique', 'België', 'BE', 'be'):
             self.assertEqual(coverage.choice(text), {'place': 'belgium', 'batch_country': 'BE'}, text)
         for text in ('Nederland', 'The Netherlands', 'Holland', 'NL', 'nl'):
@@ -321,7 +324,7 @@ class WorldBatchTests(FdbCase):
             review = mcp_server.call_tool('fdb_optout_all', {})
             mcp_server.call_tool('fdb_optout_all', {'action': 'draft', 'approved': review['review_code']})
 
-        for country, place, law in (('Netherlands', 'netherlands', 'nl_gdpr'), ('Austria', 'austria', 'at_gdpr'), ('Germany', 'germany', 'de_gdpr'), ('Spain', 'spain', 'es_gdpr'), ('Sweden', 'sweden', 'se_gdpr'), ('France', 'france', 'fr_gdpr'), ('Belgium', 'belgium', 'be_gdpr')):
+        for country, place, law in (('Netherlands', 'netherlands', 'nl_gdpr'), ('Austria', 'austria', 'at_gdpr'), ('Germany', 'germany', 'de_gdpr'), ('Spain', 'spain', 'es_gdpr'), ('Sweden', 'sweden', 'se_gdpr'), ('France', 'france', 'fr_gdpr'), ('Belgium', 'belgium', 'be_gdpr'), ('Portugal', 'portugal', 'pt_gdpr')):
             with self.subTest(country=country), mock.patch.dict(os.environ, {'FDB_HOME': os.path.join(self.folder.name, place)}):
                 who = dict(name='Example Person', email='test@example.com', country=country)
                 mcp_server.call_tool('fdb_setup', dict(who, place='eu'))

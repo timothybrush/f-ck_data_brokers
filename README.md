@@ -376,6 +376,7 @@ Pick where you live in setup. The tool uses that choice to select local brokers 
 | Sweden | GDPR, Articles 17, 19 and 21 | [Integritetsskyddsmyndigheten (IMY)](https://www.imy.se/en/individuals/forms-and-e-services/report-incorrect-processing-of-your-personal-data/) |
 | France | GDPR, Articles 17, 19 and 21 | [Commission nationale de l'informatique et des libertés (CNIL)](https://www.cnil.fr/fr/adresser-une-plainte) |
 | Belgium | GDPR, Articles 17, 19 and 21 | [Autorité de protection des données / Gegevensbeschermingsautoriteit (APD/GBA)](https://www.autoriteprotectiondonnees.be/citoyen/agir/introduire-une-plainte) |
+| Portugal | GDPR, Articles 17, 19 and 21 | [Comissão Nacional de Proteção de Dados (CNPD)](https://www.cnpd.pt/cidadaos/participacoes/) |
 | United Kingdom | UK GDPR, Articles 17, 19 and 21 | Information Commission's Office (ICO) |
 | Brazil | LGPD, Article 18 | ANPD |
 | Australia | Privacy Act 1988, Australian Privacy Principles 7 and 11 | Office of the Australian Information Commissioner |
@@ -461,9 +462,11 @@ Pick where you live in setup. The tool uses that choice to select local brokers 
 
 **In Belgium?** Choose Belgium for the EU broker list and the English GDPR letter. The APD takes complaints in French, Dutch or German and explains [how to file one](https://www.autoriteprotectiondonnees.be/citoyen/agir/introduire-une-plainte). For sales calls and addressed advertising mail, `more` explains how to register on the "Ne m'appelez plus" list and the [Robinson list](https://www.robinson.be/fr).
 
+**In Portugal?** Choose Portugal for the EU broker list and the English GDPR letter. The CNPD takes complaints through separate online forms for general matters and for unsolicited marketing (spam), in Portuguese, at [cnpd.pt](https://www.cnpd.pt/cidadaos/participacoes/); its forms say it may share your details with the company you complain about. For addressed advertising mail and sales calls, `more` explains the free [Lista de Oposição](https://www.amd.pt/iniciativas/lista-de-oposicao), who receives your details, and what it does not cover.
+
 **In Switzerland?** Choose Switzerland for the Swiss broker list and the FADP letter (or add German FADP first letters with `setup --language de`). For addressed advertising mail and phone directory listings, `more` links to the [SDV Robinsonliste](https://sdv-konsumenteninfo.ch/robinsonliste) and the FDPIC's guide on directory star entries.
 
-**Letters in German.** If you live in the EEA, Austria, Germany, the Netherlands, Sweden, France, Belgium or Switzerland, run `python fuck_data_brokers.py setup --language de`. First letters to brokers marked as German-speaking then use the [reviewed German GDPR text](docs/german-letter-review.md) (or the [Swiss FADP text](docs/swiss-german-letter-review.md) for Switzerland), and unsent ones are written again. Every other broker still gets English, and so do reminders, answers and forms for now. Most replies in German come back as `unclear`, so read those yourself. `setup --language en` switches back.
+**Letters in German.** If you live in the EEA, Austria, Germany, the Netherlands, Sweden, France, Belgium, Portugal or Switzerland, run `python fuck_data_brokers.py setup --language de`. First letters to brokers marked as German-speaking then use the [reviewed German GDPR text](docs/german-letter-review.md) (or the [Swiss FADP text](docs/swiss-german-letter-review.md) for Switzerland), and unsent ones are written again. Every other broker still gets English, and so do reminders, answers and forms for now. Most replies in German come back as `unclear`, so read those yourself. `setup --language en` switches back.
 
 **In Türkiye?** Choose Türkiye in setup. The letter asks the broker to erase or destroy your data under Articles 7 and 11 of [Law No. 6698 (KVKK)](https://www.kvkk.gov.tr/Icerik/6649/Personal-Data-Protection-Law). It also asks whether the broker processes your data and which third parties received it. The request is in Turkish and English.
 

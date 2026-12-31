@@ -123,7 +123,7 @@ class BrokerListTests(FdbCase):
             self.assertRegex(entry['evidence'], r'^https://', entry['name'] + ' says where it was read')
             self.assertTrue(set(entry.get('only', [])) <= set(laws.PLACES), entry['name'])
             if 'eu' in entry.get('only', []):
-                for place in ('spain', 'austria', 'germany', 'netherlands', 'sweden', 'france', 'belgium'):
+                for place in ('spain', 'austria', 'germany', 'netherlands', 'sweden', 'france', 'belgium', 'portugal'):
                     self.assertTrue(laws.covers(place, entry), entry['name'])
                     self.assertNotIn(place, entry['only'], 'EU-wide entries need only the shared choice')
             if 'us_other' in entry.get('only', []):
@@ -181,11 +181,11 @@ class BrokerListTests(FdbCase):
         self.assertFalse([name for name in looked_at if name.startswith('Thryv Australia')], 'checked, then added: not both')
 
     def test_eu_choices_share_brokers_but_keep_local_entries_separate(self):
-        for place, expected in (('spain', {'eu', 'es'}), ('austria', {'eu', 'at'}), ('germany', {'eu', 'de'}), ('netherlands', {'eu', 'nl'}), ('sweden', {'eu', 'se'}), ('france', {'eu', 'fr'}), ('belgium', {'eu', 'be'}), ('eu', {'eu'}), ('switzerland', set())):
+        for place, expected in (('spain', {'eu', 'es'}), ('austria', {'eu', 'at'}), ('germany', {'eu', 'de'}), ('netherlands', {'eu', 'nl'}), ('sweden', {'eu', 'se'}), ('france', {'eu', 'fr'}), ('belgium', {'eu', 'be'}), ('portugal', {'eu', 'pt'}), ('eu', {'eu'}), ('switzerland', set())):
             with self.subTest(place=place):
                 state = storage.load()
                 person.set_profile(state, 'Avery Exampleton', 'avery@example.com', 'Sampleville', '', '', place)
-                for key, scope in (('eu', 'eu'), ('es', 'spain'), ('at', 'austria'), ('de', 'germany'), ('nl', 'netherlands'), ('se', 'sweden'), ('fr', 'france'), ('be', 'belgium')):
+                for key, scope in (('eu', 'eu'), ('es', 'spain'), ('at', 'austria'), ('de', 'germany'), ('nl', 'netherlands'), ('se', 'sweden'), ('fr', 'france'), ('be', 'belgium'), ('pt', 'portugal')):
                     state['brokers'][key] = {'name': key, 'email': key + '@example.com', 'only': [scope]}
                     state['brokers'][key + '-form'] = {'name': key + ' form', 'email': '', 'only': [scope], 'rights_url': 'https://example.com/' + key}
                 self.assertEqual({r['broker'] for r in tracker.prepare(state)}, expected)

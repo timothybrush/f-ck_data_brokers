@@ -38,6 +38,7 @@ PLACES = {
     'sweden': ('Sweden', 'se_gdpr'),
     'france': ('France', 'fr_gdpr'),
     'belgium': ('Belgium', 'be_gdpr'),
+    'portugal': ('Portugal', 'pt_gdpr'),
     'uk': ('United Kingdom', 'uk_gdpr'),
     'brazil': ('Brazil', 'lgpd'),
     'australia': ('Australia', 'au_privacy'),
@@ -127,7 +128,7 @@ US_PLACES = ('california', 'colorado', 'connecticut', 'delaware', 'indiana', 'io
 # Vietnam: Decree 356/2025/ND-CP Article 5(4) gives 2 working days to respond and 20 days to delete, or 30 where a processor or third party must delete too, extendable once by up to 20 days. The reminder waits for the longer ordinary period.
 # South Korea, Singapore and Hong Kong: 30 days is a reminder interval only.
 # Philippines: NPC Advisory No. 2021-01 section 5(E) allows 30 working days to comply, extendable by 15 working days for a complex request with notice; the tool waits 45 days.
-# Spain, Austria, Germany, the Netherlands, Sweden, France and Belgium use the EU reminder interval. Article 12(3) counts a calendar month.
+# Spain, Austria, Germany, the Netherlands, Sweden, France, Belgium and Portugal use the EU reminder interval. Article 12(3) counts a calendar month.
 # Costa Rica: five business days to decide under Article 7. The tool waits 30 days before reminding.
 # Barbados: 21 days to stop direct marketing (section 17). The Bahamas: 40 days under section 11.
 # The Bahamas still lists the 2025 replacement as not in force. Check https://laws.bahamas.gov.bs/cms/legislation/acts_only/not-in-force.html before changing the letter.
@@ -321,12 +322,12 @@ LAW_TEXT = {
     'policy': 'Under your privacy policy and any privacy law that applies where I live, I request that you delete the personal information you hold about me, stop publishing it, and confirm the action taken or the reason it is declined.',
 }
 
-# Austria, Germany, the Netherlands, Sweden, France and Belgium have their own complaint routes. Keep the existing English GDPR wording and reminder interval.
-LAW_NAME['at_gdpr'] = LAW_NAME['de_gdpr'] = LAW_NAME['nl_gdpr'] = LAW_NAME['se_gdpr'] = LAW_NAME['fr_gdpr'] = LAW_NAME['be_gdpr'] = LAW_NAME['gdpr']
-LAW_TEXT['at_gdpr'] = LAW_TEXT['de_gdpr'] = LAW_TEXT['nl_gdpr'] = LAW_TEXT['se_gdpr'] = LAW_TEXT['fr_gdpr'] = LAW_TEXT['be_gdpr'] = LAW_TEXT['gdpr']
-DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['de_gdpr'] = DEADLINE_DAYS['nl_gdpr'] = DEADLINE_DAYS['se_gdpr'] = DEADLINE_DAYS['fr_gdpr'] = DEADLINE_DAYS['be_gdpr'] = DEADLINE_DAYS['gdpr']
+# Austria, Germany, the Netherlands, Sweden, France, Belgium and Portugal have their own complaint routes. Keep the existing English GDPR wording and reminder interval.
+LAW_NAME['at_gdpr'] = LAW_NAME['de_gdpr'] = LAW_NAME['nl_gdpr'] = LAW_NAME['se_gdpr'] = LAW_NAME['fr_gdpr'] = LAW_NAME['be_gdpr'] = LAW_NAME['pt_gdpr'] = LAW_NAME['gdpr']
+LAW_TEXT['at_gdpr'] = LAW_TEXT['de_gdpr'] = LAW_TEXT['nl_gdpr'] = LAW_TEXT['se_gdpr'] = LAW_TEXT['fr_gdpr'] = LAW_TEXT['be_gdpr'] = LAW_TEXT['pt_gdpr'] = LAW_TEXT['gdpr']
+DEADLINE_DAYS['at_gdpr'] = DEADLINE_DAYS['de_gdpr'] = DEADLINE_DAYS['nl_gdpr'] = DEADLINE_DAYS['se_gdpr'] = DEADLINE_DAYS['fr_gdpr'] = DEADLINE_DAYS['be_gdpr'] = DEADLINE_DAYS['pt_gdpr'] = DEADLINE_DAYS['gdpr']
 # These send one letter, word for word. Only the complaint route differs, so a letter that went out follows the route for where you live now.
-EU_LETTER = ('gdpr', 'at_gdpr', 'de_gdpr', 'nl_gdpr', 'se_gdpr', 'fr_gdpr', 'be_gdpr')
+EU_LETTER = ('gdpr', 'at_gdpr', 'de_gdpr', 'nl_gdpr', 'se_gdpr', 'fr_gdpr', 'be_gdpr', 'pt_gdpr')
 
 # Where to complain when a broker refuses. Read from each regulator's own pages.
 REGULATOR = {
@@ -390,6 +391,13 @@ REGULATOR = {
                 'If its reply is incomplete or wrong, contest it with the company first. Write the complaint in French, name the company, give your own name and contact details, '
                 'and attach your request (your letter) and any reply. File online at https://www.cnil.fr/fr/plaintes , which needs an account, '
                 'or by post: CNIL, Service des plaintes, 3 Place de Fontenoy, 75007 Paris. See https://www.cnil.fr/fr/adresser-une-plainte .'),
+    # The CNPD's participations page and its general and spam forms, and Lei n.º 58/2019 article 32, read 2026-12-31.
+    'pt_gdpr': ('the Comissão Nacional de Proteção de Dados (CNPD)',
+                'Under GDPR Article 77 you can complain to the CNPD about your own personal data. Exercise your rights with the company first (your letter did) and attach your request and any reply. '
+                'The CNPD has separate online forms for general complaints and for unsolicited marketing (spam), in Portuguese: https://www.cnpd.pt/cidadaos/participacoes/ . '
+                'The general form says the CNPD may in some cases share what you submit with the company you complain about, and the spam form says it sends that company the personal data needed to verify the facts. '
+                'Write to CNPD, Av. D. Carlos I, 134, 1º, 1200-651 Lisboa. '
+                'Article 32 of Lei n.º 58/2019 only preserves the right to complain; the route is Article 77 of the GDPR.'),
     # The APD's page on filing a complaint, read 2026-12-31.
     'be_gdpr': ('the Autorité de protection des données / Gegevensbeschermingsautoriteit (APD/GBA)',
                 'Under GDPR Article 77 you can complain to the APD. Exercise your rights with the company first (your letter did), and wait one month for its answer before you complain. '
@@ -480,7 +488,7 @@ def covers(place: str, entry: Broker, key: str = '') -> bool:
     if key.startswith('step-') or entry.get('regional'):
         return False
     only = entry.get('only', PLACES)
-    return place in only or (place in ('spain', 'austria', 'germany', 'netherlands', 'sweden', 'france', 'belgium') and 'eu' in only)
+    return place in only or (place in ('spain', 'austria', 'germany', 'netherlands', 'sweden', 'france', 'belgium', 'portugal') and 'eu' in only)
 
 
 def applicable(law: str) -> str:
