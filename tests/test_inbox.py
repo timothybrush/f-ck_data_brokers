@@ -40,6 +40,33 @@ class InboxTests(FdbCase):
         message.set_content(body, subtype='html' if markup else 'plain')
         return bytes(message)
 
+    def test_a_mail_is_read_without_its_styling(self):
+        """Issue 199: the style sheet of an HTML mail was read as the broker's words. A long one filled what is read of a
+        reply before its first sentence, and a rule for a whole notice found code around it."""
+        def words(page):
+            return inbound.message_text(email.message_from_bytes(self.raw_mail('privacy@example.com', 'Your request', page, markup=True), policy=email.policy.default))
+        deleted = '<p>Your personal data has been deleted.</p>'
+        for block in ('<style>.pending{color:red}</style>', '<STYLE type="text/css">\n.pending{}\n</STYLE >', '<script>var pending = "<b>1</b>"</script>',
+                      '<!--[if mso]><style>.pending{}</style><![endif]-->', '<!--[if !mso]><!--><style>.pending{}</style><!--<![endif]-->', '<style>.pending{}</style>' * 3):
+            self.assertEqual(words('<html><head>' + block + '</head><body>' + deleted + '</body></html>').split(), 'Your request Your personal data has been deleted.'.split(), block)
+        long = '<style>' + '.pending{color:red}' * (replies.READ_LIMIT // 10) + '</style>'
+        self.assertEqual(replies.classify(words(long + deleted)), 'done')
+        # What a mail program shows is read: words between two comments, after a tag that closes itself or a title that names one.
+        asks = '<p>Please reply with your date of birth.</p>'
+        for shown in ('<!--<script>-->' + asks + '<!--</script>-->', '<!-- <style> -->' + asks, '<svg><style/></svg>' + asks + '<style>.a{}</style>', '<p title="<style>">' + asks + '</p><style>.a{}</style>',
+                      '<style><!-- .a{} </style>' + asks + '<!-- x -->', '<!-->' + asks + '<!-- x -->', '<!-- note --!>' + asks + '<!-- x -->', '<style-x>' + asks + '</style-x>', '<p>1 < 2 ' + asks + '<style>.a{}</style>'):
+            self.assertIn('Please reply with your date of birth.', words(shown + '<p>Your request has been completed.</p>'), shown)
+            self.assertEqual(replies.classify(words(shown + '<p>Your request has been completed.</p>')), 'wants_details', shown)
+        self.assertNotIn('deleted', words('<!-- <p>Your data has been deleted.</p> --><p>We received your request.</p>'))
+        # A block nobody closed stays, and so does everything said after it.
+        self.assertIn('has been deleted', words('<style>.a{}' + deleted))
+        self.assertIn('we will style your answer', words('<p>we will style your answer &lt;style&gt;</p>'))
+        notice = ('<html><head><title>(Request ID: ABCD1234EF) Your Privacy Request has been completed</title><style>.link{color:red}</style></head><body><h1>Example GmbH</h1><p>Dear Avery Exampleton,</p>'
+                  '<p>Your privacy-related request (Request ID: ABCD1234EF) has been completed. To view your completed request in the privacy portal, click the following link.</p>'
+                  '<a href="https://example.com/r">Open request</a><p>If you have any questions, please contact a member of the privacy team.</p><p>This email was sent from Example GmbH</p></body></html>')
+        message = email.message_from_bytes(self.raw_mail('privacy@example.com', '(Request ID: ABCD1234EF) Your Privacy Request has been completed', notice, markup=True), policy=email.policy.default)
+        self.assertEqual(replies.classify(inbound.message_text(message)), 'done')
+
     def imap_server(self, boxes, calls=None):
         """A stand-in for the IMAP mailbox: `boxes` maps `ref` -> {msg_num: raw_bytes_or_None}."""
         calls = [] if calls is None else calls

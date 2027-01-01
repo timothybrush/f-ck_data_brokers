@@ -20,7 +20,7 @@ import urllib.parse
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
-from . import addresses, clock, cloudmail, errors, formcheck, mailapi, mailsettings, mailsort, outbound, person, prompts, registry, replies
+from . import addresses, advocacy, clock, cloudmail, errors, formcheck, mailapi, mailsettings, mailsort, outbound, person, prompts, registry, replies
 from .shapes import Broker, Profile, Request, State
 
 
@@ -359,11 +359,32 @@ def yours(profile: Profile, mine: set[str], sender: str) -> bool:
     return sender in mine or bool(profile.get('alias_domain')) and sender.endswith('@' + profile['alias_domain'])
 
 
+def without_styling(page: str) -> str:
+    """An HTML mail without its style sheets, scripts and comments. They are no words of the broker's: one long style sheet
+    filled what is read of a reply before its first sentence, and a rule for a whole notice found code around it (issue 199).
+    Read in one pass, as a mail program does, so a tag inside a comment opens nothing. A block that is never closed stays,
+    and nothing said after it is lost; where one is opened twice, only the part from the second is taken out."""
+    pieces, at, inside, start = [], 0, '', 0
+    for found in re.finditer(r'<!--(?:-?>)?|--!?>|<(/?)(style|script)(?![\w-])[^<>]*>?', page, re.I):
+        kind, ends = (found[2] or '').lower(), bool(found[1])
+        if not inside:
+            if kind and not ends and not found[0].endswith('/>'):
+                inside, start = kind, found.start()
+            elif found[0] == '<!--':
+                inside, start = 'comment', found.start()
+        elif inside == kind and not ends:
+            start = found.start()
+        elif inside == kind or inside == 'comment' and found[0].endswith(('-->', '--!>')):
+            pieces += [page[at:start], '<br>']
+            at, inside = found.end(), ''
+    return ''.join(pieces) + page[at:]
+
+
 def message_text(message: EmailMessage) -> str:
     """A mail as the reply rules read it: its subject, then its words, decoded and without HTML tags."""
     part = message.get_body(('plain', 'html'))
     body = part.get_content() if part else ''
-    return str(message['Subject'] or '') + '\n' + (html.unescape(re.sub(r'<[^<>]+>', ' ', body)) if part and part.get_content_subtype() == 'html' else body)[:replies.READ_LIMIT]
+    return str(message['Subject'] or '') + '\n' + (html.unescape(re.sub(r'<[^<>]+>', ' ', without_styling(body))) if part and part.get_content_subtype() == 'html' else body)[:replies.READ_LIMIT]
 
 
 def saved_sender(path: Path) -> str:
@@ -808,10 +829,19 @@ def inbox(state: State, password: str | None = None, connect: Callable[..., imap
     filed, filed_into = 0, sorting['parent']
     sort_notes: list[str] = [mailsort.env_problem()] if mailsort.env_problem() else []
 
+    outreach = state.get('advocacy', {})
+
     def match_header(sender, subject, ident, arrived, thread='', keep_seen=False):
         sender = addresses.sender(sender)
         if ((ident or '').strip() in seen and not keep_seen) or yours(profile, mine, sender):
             return None
+        if outreach and subject and 'adv-' in str(subject).lower():
+            # Keep even an old match out of broker handling on a shared mail domain.
+            note_text = advocacy.notice(outreach, str(subject), mailsort.digest(ident or (sender, subject, arrived)), arrived or clock.now())
+            if note_text is not None:
+                if note_text and report is not None:
+                    report.setdefault('advocacy', []).append(note_text)
+                return None
         ref = next((r for r in re.findall(r'req-[0-9a-f]{8}', str(subject).lower()) if r in sent), None)
         if ref:
             return ref, 'subject', None
@@ -932,11 +962,11 @@ def inbox(state: State, password: str | None = None, connect: Callable[..., imap
             remember(handle, key, memory.put(key, mark, ident, found, raw), inside)
 
     finished = False
-    first = min((r['sent_at'] for r in sent.values()), default=0)
+    first = min([r['sent_at'] for r in sent.values()] + [letter['created'] for letter in outreach.values() if advocacy.waiting(letter)], default=0)
     later: list[Any] = []  # mail read before, looked at again for sorting once the new replies are safe
     try:
         if settings.get('transport') in cloudmail.PROVIDERS:
-            if sent:
+            if first:
                 client = cloudmail.connect(settings, interactive)
                 if not sorting['enabled']:
                     for sender, subject, ident, arrived, thread, download, _provider_id in client.messages(first - clock.DAY):
@@ -1025,7 +1055,7 @@ def inbox(state: State, password: str | None = None, connect: Callable[..., imap
                 # One search for everything since the first letter went out, and three header lines of each; the matching is
                 # done here. Two requests to the server however many letters are out, and a message read before is not
                 # downloaded again. Nothing that came before a letter is an answer to it.
-                status, found_ids = box.search(None, 'SINCE', imap_day(first)) if sent else ('OK', [b''])
+                status, found_ids = box.search(None, 'SINCE', imap_day(first)) if first else ('OK', [b''])
                 numbers = (found_ids[0] or b'').split() if status == 'OK' and found_ids else []
                 if memory and status != 'OK':
                     memory.whole = False

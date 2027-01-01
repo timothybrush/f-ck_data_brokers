@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import commands, intro, pages, prompts, roster, storage, tracker
+from . import advocacy, commands, intro, pages, prompts, roster, storage, tracker
 
 
 BANNER = '''
@@ -14,7 +14,8 @@ BANNER = '''
 MENU = [('setup', 'Set up or edit my details', commands.do_setup), ('brokers', 'Browse brokers by region', commands.browse_brokers), ('letters', 'Prepare deletion letters for review', commands.do_letters),
         ('send', pages.MENU_SEND, commands.send_menu), ('forms', 'Brokers with only a web form', commands.do_forms), ('reply', 'A broker answered. What now?', commands.do_reply), ('chase', 'Chase the quiet ones, complain about the rest', commands.do_chase),
         ('status', 'Where things stand', lambda state: prompts.show(tracker.status(state))), ('more', 'More you can do for free', commands.do_more), ('inbox', 'Read their replies from my mailbox', commands.do_inbox), ('sort', 'File broker mail into folders by status?', lambda state: commands.do_sort(state, None)), ('apps', 'Social media, shops and big tech: pages, or turn app emails off', commands.apps_menu), ('business', 'Sellers of work contacts: write to them too?', commands.do_business), ('registered', 'Registered brokers only, or all of them?', commands.do_registered), ('update', 'Is there a newer version?', commands.do_update), ('password', 'Is my password in a leak?', commands.do_password),
-        ('formproblem', 'A form or verification link failed or asks for more details', commands.do_form_problem)]
+        ('formproblem', 'A form or verification link failed or asks for more details', commands.do_form_problem),
+        ('advocate', 'Write to my representative and track replies', advocacy.do_advocate)]
 
 
 def menu() -> None:
@@ -59,7 +60,7 @@ def menu() -> None:
             if batch:
                 with storage.one_at_a_time():
                     return commands.do_optout_all(storage.load())
-            if MENU[number - 1][0] in ('update', 'password'):  # type: ignore  # neither command uses the state
+            if MENU[number - 1][0] in ('update', 'password', 'advocate'):  # type: ignore  # these commands manage their own state
                 return MENU[number - 1][2]()  # type: ignore
             with storage.one_at_a_time():
                 state = roster.keep_current(storage.load())

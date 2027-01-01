@@ -8,7 +8,7 @@ from contextlib import contextmanager, suppress
 from collections.abc import Iterator, Sequence
 from typing import Any
 
-from . import commands, errors, kinds, mcp_server, menu, prompts, regions, registry, replies, roster, simplelogin, storage, tracker
+from . import advocacy, commands, errors, kinds, mcp_server, menu, prompts, regions, registry, replies, roster, simplelogin, storage, tracker
 from .shapes import State
 
 
@@ -22,6 +22,7 @@ def whole_number(text: str) -> int:
 
 # Every command: its name, what it does, and what it takes.
 COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
+    ('advocate', 'write to your representative and track replies', []),
     ('optout', 'print a blank opt-out to copy and edit, without a profile or any sending', [
         ('region', dict(choices=['cn', 'hk', 'mo', 'tw', 'general'], help='mainland China, Hong Kong, Macao, Taiwan, or general if unsure which law applies')),
         ('--lang', dict(choices=['zh-Hans', 'zh-Hant', 'en', 'pt'], help='defaults to Simplified Chinese for cn, Traditional Chinese for hk/mo/tw, English for general. Portuguese for mo/general')),
@@ -122,6 +123,9 @@ def run_cli(argv: Sequence[str] | None = None) -> int | None:
             reconfigure(errors='replace')
     if args.command != 'mcp':  # it reads the bytes itself
         prompts.read_pipes_as_utf8()
+    if args.command == 'advocate':
+        with regional_output({}, force=True):
+            return commands.attempt(advocacy.do_advocate)
     if args.command in (None, 'mcp', 'update-list'):
         return menu.menu() if not args.command else mcp_server.mcp_serve() if args.command == 'mcp' else commands.do_update_list(args)
     if args.command in ('update', 'password'):  # touch no state

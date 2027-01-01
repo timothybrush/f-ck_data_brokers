@@ -7,7 +7,7 @@ import smtplib
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from . import addresses, clock, cloudmail, company_groups, errors, formcheck, inbound, kinds, laws, mailsettings, mailsort, outbound, pages, person, records, regions, replies, roster, simplelogin, storage, telecom, templates
+from . import addresses, advocacy, clock, cloudmail, company_groups, errors, formcheck, inbound, kinds, laws, mailsettings, mailsort, outbound, pages, person, records, regions, replies, roster, simplelogin, storage, telecom, templates
 from .shapes import Broker, Profile, Request, State
 
 
@@ -484,6 +484,7 @@ def routine(state: State, limit: int = 20, send: bool = False, read: bool = Fals
             report: dict[str, Any] = {}
             done['replies'] = inbound.inbox(state, missing=missing, report=report)
             inbound.set_aside(state, done['replies'])
+            done['notes'].extend(report.get('advocacy', []))
             done['notes'].append(str(len(done['replies'])) + ' new replies read from your mailbox.')
             if missing:
                 done['notes'].append(inbound.MISSING_FOLDERS + ', '.join(missing))
@@ -554,6 +555,7 @@ def status(state: State) -> dict[str, Any]:
             'who_gets_letters': 'only brokers on a government registry (run "registered off" to change it)' if state.get('registered') else 'every broker on the list (run "registered on" for only those on a government registry)',
             'app_platforms': 'excluded; no app-* emails or forms (run "apps on" to change it)' if roster.apps_avoided(state) else 'only when named with --match (run "apps off" to exclude all app-*)',
             'auto_sort': mailsort.status_line(),
+            **({'advocacy': advocacy.summary(state['advocacy'])} if state.get('advocacy') else {}),
             **({'read_yourself': state['to_read']} if state.get('to_read') else {}),
             **({'shared_addresses': shared_lines} if shared_lines else {}),
             **({'reported_company_groups': groups} if groups else {}),

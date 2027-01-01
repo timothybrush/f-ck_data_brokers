@@ -45,14 +45,17 @@ class SimpleLoginTests(FdbCase):
         self.assertNotIn('mailto:', page)
         self.assertIn('SimpleLogin', page)
         seen, server, no_wait = self.mail_server()
-        with server, no_wait, mock.patch.object(mailapi, 'request', side_effect=[self.alias, self.contact, self.alias, self.contact]) as api:
+        mailboxes = {'mailboxes': [{'id': 42, 'email': 'avery@example.com', 'default': True, 'verified': True}]}
+        with server, no_wait, mock.patch.object(mailapi, 'request',
+                                               side_effect=[mailboxes, self.alias, self.contact, self.alias, self.contact]) as api:
             tracker.send_all(self.state, password='app-password-for-test')
             self.letter['due_at'] = 1
             tracker.chase(self.state)
             tracker.send_all(self.state, password='app-password-for-test')
             self.assertEqual([call.args[1] for call in api.call_args_list],
-                             ['/api/alias/random/new', '/api/aliases/13/contacts', '/api/aliases/13', '/api/aliases/13/contacts'])
-            self.assertEqual(json.loads(api.call_args_list[1].args[3]), {'contact': self.broker['email']})
+                             ['/api/v2/mailboxes', '/api/alias/random/new', '/api/aliases/13/contacts',
+                              '/api/aliases/13', '/api/aliases/13/contacts'])
+            self.assertEqual(json.loads(api.call_args_list[2].args[3]), {'contact': self.broker['email']})
         self.assertEqual(len(seen['messages']), 2)
         for message in seen['messages']:
             self.assertEqual(message['To'], self.contact['reverse_alias_address'])
@@ -70,7 +73,7 @@ class SimpleLoginTests(FdbCase):
         for letter in (templates.german_letter, templates.swiss_german_letter):
             self.letter['body'] = letter(self.state['profile'], self.letter['ref'])[1]
             self.assertIn('avery@example.com', self.letter['body'])
-            with mock.patch.object(simplelogin, 'api', side_effect=[self.alias, self.contact]):
+            with mock.patch.object(simplelogin, 'api', side_effect=[{'mailboxes': [{'id': 42, 'email': 'avery@example.com', 'default': True, 'verified': True}]}, self.alias, self.contact]):
                 self.state.pop('simplelogin_aliases', None)
                 item = simplelogin.route(self.state, dict(records.unsent(self.state)[0], body=self.letter['body']))
             self.assertIn('Ich verwende alias@example.net aus', item['body'])
@@ -80,7 +83,7 @@ class SimpleLoginTests(FdbCase):
         # The letter asks for every address at that domain and says the alias is not in the broker's records: not both.
         self.state['profile']['own_domain'] = 'example.net'
         seen, server, no_wait = self.mail_server()
-        with server, no_wait, mock.patch.object(simplelogin, 'api', side_effect=[self.alias, self.contact]), self.assertRaisesRegex(errors.Oops, 'at example.net'):
+        with server, no_wait, mock.patch.object(simplelogin, 'api', side_effect=[{'mailboxes': [{'id': 42, 'email': 'avery@example.com', 'default': True, 'verified': True}]}, self.alias, self.contact]), self.assertRaisesRegex(errors.Oops, 'at example.net'):
             tracker.send_all(self.state, password='app-password-for-test')
         self.assertFalse(seen['messages'])
 
@@ -89,7 +92,7 @@ class SimpleLoginTests(FdbCase):
         with server, no_wait:
             for contact in (dict(self.contact, block_forward=True), dict(self.contact, contact='other@example.com'),
                             dict(self.contact, reverse_alias_address='a@example.com, b@example.com'), self.contact):
-                with mock.patch.object(simplelogin, 'api', side_effect=[self.alias, contact]), self.assertRaises(errors.Oops):
+                with mock.patch.object(simplelogin, 'api', side_effect=[{'mailboxes': [{'id': 42, 'email': 'avery@example.com', 'default': True, 'verified': True}]}, self.alias, contact]), self.assertRaises(errors.Oops):
                     tracker.send_all(self.state, password='app-password-for-test')
                 self.assertEqual(self.letter['state'], 'draft')
                 self.assertEqual(len(records.unsent(self.state)), 1)
@@ -121,3 +124,46 @@ class SimpleLoginTests(FdbCase):
             self.assertNotIn('only-in-memory', str(problem.exception))
             self.assertEqual(connect.call_count, 1)
             connect.return_value.close.assert_called_once()
+
+    def test_non_default_mailbox_uses_a_custom_alias_for_that_mailbox(self):
+        # A random alias would land on the default mailbox (someone else's
+        # address here), so the sender needs a custom alias naming its own.
+        mailboxes = {'mailboxes': [{'id': 1, 'email': 'other@example.com', 'default': True, 'verified': True},
+                                  {'id': 42, 'email': 'avery@example.com', 'default': False, 'verified': True}]}
+        # The person's own domain comes first in SimpleLogin's list, and an alias there would show every broker whose it is.
+        options = {'suffixes': [{'signed_suffix': '@example.org.signed', 'suffix': '@example.org', 'is_custom': True},
+                                {'signed_suffix': '.signed@example.net', 'suffix': '.word@example.net', 'is_custom': False}]}
+        seen, server, no_wait = self.mail_server()
+        with server, no_wait, mock.patch.object(simplelogin, 'api',
+                                               side_effect=[mailboxes, options, self.alias, self.contact]) as api:
+            tracker.send_all(self.state, password='app-password-for-test')
+        self.assertEqual([call.args[0] for call in api.call_args_list],
+                         ['v2/mailboxes', 'v5/alias/options', 'v3/alias/custom/new', 'aliases/13/contacts'])
+        payload = api.call_args_list[2].args[1]
+        self.assertEqual(payload['mailbox_ids'], [42])
+        self.assertEqual(payload['signed_suffix'], '.signed@example.net')
+        self.assertRegex(payload['alias_prefix'], r'^[0-9a-f]{12}$')
+        self.assertEqual(len(seen['messages']), 1)
+        self.assertEqual(storage.load()['simplelogin_aliases'][self.letter['broker']]['id'], 13)
+
+    def test_sender_mailbox_missing_or_unverified_never_creates_an_alias(self):
+        for mailboxes, pattern in (
+            ({'mailboxes': [{'id': 1, 'email': 'other@example.com', 'default': True, 'verified': True}]}, 'Add'),
+            ({'mailboxes': [{'id': 42, 'email': 'avery@example.com', 'default': False, 'verified': False}]}, 'Verify')):
+            with self.subTest(mailboxes=mailboxes), mock.patch.object(simplelogin, 'api', return_value=mailboxes) as api, \
+                    self.assertRaisesRegex(errors.Oops, pattern):
+                simplelogin.route(self.state, records.unsent(self.state)[0])
+            api.assert_called_once_with('v2/mailboxes')
+            self.assertFalse(storage.load().get('simplelogin_aliases'))
+
+    def test_a_custom_alias_has_a_name_of_its_own_each_time(self):
+        # A name made from the broker would be the same for everybody, and taken on a second try after a lost answer.
+        own = {'signed_suffix': '@example.org.signed', 'suffix': '@example.org', 'is_custom': True}
+        with mock.patch.object(simplelogin, 'api', return_value={'suffixes': [own]}) as api:
+            simplelogin.custom_alias(42)
+            simplelogin.custom_alias(42)
+        made = [call.args[1] for call in api.call_args_list if call.args[0] == 'v3/alias/custom/new']
+        self.assertEqual(len({alias['alias_prefix'] for alias in made}), 2)
+        self.assertEqual({alias['signed_suffix'] for alias in made}, {'@example.org.signed'}, 'the only one offered is used')
+        with mock.patch.object(simplelogin, 'api', return_value={'suffixes': [{'suffix': '@example.org'}]}), self.assertRaisesRegex(errors.Oops, 'suffix'):
+            simplelogin.custom_alias(42)
