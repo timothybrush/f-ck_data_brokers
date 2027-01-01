@@ -14,9 +14,19 @@ from . import addresses, errors, prompts, storage, vault
 from .shapes import MailSettings, Profile
 
 
-FREE_MAIL = {'gmail.com': 'smtp.gmail.com', 'googlemail.com': 'smtp.gmail.com', 'outlook.com': 'smtp-mail.outlook.com',
-             'hotmail.com': 'smtp-mail.outlook.com', 'live.com': 'smtp-mail.outlook.com', 'yahoo.com': 'smtp.mail.yahoo.com',
-             'icloud.com': 'smtp.mail.me.com', 'me.com': 'smtp.mail.me.com'}
+# The sending server of each free mailbox. A country domain is listed only if its mail goes to that same provider (its MX
+# record, read 1 January 2027). yahoo.co.jp is left out: it is another company, with servers of its own.
+FREE_MAIL = {domain: host for host, domains in (
+    ('smtp.gmail.com', 'gmail.com googlemail.com'),
+    ('smtp-mail.outlook.com', '''
+        outlook.com outlook.de outlook.at outlook.fr outlook.es outlook.it outlook.pt outlook.dk outlook.be outlook.ie outlook.jp outlook.co.id outlook.com.br outlook.com.au
+        hotmail.com hotmail.co.uk hotmail.de hotmail.fr hotmail.it hotmail.es hotmail.nl hotmail.be hotmail.ca hotmail.se hotmail.no hotmail.dk hotmail.ch hotmail.com.br hotmail.com.au hotmail.co.jp
+        live.com live.co.uk live.de live.at live.fr live.it live.nl live.be live.ca live.se live.no live.dk live.ie live.jp live.com.au live.com.pt msn.com passport.com windowslive.com'''),
+    ('smtp.mail.yahoo.com', '''
+        yahoo.com yahoo.co.uk yahoo.de yahoo.fr yahoo.it yahoo.es yahoo.ca yahoo.ie yahoo.gr yahoo.se yahoo.no yahoo.dk yahoo.pl yahoo.ro yahoo.in yahoo.co.in yahoo.co.id yahoo.co.nz yahoo.co.za yahoo.co.kr
+        yahoo.com.au yahoo.com.br yahoo.com.mx yahoo.com.ar yahoo.com.sg yahoo.com.hk yahoo.com.tw yahoo.com.ph yahoo.com.vn yahoo.com.tr ymail.com rocketmail.com myyahoo.com'''),
+    ('smtp.mail.me.com', 'icloud.com me.com mac.com'),
+) for domain in domains.split()}
 CERT_HELP = ('Could not verify the mail server certificate. Check the server name and certificate. For Proton Mail Bridge, '
              'export its TLS certificate and set FDB_MAIL_CA_FILE to the certificate file, or choose it in setup --mail bridge. '
              'Keep the private key private.')

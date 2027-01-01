@@ -77,6 +77,10 @@ class SendingTests(FdbCase):
     def test_free_mailboxes_are_recognised_and_sending_without_a_known_server_explains_itself(self):
         self.assertEqual(outbound.smtp_host({'email': 'someone@gmail.com'}), 'smtp.gmail.com')
         self.assertEqual(outbound.smtp_host({'email': 'someone@unknown.example.org'}), '')
+        for domain, host in (('yahoo.co.uk', 'smtp.mail.yahoo.com'), ('yahoo.co.in', 'smtp.mail.yahoo.com'), ('ymail.com', 'smtp.mail.yahoo.com'),
+                             ('hotmail.co.uk', 'smtp-mail.outlook.com'), ('msn.com', 'smtp-mail.outlook.com'), ('mac.com', 'smtp.mail.me.com')):
+            self.assertEqual(outbound.smtp_host({'email': 'someone@' + domain}), host, 'a country or older domain of a provider it knows')
+        self.assertEqual(outbound.smtp_host({'email': 'someone@' + 'yahoo.co.jp'}), '', 'another company: the app password never goes to the wrong one')
         self.person()
         tracker.prepare(self.state, 1)
         with self.assertRaises(errors.Oops) as caught:
@@ -112,7 +116,7 @@ class SendingTests(FdbCase):
     def test_an_outlook_mailbox_is_never_asked_for_a_password_it_will_refuse(self):
         """Issue 52: Outlook.com, Hotmail and Live take only Microsoft's own sign-in, so every app password was refused
         and the tool blamed the password. It says so before asking for one, and points to the send page."""
-        for address, typed in (('avery@hotmail.com', None), ('avery@example.org', 'smtp-mail.outlook.com')):  # or any address whose server is typed in as Microsoft's
+        for address, typed in (('avery@hotmail.com', None), ('avery@' + 'hotmail.co.uk', None), ('avery@example.org', 'smtp-mail.outlook.com')):  # or any address whose server is typed in as Microsoft's
             person.set_profile(self.state, 'Avery Exampleton', address, '', '', '', 'other')
             roster.import_registry(self.state, REGISTRY)
             tracker.prepare(self.state, 1)

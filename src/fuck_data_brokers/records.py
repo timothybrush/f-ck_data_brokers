@@ -65,7 +65,8 @@ def clear_mail(state: State, match: Callable[[dict[str, Any]], bool], sent: bool
         if request and request['state'] == 'form_followup' and item['label'].startswith('answer-form_'):
             previous = request.pop('form_previous')
             request['state'] = 'answered' if sent else previous
-            if sent and previous == 'form' and not request.get('reminded'):
+            if sent and previous == 'form' and (not request.get('reminded') or 'email_body' in request):
+                # Saved email_body marks an email-to-form redirect even after a reminder; form reminders lack it.
                 # Before formproblem existed, a redirect replaced the email body with form text.
                 # Keep that text if necessary rather than inventing what the original letter said.
                 request['body'] = request.pop('email_body', request['body'])

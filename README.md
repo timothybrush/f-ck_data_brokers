@@ -108,7 +108,7 @@ You do not need to pay for an email service. Pick whichever is easier.
 
 **The send page (no setup at all).** After writing letters, the tool gives you a page called `send.html` in the `outbox` folder (`optout-send.html` if you ran `optout-all`). Open it in your browser. Each letter has a button that opens it in your email, already addressed and written. Press send. Next. If the button does not open your email, the page also has copy buttons for the address, the subject and the letter. When you are done, run `python fuck_data_brokers.py sent all` so the clock starts.
 
-**Let the tool send them.** Run `python fuck_data_brokers.py send`. It knows the servers for Gmail, Yahoo and iCloud. For other providers, enter the sending server when asked. You can include a port, for example `127.0.0.1:1025`. Use your provider’s *app password*. By default the tool forgets it when it exits.
+**Let the tool send them.** Run `python fuck_data_brokers.py send`. It knows the servers for Gmail, iCloud and Yahoo, including country addresses such as `yahoo.co.uk`. For other providers, enter the sending server when asked. You can include a port, for example `127.0.0.1:1025`. Use your provider’s *app password*. By default the tool forgets it when it exits.
 
 If your mail server refuses one letter, for example as spam or because the broker’s mailbox is full, that letter stays queued, the result says why and the others still go. The next run tries it after the rest. Three refusals in a row stop the run.
 

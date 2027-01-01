@@ -1053,6 +1053,14 @@ class ReplyTests(FdbCase):
             replies.read_reply(self.state, other['ref'], mixed)
         self.assertEqual(self.state['requests'][other['ref']]['state'], 'no_record')
         self.assertEqual(replies.read_reply(self.state, request['ref'], mixed)['kind'], 'refused', 'the reference it names is fine')
+        # Long replies must still check Issue 113 references past READ_LIMIT before truncating for classification.
+        padding = 'x' * (replies.READ_LIMIT + 100)
+        long_mixed = 'We could not verify you, so your request is denied.\n' + padding + '\nSubject: RE: ' + self.state['requests'][request['ref']]['subject']
+        with self.assertRaisesRegex(errors.Oops, 'names ' + request['ref'] + r' \(Example Broker 1\), not ' + other['ref']):
+            replies.read_reply(self.state, other['ref'], long_mixed)
+        self.assertEqual(self.state['requests'][other['ref']]['state'], 'no_record')
+        long_with_both = 'Mentions ' + request['ref'] + ' first.\nWe found no records matching your details.\n' + padding + '\nOriginal ref: ' + other['ref']
+        self.assertEqual(replies.read_reply(self.state, other['ref'], long_with_both)['kind'], 'no_record')
 
     def test_uk_searches_that_still_need_work_stay_open(self):
         for text in ('We do not hold you on our database as a customer. Our marketing team is checking its lists.',
