@@ -31,6 +31,7 @@ The review includes **951 distinct service records** across all locations, inclu
 | Nebraska | 8 | 14 | 0 |
 | New Hampshire | 8 | 15 | 0 |
 | New Jersey | 8 | 17 | 0 |
+| Oklahoma | 8 | 15 | 0 |
 | Oregon | 377 | 25 | 0 |
 | Rhode Island | 7 | 13 | 0 |
 | Tennessee | 8 | 14 | 0 |
@@ -130,7 +131,6 @@ Use a full state name or a code such as `US-OH`.
 | North Carolina | 8 | 17 | 0 |
 | North Dakota | 8 | 14 | 0 |
 | Ohio | 8 | 17 | 0 |
-| Oklahoma | 8 | 15 | 0 |
 | Pennsylvania | 8 | 16 | 0 |
 | South Carolina | 8 | 15 | 0 |
 | South Dakota | 8 | 13 | 0 |

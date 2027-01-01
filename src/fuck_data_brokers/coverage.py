@@ -240,8 +240,13 @@ def permitted(profile: Profile, key: str, current: Broker) -> bool:
 
 
 def same_home(place: str, asked: Any, code: str) -> bool:
-    """The EU choice or "anywhere else" with a country named, and that country's own choice, are one home, so a request made under one is still followed up under the other."""
-    own, wide = next((name for name, iso in markets()['places'].items() if iso == code), ''), 'eu' if code in EEA else 'other'
+    """The EU choice or "anywhere else" with a country named, and that country's own choice, are one home, so a request made under one is still followed up under the other.
+    So are "Another US state" with the state named and that state's own choice: Oklahoma's came later."""
+    if code.startswith('US-'):
+        own, wide = STATES.get(code[3:], ''), 'us_other'
+        own = own if own in laws.PLACES else ''
+    else:
+        own, wide = next((name for name, iso in markets()['places'].items() if iso == code), ''), 'eu' if code in EEA else 'other'
     return asked == place or (bool(own) and (asked, place) in ((wide, own), (own, wide)))
 
 

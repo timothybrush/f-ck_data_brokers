@@ -909,6 +909,35 @@ class LetterTests(FdbCase):
         for words in ('KRS 367.3627(1)', 'KRS 367.3627(4)', 'ag.ky.gov/Resources/Consumer-Resources/Consumers/Pages/Consumer-Complaints.aspx', 'KRS 367.3615(4)'):
             self.assertIn(words, laws.REGULATOR['ky_cdpa'][1])
 
+    def test_oklahoma_quotes_its_own_privacy_law_from_the_day_it_starts(self):
+        self.assertEqual(laws.PLACES['oklahoma'], ('Oklahoma', 'ok_75a'))
+        self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')
+        start = int(datetime.datetime(2027, 1, 1, 6, tzinfo=datetime.timezone.utc).timestamp())  # midnight, Central time
+        with mock.patch.object(laws.clock, 'now', return_value=start - 1):
+            before = self.sent_request('oklahoma')
+            self.assertEqual(before['law'], 'us_other')
+            for text in (before['subject'], before['body'], templates.form_text(self.state['profile'], before['law'], before['ref'])):
+                self.assertNotIn('75A', text, 'a law not yet in force is not quoted')
+        with mock.patch.object(laws.clock, 'now', return_value=start):
+            self.assertEqual(before['law'], 'us_other', 'a letter that went out keeps the law it quoted')
+            request = self.sent_request('oklahoma')
+            self.assertEqual(request['law'], 'ok_75a')
+            self.assertIn('75A O.S. section 301', request['subject'])
+            for text in (request['body'], templates.form_text(self.state['profile'], request['law'], request['ref'])):
+                for words in ('Title 75A of the Oklahoma Statutes, sections 300 to 320', 'section 301(B)(3)', 'personal data provided by or obtained about me', 'section 301(B)(5)', 'targeted advertising, the sale of personal data, and profiling', 'section 301(B)(1)', 'section 302(B)', 'forty-five (45) days', 'section 302(D)', 'twice annually', 'section 302(C)', 'how to appeal', 'section 302(F)', 'section 314(A)', 'fifty percent (50%)'):
+                    self.assertIn(words, text)
+            self.assertNotRegex(request['body'].lower(), r'attach|enclos|copy of my|identity document', 'the letter offers no identity document')
+            for other in ('California', 'New Jersey', 'Virginia', 'General Data Protection Regulation'):
+                self.assertNotIn(other, request['body'], 'an Oklahoma letter quotes Oklahoma law')
+            self.assertNotIn('not required to authenticate', request['body'], 'Oklahoma has no opt-out without authentication; the letter does not claim one')
+            self.assertEqual(laws.DEADLINE_DAYS['ok_75a'], 45)
+            replies.read_reply(self.state, request['ref'], 'Your request has been denied.')
+            tracker.mark_sent(self.state, [request['ref']])  # the answer went out; they refused again
+            notice = replies.read_reply(self.state, request['ref'], 'Your request has been denied.')['answer']
+            self.assertIn('Oklahoma Attorney General', notice['body'])
+        for words in ('section 311(A)', 'section 313(E)', 'section 311(B)(2)', 'section 303(B)', 'oklahoma.gov/oag/about/divisions/cpu.html'):
+            self.assertIn(words, laws.REGULATOR['ok_75a'][1])
+
     def test_maryland_quotes_its_own_privacy_law(self):
         self.assertEqual(laws.PLACES['maryland'], ('Maryland', 'modpa'))
         self.assertEqual(list(laws.PLACES)[-1], 'other', 'the catch-all stays last')

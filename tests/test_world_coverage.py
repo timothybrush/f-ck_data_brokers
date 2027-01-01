@@ -151,7 +151,7 @@ class WorldEvidenceTests(unittest.TestCase):
         for place, asked, code, same in [('germany', 'eu', 'DE', True), ('eu', 'germany', 'DE', True), ('sweden', 'eu', 'SE', True), ('eu', 'sweden', 'SE', True), ('netherlands', 'eu', 'NL', True), ('eu', 'netherlands', 'NL', True), ('eu', 'eu', 'DE', True), ('spain', 'eu', 'ES', True),
                                          ('germany', 'austria', 'DE', False), ('austria', 'germany', 'DE', False), ('sweden', 'norway', 'SE', False), ('austria', 'sweden', 'SE', False), ('austria', 'eu', 'NL', False), ('netherlands', 'spain', 'NL', False), ('netherlands', 'austria', 'NL', False),
                                          ('uk', 'eu', 'GB', False), ('vietnam', 'other', 'VN', True), ('other', 'vietnam', 'VN', True), ('vietnam', 'eu', 'VN', False), ('vietnam', 'thailand', 'VN', False),
-                                         ('sweden', 'other', 'SE', False), ('eu', None, 'NL', False), ('netherlands', '', 'NL', False), ('us_other', 'oklahoma', 'US-OK', False),
+                                         ('sweden', 'other', 'SE', False), ('eu', None, 'NL', False), ('netherlands', '', 'NL', False), ('oklahoma', 'us_other', 'US-OK', True), ('us_other', 'oklahoma', 'US-OK', True), ('oklahoma', 'us_other', 'US-TX', False), ('us_other', 'ohio', 'US-OH', False),
                                          ('netherlands', ['eu'], 'NL', False), ('eu', {'netherlands': 1}, 'NL', False), ('netherlands', 7, 'NL', False)]:  # a damaged file is refused, not a crash
             self.assertEqual(coverage.same_home(place, asked, code), same, (place, asked, code))
         self.assertEqual(coverage.market(profile('us_other', 'USA', 'MO')), 'US-MO')
@@ -318,6 +318,33 @@ class WorldBatchTests(FdbCase):
         with self.assertRaises(errors.Oops):
             mcp_server.call_tool('fdb_optout_all', {'action': 'draft', 'approved': first['review_code']})
         self.assertFalse(storage.load()['requests'])
+
+    def test_a_batch_saved_before_oklahoma_had_its_own_choice_still_goes_out(self):
+        # As the version before saved it: "Another US state", and companies that name that choice but not Oklahoma.
+        self.addCleanup(coverage.resolve.cache_clear)
+        with mock.patch.object(storage, 'moved_place'), mock.patch.object(laws, 'US_PLACES', tuple(place for place in laws.US_PLACES if place != 'oklahoma')):
+            coverage.resolve.cache_clear()
+            mcp_server.call_tool('fdb_setup', dict(name='Example Person', email='test@example.com', region='OK', country='USA', place='us_other'))
+            review = mcp_server.call_tool('fdb_optout_all', {})
+            mcp_server.call_tool('fdb_optout_all', {'action': 'draft', 'approved': review['review_code']})
+            state = storage.load()
+            for broker in state['brokers'].values():
+                if 'only' in broker:
+                    broker['only'] = [place for place in broker['only'] if place != 'oklahoma']
+            storage.save(state)
+            before = batch.plan(state)
+        coverage.resolve.cache_clear()
+        self.assertTrue(before['letters'] and before['forms'])
+        self.assertEqual(state['profile']['place'], 'us_other')
+        state = storage.load()
+        self.assertEqual(state['profile']['place'], 'oklahoma')
+        self.assertTrue(all(regions.allowed(state, r) for r in state['requests'].values()))
+        self.assertEqual({r['law'] for r in state['requests'].values()}, {'us_other'}, 'each keeps the law it quoted')
+        self.assertEqual(len(tracker.send_queue(state, 999)), len(before['letters']))
+        after = batch.plan(state)
+        for kind in ('letters', 'forms'):
+            self.assertEqual([item['ref'] for item in after[kind]], [item['ref'] for item in before[kind]], kind)
+        self.assertEqual(after['unchanged'], before['unchanged'])
 
     def test_choosing_your_own_country_after_the_eu_keeps_every_request_working(self):
         def draft_the_batch():

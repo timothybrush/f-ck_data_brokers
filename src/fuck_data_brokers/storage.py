@@ -16,7 +16,7 @@ from collections.abc import Iterator
 from typing import IO, Any, BinaryIO, NoReturn
 
 from . import addresses, errors, pages
-from .shapes import State
+from .shapes import Profile, State
 
 
 # The lists shipped with the tool: brokers.json, more_brokers.json, platforms.json and learned.json.
@@ -101,6 +101,7 @@ def load() -> State:
         from . import person  # pages imports this module, and person with it
         # A detail saved with a control character in it, before those were refused, is read without it by every command.
         state['profile'] = {field: person.shown(detail) if isinstance(detail, str) else detail for field, detail in state['profile'].items()}
+        moved_place(state['profile'])
     for key, broker in state['brokers'].items() if isinstance(state['brokers'], dict) else ():
         # So is a company added by hand, or by an assistant, before those were left out of its name and website.
         if not isinstance(broker, dict):
@@ -121,6 +122,15 @@ def load() -> State:
             letter.update(fresh)
             draft_again(state, letter)
     return state
+
+
+def moved_place(profile: Profile) -> None:
+    """Oklahoma was part of "Another US state" until it got a letter of its own. Someone who chose that and named Oklahoma
+    as their state chose right, so their place follows; requests already written keep the law they quoted."""
+    from . import coverage  # coverage imports registry, and registry this module
+    if (profile.get('place') == 'us_other' and coverage.state_code(profile.get('region') or profile.get('batch_state') or '') == 'OK'
+            and coverage.country_names().get(coverage.plain(profile.get('country') or 'US')) in ('US', None)):
+        profile['place'] = 'oklahoma'
 
 
 def draft_again(state: State, letter: dict[str, Any]) -> None:

@@ -365,6 +365,7 @@ Pick where you live in setup. The tool uses that choice to select local brokers 
 | Colorado | Colorado Privacy Act | Colorado Attorney General |
 | Connecticut | Connecticut Data Privacy Act | Connecticut Attorney General |
 | Tennessee | Tennessee Information Protection Act | Tennessee Attorney General |
+| Oklahoma | Title 75A, sections 300 to 320, from 1 January 2027 | Oklahoma Attorney General |
 | Another US state | Your state's privacy law | Your state attorney general |
 | Canada, outside Quebec | PIPEDA | Office of the Privacy Commissioner of Canada |
 | Quebec | Law 25 | Commission d'accès à l'information |

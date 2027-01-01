@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import cli, commands, errors, laws, mcp_server, person, regions, storage, templates, tracker
+from fuck_data_brokers import cli, commands, coverage, errors, laws, mcp_server, person, regions, storage, templates, tracker
 
 from .support import FdbCase
 
@@ -309,3 +309,15 @@ class ProfileTests(FdbCase):
             commands.do_setup(self.state)
         self.assertNotIn('alias_domain', self.state['profile'])
         self.assertIn('Letters will list all 3 email addresses', shown.getvalue())
+
+    def test_an_oklahoman_who_chose_another_us_state_moves_to_oklahoma(self):
+        def reloaded(place, region='', country='USA', **extra):
+            self.state['profile'] = {'name': 'Avery Exampleton', 'email': 'avery@example.com', 'city': '', 'region': region, 'country': country, 'place': place, **extra}
+            storage.save(self.state)
+            return storage.load()['profile']['place']
+        for region in ('OK', 'Oklahoma'):
+            self.assertEqual(reloaded('us_other', region), 'oklahoma')
+        self.assertEqual(reloaded('us_other', '', '', batch_state='OK'), 'oklahoma')
+        self.assertEqual(coverage.market(storage.load()['profile']), 'US-OK', 'optout-all still knows where they live')
+        for place, region, country in (('us_other', '', 'USA'), ('us_other', 'Ohio', 'USA'), ('us_other', 'OK', 'Canada'), ('texas', 'OK', 'USA')):
+            self.assertEqual(reloaded(place, region, country), place)
