@@ -1,0 +1,78 @@
+name: Website
+
+# Builds https://databrokers.dev from web/ and publishes it on GitHub Pages: after every change to it, and every hour so
+# its numbers stay current. A pull request that touches web/ is tested and built, never published.
+#
+# Safe by design:
+# - The build job runs the site's own code and its two libraries, installed from the lock file with no install scripts.
+#   Its token can only read.
+# - The deploy job runs none of this repository's code: it publishes the files the build job handed over.
+# - When GitHub or PyPI does not answer, nothing is published and the site keeps its last numbers.
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', .github/workflows/website.yml]
+  pull_request:
+    paths: ['web/**', .github/workflows/website.yml]
+  schedule:
+    - cron: '47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+      pull-requests: read
+    outputs:
+      ready: ${{ steps.build.outputs.ready }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: '24'
+      - name: Install the two libraries that draw the share image
+        run: npm ci --ignore-scripts
+      - name: Tests
+        run: npm test
+      - name: Build
+        id: build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
+        if: steps.build.outputs.ready == 'true' && github.event_name != 'pull_request'
+        with:
+          path: web/dist
+          retention-days: 1
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.ready == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

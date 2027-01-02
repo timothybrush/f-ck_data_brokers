@@ -1,0 +1,15 @@
+{
+  "name": "databrokers-dev",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.mjs",
+    "markdown": "node scripts/build-markdown.mjs",
+    "fonts": "python scripts/build_fonts.py"
+  },
+  "dependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
+    "satori": "^0.67.1"
+  }
+}

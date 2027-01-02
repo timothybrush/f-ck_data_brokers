@@ -1,0 +1,71 @@
+# f*ck data brokers
+
+> A free, open-source tool that writes to data brokers and tells them to delete you. Covers Spokeo, Whitepages, FastPeopleSearch and hundreds more.
+
+It gets the list of data brokers and writes each one a real legal letter in your name, quoting the law where you live. You send it from your own free mailbox. When they write back, it tells you which excuse it is and what to answer. When they go quiet, it chases them. It can read the replies in your own mailbox and run on a schedule. It runs on your computer, needs Python 3.8 or newer, and is free under the MIT license.
+
+Install: `pip install fuck-data-brokers`, then run `fuck-data-brokers`. It is also an MCP server for AI assistants.
+
+What it will never do:
+
+- Send your street address, your birthday or your ID.
+- Click a link in a broker's email.
+- Upload your details anywhere. Brokers only get the letter you send.
+- Tell you that you are deleted when all it knows is that a letter was sent.
+
+## Pages
+
+- [Home](https://databrokers.dev/): what the tool does, how to install it, what broker replies mean, and where it works
+- [People-search sites](https://databrokers.dev/#opt-out): opting out of Spokeo, Whitepages and others, and who runs them
+- [Where it works](https://databrokers.dev/#where): the places where the letter quotes a local law, in the US, Canada, Europe, Latin America, Asia and Oceania
+- [Opting out does not feed them](https://databrokers.dev/#myth): why writing to a data broker does not give them your data
+- [Data brokers debunked](https://databrokers.dev/data-brokers-debunked): where data brokers came from
+
+## Guides in other languages
+
+- [Español](https://github.com/gary23w/f-ck_data_brokers/wiki/Spanish)
+- [Français](https://github.com/gary23w/f-ck_data_brokers/wiki/French)
+- [Deutsch](https://github.com/gary23w/f-ck_data_brokers/wiki/German)
+- [Português](https://github.com/gary23w/f-ck_data_brokers/wiki/Portuguese)
+- [简体中文](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Simplified)
+- [繁體中文](https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Traditional)
+
+## Questions people ask
+
+### What are data brokers?
+
+Companies you have never heard of that collect your name, your address, your phone number, your relatives and your habits, then sell them. More than 700 of them are on government registries in California, Oregon and Texas.
+
+### How do I remove my personal information from the internet for free?
+
+Start with the data brokers. They are the ones selling it. Run this, send the letters, answer what comes back. You need Python and an email address.
+
+### How do I opt out of Spokeo, FastPeopleSearch or TruePeopleSearch?
+
+All three are on the list. They get a letter like everyone else. If one insists on its own form, you get the link and what to paste. See the people-search sites.
+
+### Is there a free alternative to DeleteMe or Incogni?
+
+This one. The catch is that you run it yourself. If you want it done for you, that is Agent Garrett.
+
+### Where can I find a list of data brokers?
+
+California, Oregon and Texas make them register. I pull those together, add the ones people report with evidence, and the whole list is on GitHub.
+
+### Do I have to send my ID to opt out?
+
+The tool will never send it. They sell personal data. They are not getting more of it from you.
+
+## Source
+
+- [Source code](https://github.com/gary23w/f-ck_data_brokers)
+- [Python package](https://pypi.org/project/fuck-data-brokers/)
+- [Laws and regulators by place](https://github.com/gary23w/f-ck_data_brokers#where-it-works)
+- [Policy](https://github.com/gary23w/f-ck_data_brokers/blob/main/policy.md)
+- [Agent Garrett](https://agent.garrettstimpson.ca/remove): the service that does all of it for you
+
+## Community
+
+- [Discord](https://agent.garrettstimpson.ca/discord): open to anyone who is interested
+- [MeshTor OS](https://github.com/gary23w/meshtor): the community's free and open source operating system. It starts from a USB drive, to browse, chat and host your own Internet over Tor
+- [Contributing](https://github.com/gary23w/f-ck_data_brokers#contributing)

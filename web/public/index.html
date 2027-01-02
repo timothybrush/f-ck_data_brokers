@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>f*ck data brokers: free data broker removal and opt-out tool</title>
+  <meta name="description" content="A free, open-source tool that writes to data brokers and tells them to delete you. Covers Spokeo, Whitepages, FastPeopleSearch and hundreds more.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="rating" content="general">
+  <link rel="canonical" href="https://databrokers.dev/">
+  <link rel="alternate" type="text/markdown" href="/index.md">
+  <link rel="describedby" type="text/plain" href="/llms.txt">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="f*ck data brokers">
+  <meta property="og:title" content="f*ck data brokers: free data broker removal and opt-out tool">
+  <meta property="og:description" content="A free, open-source tool that writes to data brokers and tells them to delete you. Covers Spokeo, Whitepages, FastPeopleSearch and hundreds more.">
+  <meta property="og:url" content="https://databrokers.dev/">
+  <meta property="og:image" content="https://databrokers.dev/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="f*ck data brokers: live GitHub stars, forks, contributors and broker count">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://databrokers.dev/og.png">
+  <meta name="twitter:image:alt" content="f*ck data brokers: live GitHub stars, forks, contributors and broker count">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/agent.png" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="/fonts.css?v=1">
+  <link rel="stylesheet" href="/site.css?v=10">
+  <script src="/ready.js?v=2"></script>
+  <script id="color-mode-script" src="/color-mode.js"></script>
+  <script src="/menu.js" defer></script>
+  <script src="/digital-storm.js" type="module"></script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://databrokers.dev/#website","url":"https://databrokers.dev/","name":"f*ck data brokers","inLanguage":"en","description":"Free, open-source data broker removal and opt-out tool."},{"@type":"SoftwareSourceCode","@id":"https://databrokers.dev/#code","name":"f*ck_data_brokers.py","url":"https://databrokers.dev/","codeRepository":"https://github.com/gary23w/f-ck_data_brokers","programmingLanguage":"Python","license":"https://opensource.org/licenses/MIT","description":"Make data brokers delete you: legal deletion letters, form help, reply reading and chasing. No dependencies.","maintainer":{"@type":"Person","name":"gary23w","url":"https://github.com/gary23w"}},{"@type":"SoftwareApplication","@id":"https://databrokers.dev/#app","name":"f*ck_data_brokers.py","url":"https://databrokers.dev/","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux","isAccessibleForFree":true,"sameAs":["https://github.com/gary23w/f-ck_data_brokers","https://pypi.org/project/fuck-data-brokers/"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"FAQPage","@id":"https://databrokers.dev/#faq","mainEntity":[{"@type":"Question","name":"What are data brokers?","acceptedAnswer":{"@type":"Answer","text":"Companies you have never heard of that collect your name, your address, your phone number, your relatives and your habits, then sell them. More than 700 of them are on government registries in California, Oregon and Texas."}},{"@type":"Question","name":"How do I remove my personal information from the internet for free?","acceptedAnswer":{"@type":"Answer","text":"Start with the data brokers. They are the ones selling it. Run this, send the letters, answer what comes back. You need Python and an email address."}},{"@type":"Question","name":"How do I opt out of Spokeo, FastPeopleSearch or TruePeopleSearch?","acceptedAnswer":{"@type":"Answer","text":"All three are on the list. They get a letter like everyone else. If one insists on its own form, you get the link and what to paste. See the people-search sites."}},{"@type":"Question","name":"Is there a free alternative to DeleteMe or Incogni?","acceptedAnswer":{"@type":"Answer","text":"This one. The catch is that you run it yourself. If you want it done for you, that is Agent Garrett."}},{"@type":"Question","name":"Where can I find a list of data brokers?","acceptedAnswer":{"@type":"Answer","text":"California, Oregon and Texas make them register. I pull those together, add the ones people report with evidence, and the whole list is on GitHub."}},{"@type":"Question","name":"Do I have to send my ID to opt out?","acceptedAnswer":{"@type":"Answer","text":"The tool will never send it. They sell personal data. They are not getting more of it from you."}}]}]}</script>
+</head>
+<body>
+  <div id="digital-storm" aria-hidden="true"><canvas id="storm-canvas"></canvas><div class="storm-reading-shade"></div></div>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="f*ck data brokers home"><img class="brand-mark" src="/agent.png" alt="f*ck data brokers logo" width="44" height="44" decoding="sync"><span><strong>F*CK DATA BROKERS</strong><small>FREE AND OPEN SOURCE</small></span></a>
+      <nav class="nav" aria-label="Main navigation"><a href="/#myth">The myth</a><a href="/#install">Install</a><a href="/#faq">FAQ</a><a href="/data-brokers-debunked">Debunked</a><a href="https://github.com/gary23w/f-ck_data_brokers">GitHub</a></nav>
+      <button type="button" class="color-mode-toggle" data-color-mode-toggle data-static-color-mode aria-label="Switch color mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span class="color-mode-label"><span class="mode-dark">Dark</span><span class="mode-light">Light</span></span></button>
+      <details class="site-menu"><summary aria-label="Site menu">Menu</summary><nav aria-label="Site menu"><a href="/#myth">The myth</a><a href="/#install">Install</a><a href="/#faq">FAQ</a><a href="/data-brokers-debunked">Debunked</a><a href="https://github.com/gary23w/f-ck_data_brokers">GitHub</a></nav></details>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-title">f*ck data brokers.</h1>
+          <p class="lead">I am fed up with what everyone is put through, so I built this. It writes to the data brokers and tells them to delete you. It is free, it runs on your computer, and it sends from your own email.</p>
+          <div class="actions">
+            <a class="button primary large" href="https://github.com/gary23w/f-ck_data_brokers">Get it on GitHub</a>
+            <a class="button large" href="#install">How to install</a>
+            <a class="button large premium" href="https://agent.garrettstimpson.ca/remove?utm_source=databrokers.dev&amp;utm_medium=site&amp;utm_content=hero_premium">Premium <span>(set and forget)</span></a>
+          </div>
+          <ul class="hero-live" data-live="hero-live"><li>Open source on GitHub</li></ul>
+        </div>
+        <figure class="terminal" aria-label="Install and run">
+          <figcaption class="terminal-bar">You need Python 3.8 or newer</figcaption>
+<pre class="terminal-body"><code>pip install fuck-data-brokers
+fuck-data-brokers</code></pre>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band myth" id="myth" aria-labelledby="myth-title">
+      <div class="wrap">
+        <h2 id="myth-title">Opting out does not feed them</h2>
+        <p class="myth-answer">Everyone thinks it: "if I write to a data broker, I just gave them my data." No. It's pretty simple.</p>
+        <ol class="myth-points">
+          <li>
+            <h3>You opt out</h3>
+            <p>Your letter goes to a data broker, not some random person off the street. ALL of them are registered with a government as data brokers. They already sell people for a living.</p>
+          </li>
+          <li>
+            <h3>They get it and delete you</h3>
+            <p>Your name and email tell them who to delete. The request is not theirs to sell. <a href="https://www.law.cornell.edu/regulations/california/11-CCR-7101">California says so</a> and so does <a href="https://gdpr-info.eu/art-5-gdpr/">GDPR</a>.</p>
+          </li>
+          <li>
+            <h3>The cycle resets</h3>
+            <p>Six months after they say "deleted" or "nothing found", the tool can write to them again. So say the myth is true and they kept your first letter. Now they are being told to delete that too....</p>
+          </li>
+        </ol>
+        <p><a class="text-link" href="/data-brokers-debunked">Data brokers debunked: where they came from</a></p>
+      </div>
+    </section>
+
+    <section class="band letter" id="maintainer" aria-labelledby="maintainer-title">
+      <div class="wrap band-grid">
+        <div class="band-head">
+          <h2 id="maintainer-title">Why this exists</h2>
+          <div class="signature">
+            <img src="/agent.png" alt="Black agent mark" width="56" height="56">
+            <div>
+              <strong><a href="https://github.com/gary23w">gary23w</a></strong>
+              <span>Maintainer. Also built <a href="https://agent.garrettstimpson.ca/remove">Agent Garrett</a>.</span>
+            </div>
+          </div>
+        </div>
+        <div class="band-body">
+          <p>I remove people's data from data brokers. It is one of my main part-time jobs, and it has been a wild ride.</p>
+          <p>All I want to do is help people. In the world of AI, that has become next to impossible. From where I sit, data brokers have ramped up production almost 1000x since GPT-4 came out. Every scraper got smarter, every profile got fatter, and every "people search" site got a hundred cousins.</p>
+          <p>Then it hit me: I do not have a trillion dollars. By my rough estimate that is what it would cost in compute to clean up everyone's data for them, properly and automatically. I cannot do it for everyone.</p>
+          <p>I am fed up with what everyone is put through. So here is my response: <strong class="mono">f*ck_data_brokers.py</strong></p>
+        </div>
+      </div>
+    </section>
+    <section class="band" id="what-it-does" aria-labelledby="what-it-does-title">
+      <div class="wrap band-grid">
+        <div class="band-head">
+          <h2 id="what-it-does-title">What the tool does</h2>
+        </div>
+        <div class="band-body">
+          <p>Data brokers are companies you have never heard of. They collect your name, your address, your phone number, your relatives and your habits, without asking. They sell all of it to anyone with a credit card. Then they write "we value your privacy" at the bottom of the page and expect you to keep a straight face.</p>
+          <p>This gets the list of them and writes each one a real legal letter in your name, quoting the law where you live. You send it from your own free mailbox. When they write back, it tells you which excuse it is and what to answer. When they go quiet, it chases them.</p>
+          <p>The tool is rude about data brokers. The letters are not.</p>
+          <h3>What it will never do</h3>
+          <ul class="plain">
+            <li>Send your street address, your birthday or your ID.</li>
+            <li>Click a link in a broker's email.</li>
+            <li>Upload your details anywhere. Brokers only get the letter you send.</li>
+            <li>Tell you that you are deleted when all it knows is that a letter was sent.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <section class="band" id="install" aria-labelledby="install-title">
+      <div class="wrap band-grid">
+        <div class="band-head">
+          <h2 id="install-title">Install it</h2>
+          <p class="muted">You need Python 3.8 or newer (<a href="https://www.python.org/downloads/">free from python.org</a>) and an email address. That is all.</p>
+        </div>
+        <div class="band-body">
+          <h3>With pip</h3>
+<pre class="code"><code>pip install fuck-data-brokers
+fuck-data-brokers</code></pre>
+          <h3>Or from the ZIP</h3>
+          <p>On GitHub, press the green <strong>Code</strong> button, then <strong>Download ZIP</strong>. Unzip it, open a terminal in that folder and run:</p>
+<pre class="code"><code>python fuck_data_brokers.py</code></pre>
+          <h3>Then follow the menu</h3>
+          <ol class="menu">
+            <li>Enter your name, your email and where you live.</li>
+            <li>Get the list of data brokers.</li>
+            <li>Write the letters. It does 20 at a time.</li>
+            <li>Send them.</li>
+            <li>When a broker answers, paste in the reply and it writes your answer. Or run <code>inbox</code> and it reads the replies in your own mailbox.</li>
+            <li>Every so often, pick <strong>Chase the quiet ones</strong>. They will be quiet. They are counting on you giving up.</li>
+          </ol>
+          <p>To run it on a schedule, use the <code>auto</code> command. It does everything that doesn't need a decision from you. Add <code>--send</code> and it also sends. Add <code>--inbox</code> and it also reads the replies.</p>
+          <h3>More it can do</h3>
+          <ul class="plain">
+            <li><strong>One review, one send.</strong> <code>optout-all</code> lists the brokers with documented coverage where you live. You review the list once, then send. Sellers of work contacts are left out unless you want them.</li>
+            <li><strong>Only the ones you pick.</strong> <code>letters --type people-search</code> writes to one type of company. <code>types</code> shows them all. <code>skip</code> leaves a company out.</li>
+            <li><strong>A separate address.</strong> It can send through SimpleLogin with one alias per broker, and it reads what comes back through the alias.</li>
+            <li><strong>Your phone company.</strong> In the US and Canada, <code>telecom</code> tells it to stop selling, sharing and marketing with your data.</li>
+            <li><strong>Leaked passwords.</strong> <code>password</code> checks whether one of yours is in a known leak. Only 5 characters of its fingerprint leave your computer.</li>
+            <li><strong>More free steps.</strong> <code>more</code> lists the do-not-call and do-not-mail lists and other free steps where you live.</li>
+          </ul>
+          <details>
+            <summary>Use it with an AI assistant</summary>
+            <p>The tool is also an MCP server. Add this to your assistant's MCP settings, with the real path to the file:</p>
+<pre class="code"><code>{
+  "mcpServers": {
+    "fuck_data_brokers": {
+      "command": "python",
+      "args": ["/path/to/fuck_data_brokers.py", "mcp"]
+    }
+  }
+}</code></pre>
+            <p>Then say: "Use fuck_data_brokers to get me deleted from data brokers." They used AI to build a file on you. Use AI to make them delete it.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+    <section class="band" id="replies" aria-labelledby="excuses-title">
+      <div class="wrap">
+        <div class="band-head wide"><h2 id="excuses-title">What their replies mean</h2></div>
+        <table class="excuses">
+          <thead><tr><th scope="col">They say</th><th scope="col">It means</th><th scope="col">The tool does</th></tr></thead>
+          <tbody>
+            <tr><td data-label="They say">"Your data has been deleted"</td><td data-label="It means">They say it is done</td><td data-label="The tool does">Closes the request</td></tr>
+            <tr><td data-label="They say">"We found no records"</td><td data-label="It means">They hold nothing on you</td><td data-label="The tool does">Closes the request</td></tr>
+            <tr><td data-label="They say">"We received your request"</td><td data-label="It means">A robot said hello</td><td data-label="The tool does">Keeps the clock running</td></tr>
+            <tr><td data-label="They say">"Please send your ID"</td><td data-label="It means">A seller of personal data wants more personal data</td><td data-label="The tool does">Writes a refusal</td></tr>
+            <tr><td data-label="They say">"Use our form"</td><td data-label="It means">They would rather you do their paperwork</td><td data-label="The tool does">Puts it on your forms page</td></tr>
+            <tr><td data-label="They say">"Click this link to confirm"</td><td data-label="It means">Maybe real, maybe not</td><td data-label="The tool does">Tells you to check where the link goes; never clicks it</td></tr>
+            <tr><td data-label="They say">"We need more details"</td><td data-label="It means">Same trick, different wording</td><td data-label="The tool does">Writes a refusal</td></tr>
+            <tr><td data-label="They say">"We cannot process this"</td><td data-label="It means">They refused and hoped you would go away</td><td data-label="The tool does">Writes one answer, then a final notice</td></tr>
+          </tbody>
+        </table>
+        <p class="muted after-table">A broker that refuses twice gets a final notice with seven days to act. After that, the tool shows you which regulator takes complaints where you live, if there is one.</p>
+      </div>
+    </section>
+    <section class="band" id="opt-out" aria-labelledby="opt-out-title">
+      <div class="wrap band-grid">
+        <div class="band-head">
+          <h2 id="opt-out-title">Opting out of Spokeo, Whitepages and other people-search sites</h2>
+        </div>
+        <div class="band-body">
+          <p>Spokeo, FastPeopleSearch, TruePeopleSearch, Whitepages, BeenVerified and more are on the list. If a site insists on its own opt-out form, you get a link to the form and the text to paste in.</p>
+          <p>Here is who runs some of them:</p>
+          <ul class="optouts">
+            <li><strong>Spokeo</strong><span>Spokeo, Inc. Also FreePeopleDirectory, ThatsThem, AnyWho and PeopleWin.</span></li>
+            <li><strong>FastPeopleSearch</strong><span>Mississippi Tornado Alley, LLC. Also SearchPeopleFree, PeopleSearchNow, USA-People-Search, USPhoneBook, FastBackgroundCheck and four more.</span></li>
+            <li><strong>TruePeopleSearch</strong><span>Free Data Services, LLC.</span></li>
+            <li><strong>BeenVerified</strong><span>BeenVerified, LLC. Also PeopleLooker, PeopleSmart, NeighborWho, NumberGuru and Ownerly.</span></li>
+            <li><strong>Intelius</strong><span>Intelius, LLC. Also US Search, PeopleFinder.com, PeopleFind and more.</span></li>
+            <li><strong>Instant Checkmate</strong><span>Instant Checkmate LLC. Also FreePeople-Search and CellPhoneDirectory.</span></li>
+            <li><strong>TruthFinder</strong><span>TruthFinder, LLC.</span></li>
+            <li><strong>PeopleFinders</strong><span>Peoplefinders, LLC.</span></li>
+            <li><strong>Whitepages</strong><span>Whitepages, Inc.</span></li>
+            <li><strong>MyLife</strong><span>Insightbridge LLC.</span></li>
+            <li><strong>Nuwber</strong><span>Nuwber Inc.</span></li>
+            <li><strong>PeekYou</strong><span>PeekYou LLC.</span></li>
+          </ul>
+          <p class="muted">Acxiom, Epsilon, Experian, TransUnion, LexisNexis and ZoomInfo are on the list too. If one is missing, <a class="text-link" href="https://github.com/gary23w/f-ck_data_brokers/issues/new/choose">report it on GitHub</a>.</p>
+        </div>
+      </div>
+    </section>
+    <section class="band" id="where" aria-labelledby="where-title">
+      <div class="wrap band-grid">
+        <div class="band-head">
+          <h2 id="where-title">Where it works</h2>
+        </div>
+        <div class="band-body">
+          <p>You pick where you live during setup. That decides which brokers you write to and which law the letter quotes.</p>
+          <details>
+            <summary>Places where the letter quotes a local law</summary>
+            <ul class="places">
+            <li>California</li><li>New Jersey</li><li>Virginia</li><li>Minnesota</li><li>Nebraska</li><li>New Hampshire</li><li>Oregon</li><li>Delaware</li><li>Montana</li><li>Iowa</li><li>Texas</li><li>Utah</li><li>Indiana</li><li>Kentucky</li><li>Maryland</li><li>Rhode Island</li><li>Colorado</li><li>Connecticut</li><li>Tennessee</li><li>Oklahoma</li><li>Any other US state</li><li>Canada</li><li>Quebec</li><li>The rest of the European Union, Norway, Iceland and Liechtenstein</li><li>Spain</li><li>Austria</li><li>Germany</li><li>Netherlands</li><li>Sweden</li><li>France</li><li>Belgium</li><li>Portugal</li><li>United Kingdom</li><li>Brazil</li><li>Australia</li><li>New Zealand</li><li>Switzerland</li><li>Mexico</li><li>South Africa</li><li>Japan</li><li>Chile</li><li>Argentina</li><li>Colombia</li><li>Ecuador</li><li>Peru</li><li>Uruguay</li><li>Israel</li><li>Türkiye</li><li>South Korea</li><li>Singapore</li><li>Mainland China</li><li>Macao</li><li>Hong Kong</li><li>Taiwan</li><li>Thailand</li><li>Vietnam</li><li>Philippines</li><li>Albania</li><li>Bosnia and Herzegovina</li><li>Kosovo</li><li>Montenegro</li><li>North Macedonia</li><li>Serbia</li><li>Ukraine</li><li>Moldova</li><li>Costa Rica</li><li>El Salvador</li><li>Nicaragua</li><li>Panama</li><li>Dominican Republic</li><li>Jamaica</li><li>Barbados</li><li>The Bahamas</li>
+          </ul>
+          </details>
+          <p>In California, use the state's own free service too: <a href="https://privacy.ca.gov/drop/">DROP</a>. One request there reaches every broker registered in California.</p>
+          <p>Anywhere else, the letter makes a general request under the broker's own privacy policy. India moves to its own law on 13 May 2027, and Paraguay when Law 7593/2025 takes effect.</p>
+          <p><a class="text-link" href="https://github.com/gary23w/f-ck_data_brokers#where-it-works">Laws and regulators by place, on GitHub</a></p>
+          <h3 id="languages">Guides in your language</h3>
+          <p><a href="https://github.com/gary23w/f-ck_data_brokers/wiki/Spanish" lang="es" hreflang="es">Español</a> · <a href="https://github.com/gary23w/f-ck_data_brokers/wiki/French" lang="fr" hreflang="fr">Français</a> · <a href="https://github.com/gary23w/f-ck_data_brokers/wiki/German" lang="de" hreflang="de">Deutsch</a> · <a href="https://github.com/gary23w/f-ck_data_brokers/wiki/Portuguese" lang="pt" hreflang="pt">Português</a> · <a href="https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Simplified" lang="zh-Hans" hreflang="zh-Hans">简体中文</a> · <a href="https://github.com/gary23w/f-ck_data_brokers/wiki/Chinese-Traditional" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></p>
+          <p>The program is in English, and so are most letters. German-speaking brokers can get theirs in German. In Türkiye the letter is in Turkish and English. In mainland China, Hong Kong, Macao and Taiwan it is in Chinese and English.</p>
+        </div>
+      </div>
+    </section>
+    <section class="band faq-band" id="faq" aria-labelledby="faq-title">
+      <div class="wrap band-grid">
+        <div class="band-head">
+          <h2 id="faq-title">Questions people ask</h2>
+        </div>
+        <div class="band-body faq">
+          <h3>What are data brokers?</h3>
+          <p>Companies you have never heard of that collect your name, your address, your phone number, your relatives and your habits, then sell them. More than 700 of them are on government registries in California, Oregon and Texas.</p>
+          <h3>How do I remove my personal information from the internet for free?</h3>
+          <p>Start with the data brokers. They are the ones selling it. Run this, send the letters, answer what comes back. You need Python and an email address.</p>
+          <h3>How do I opt out of Spokeo, FastPeopleSearch or TruePeopleSearch?</h3>
+          <p>All three are on the list. They get a letter like everyone else. If one insists on its own form, you get the link and what to paste. <a class="text-link" href="#opt-out">See the people-search sites</a>.</p>
+          <h3>Is there a free alternative to DeleteMe or Incogni?</h3>
+          <p>This one. The catch is that you run it yourself. If you want it done for you, that is <a class="text-link" href="https://agent.garrettstimpson.ca/remove?utm_source=databrokers.dev&amp;utm_medium=site&amp;utm_content=faq_premium">Agent Garrett</a>.</p>
+          <h3>Where can I find a list of data brokers?</h3>
+          <p>California, Oregon and Texas make them register. I pull those together, add the ones people report with evidence, and <a class="text-link" href="https://github.com/gary23w/f-ck_data_brokers/tree/main/src/fuck_data_brokers/data">the whole list is on GitHub</a>.</p>
+          <h3>Do I have to send my ID to opt out?</h3>
+          <p>The tool will never send it. They sell personal data. They are not getting more of it from you.</p>
+        </div>
+      </div>
+    </section>
+    <section class="band live" id="live" aria-labelledby="live-title">
+      <div class="wrap">
+        <div class="live-head">
+          <div>
+            <h2 id="live-title">Latest from GitHub</h2>
+          </div>
+          <p class="muted live-updated" data-live="updated">GitHub activity appears here when the site is built.</p>
+        </div>
+        <dl class="stats" data-live="stats"></dl>
+        <div class="live-grid">
+          <div>
+            <h3>Latest commits</h3>
+            <ol class="feed" data-live="commits"><li class="muted">Commits appear here shortly.</li></ol>
+            <p><a class="text-link" href="https://github.com/gary23w/f-ck_data_brokers/commits/main">Full history</a></p>
+          </div>
+          <div>
+            <h3>Issues and pull requests</h3>
+            <ol class="feed" data-live="issues"><li class="muted">Issues and pull requests appear here shortly.</li></ol>
+            <p><a class="text-link" href="https://github.com/gary23w/f-ck_data_brokers/pulse">Everything else this week</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="contributors" aria-labelledby="contributors-title">
+      <div class="wrap">
+        <div class="band-head wide">
+          <h2 id="contributors-title">Built by <span data-live="contributor-count">its contributors</span></h2>
+          <p class="muted contributors-note">Everyone whose work landed on main, most commits first. Want to be on this list? Read <a href="https://github.com/gary23w/f-ck_data_brokers#contributing">Contributing</a>, then open a pull request.</p>
+        </div>
+        <ul class="contributors" data-live="contributors"></ul>
+      </div>
+    </section>
+
+    <section class="band prose" id="premium" aria-labelledby="premium-title">
+      <div class="wrap band-grid">
+        <div class="band-head">
+          <h2 id="premium-title">Don't want to run it yourself?</h2>
+        </div>
+        <div class="band-body">
+          <p>This tool is free and always will be. It is also work: their excuses, their forms, their silence, and then they collect you again.</p>
+          <p><a href="https://agent.garrettstimpson.ca/remove?utm_source=databrokers.dev&amp;utm_medium=site&amp;utm_content=platinum_premium">Agent Garrett</a> is the service I built to do all of it for you. Set it and forget it (you can do it for free with this tool if you cannot afford the subscription!).</p>
+          <div class="actions">
+            <a class="button large premium" href="https://agent.garrettstimpson.ca/remove?utm_source=databrokers.dev&amp;utm_medium=site&amp;utm_content=platinum_premium">Premium <span>(set and forget)</span></a>
+            <a class="button large" href="https://github.com/gary23w/f-ck_data_brokers">Star the free tool on GitHub</a>
+          </div>
+          <p class="fine">By using the free tool you accept the <a href="https://github.com/gary23w/f-ck_data_brokers/blob/main/policy.md">policy</a>: you send the letters and you are responsible for them. The people who make this tool are not responsible for how anyone uses it.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band prose" id="community" aria-labelledby="community-title">
+      <div class="wrap band-grid">
+        <div class="band-head">
+          <h2 id="community-title">Join the community</h2>
+        </div>
+        <div class="band-body">
+          <h3>Our Discord</h3>
+          <p>If any of this interests you, come and join us. Ask a question, tell us how a broker answered you, or just say hi.</p>
+          <h3>MeshTor OS</h3>
+          <p><a href="https://github.com/gary23w/meshtor">MeshTor OS</a> is our community operating system. Start it from a USB drive, then browse, chat and host your own Internet over Tor. It is free and open source, like this tool.</p>
+          <h3>Want to help build them?</h3>
+          <p>Everyone is welcome to contribute, and it does not have to be code. Report a broker we missed, try MeshTor OS and tell us what broke, or open a pull request on either one.</p>
+          <div class="actions">
+            <a class="button primary large" href="https://agent.garrettstimpson.ca/discord">Join the Discord</a>
+            <a class="button large" href="https://github.com/gary23w/meshtor">Get MeshTor OS</a>
+            <a class="button large" href="https://github.com/gary23w/f-ck_data_brokers#contributing">Contribute</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span class="footer-mark">f*ck data brokers is free under the MIT license.</span>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://github.com/gary23w/f-ck_data_brokers">Source</a>
+        <a href="https://github.com/gary23w/f-ck_data_brokers/blob/main/policy.md">Policy</a>
+        <a href="https://github.com/gary23w/f-ck_data_brokers/blob/main/LICENSE">License</a>
+        <a href="https://github.com/gary23w/f-ck_data_brokers/blob/main/SECURITY.md">Security</a>
+        <a href="https://agent.garrettstimpson.ca/discord">Discord</a>
+        <a href="https://github.com/gary23w/meshtor">MeshTor OS</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
