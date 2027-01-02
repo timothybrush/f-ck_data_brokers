@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
 import { toMarkdown } from '../src/markdown.js';
 import { fillLive, versionShareImage } from '../src/page.js';
 
 const read = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
-const text = (html) => html.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').trim();
+const text = (html) => html.split(/<[^>]+>/).join('').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').trim();
 const home = read('index.html');
 
 test('the FAQ data for search engines says what the page says', () => {
@@ -85,17 +84,18 @@ test('/myth leads to the myth section', () => {
   assert.ok(read('myth.html').includes('content="0; url=/#myth"') && home.includes('id="myth"'));
 });
 
-test('dates become ages in the browser, and old ones stay dates', () => {
+test('dates become ages in the browser, and old ones stay dates', async () => {
   const now = Date.now();
   const at = (minutes) => ({ dateTime: new Date(now - minutes * 60000).toISOString(), textContent: 'the date' });
   const times = [0, 45, 300, 1440, 2880, 60 * 24 * 40].map(at);
   const ready = [];
-  const document = {
+  globalThis.addEventListener = () => {};
+  globalThis.document = {
     documentElement: { removeAttribute() {}, setAttribute() {} },
     addEventListener: (name, run) => name === 'readystatechange' && ready.push(run),
     querySelectorAll: () => times,
   };
-  vm.runInNewContext(read('ready.js'), { document, addEventListener() {}, setTimeout() {} });
+  await import('../public/ready.js');
   for (const run of ready) run();
   assert.deepEqual(times.map((time) => time.textContent), ['just now', '45 min ago', '5 h ago', '1 day ago', '2 days ago', 'the date']);
 });

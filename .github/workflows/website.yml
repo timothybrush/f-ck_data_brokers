@@ -55,7 +55,14 @@ jobs:
         id: build
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: npm run build
+        run: |
+          if npm run build; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = schedule ]; then  # stays green: the next hourly run tries again
+            echo "::warning::Nothing built. The site keeps its last numbers."
+          else
+            exit 1
+          fi
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
         if: steps.build.outputs.ready == 'true' && github.event_name != 'pull_request'
         with:

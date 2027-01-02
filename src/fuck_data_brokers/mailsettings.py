@@ -229,4 +229,4 @@ def configure(profile: Profile, transport: str, remember: bool) -> None:
         imap_password = prompts.read_prompt('IMAP password (Enter for the same password): ', secret=True)
         value = json.dumps({'SMTP': smtp_password, 'IMAP': imap_password or smtp_password})
     save(settings, value)
-    print('Saved the mail settings. Run setup --mail clear to remove them.')
+    print('Saved the mail settings. Run mailcheck to test them, or setup --mail clear to remove them.')

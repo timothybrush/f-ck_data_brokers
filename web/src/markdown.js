@@ -6,12 +6,14 @@ const decode = (text) => text
   .replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&nbsp;/g, ' ')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
+// Each tag becomes what is put between its neighbours.
+const withoutTags = (html, between) => html.split(/<[^>]+>/).join(between);
+
 function inline(html, base) {
-  return decode(html
-    .replace(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g, (_, href, label) => `[${label.replace(/<[^>]+>/g, '').trim()}](${new URL(href, base)})`)
+  return decode(withoutTags(html
+    .replace(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g, (_, href, label) => `[${withoutTags(label, '').trim()}](${new URL(href, base)})`)
     .replace(/<strong[^>]*>([\s\S]*?)<\/strong>/g, (_, text) => `**${text.trim()}** `)
-    .replace(/<code>([\s\S]*?)<\/code>/g, '`$1`')
-    .replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').replace(/ ([.,;:])/g, '$1').trim();
+    .replace(/<code>([\s\S]*?)<\/code>/g, '`$1`'), ' ')).replace(/\s+/g, ' ').replace(/ ([.,;:])/g, '$1').trim();
 }
 
 export function toMarkdown(html, base) {

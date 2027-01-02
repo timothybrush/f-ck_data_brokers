@@ -67,6 +67,7 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
     ('chase', 'reminders and complaint routes', []), ('share', 'print what you taught it, with nothing about you in it, to post as an issue', []),
     ('teach', 'it misread a reply: tell it what a few words meant, and it reads the next one itself', [('kind', {}), ('phrase', {})]),
     ('auto', 'the whole routine in one command; put it on a schedule', [('--limit', dict(type=whole_number, default=20, help='how many new letters each run (default 20)')), ('--send', dict(action='store_true', help='also send using configured mail credentials')), ('--inbox', dict(action='store_true', help='also read replies from your mailbox'))]),
+    ('mailcheck', 'check mailbox sign-in without sending or reading mail', []),
     ('inbox', 'read the brokers\' replies straight from your own mailbox; it only looks unless sort is on', []),
     ('sort', 'file broker mail into folders by request status: off unless you turn it on', [('switch', dict(nargs='?', default='', choices=['', 'on', 'off'])), ('--folder', dict(default='', metavar='NAME', help='parent folder name, default Data brokers'))]),
     ('update', 'which version this is, and how to get a newer one; it changes nothing itself', []),
@@ -158,6 +159,8 @@ def regional_output(state: State, force: bool = False) -> Iterator[None]:
 
 def run_command(args: argparse.Namespace) -> int:
     state = storage.load()
+    if args.command == 'mailcheck':  # no broker list refresh or state save
+        return commands.attempt(lambda: commands.do_mailcheck(state))
     if args.command == 'optout-all':
         with regional_output(state, force=True):
             return commands.attempt(lambda: commands.do_optout_all(state, args.preview, args.everyone))

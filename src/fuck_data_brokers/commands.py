@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import http.client
+import imaplib
 import json
 import os
 import re
 import smtplib
+import socket
+import ssl
 import sys
 import urllib.request
+from contextlib import suppress
 from pathlib import Path
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, cast
@@ -600,6 +604,108 @@ def do_chase(state: State) -> None:
         print('\nSubmit the form reminders from your forms page, then run "sent" with their references:\n  ' + pages.write_forms_page(state))
     for item in out['complaints']:
         print('\n' + item['broker'] + ' ' + item['why'] + '.\nComplain to ' + item['regulator'] + '. ' + item['how'] + '\nInclude: ' + item['include'])
+
+
+SIGN_IN_REFUSED = 'The server refused the username or password. Most providers want an app password, not your normal one.'
+SIGN_IN_LATER = 'The server will not take a sign-in right now. Wait a while, then try again.'
+
+
+def sign_in_problem(problem: BaseException) -> str:
+    """Why a sign-in failed, in this tool's own words: a provider's answer can hold account details."""
+    if isinstance(problem, errors.Oops):
+        return str(problem)
+    if isinstance(problem.__context__, smtplib.SMTPAuthenticationError):  # refused, and then no proper goodbye either
+        problem = problem.__context__
+    if isinstance(problem, ssl.SSLCertVerificationError):
+        return mailsettings.CERT_HELP
+    if isinstance(problem, ssl.SSLError):
+        return 'The encryption did not match. Check whether this port wants ssl or starttls.'
+    if isinstance(problem, smtplib.SMTPAuthenticationError):
+        return SIGN_IN_REFUSED if problem.smtp_code >= 500 else SIGN_IN_LATER
+    # abort is also an IMAP4.error; on Windows imaplib lets the system's own error through
+    if isinstance(problem, (imaplib.IMAP4.abort, smtplib.SMTPServerDisconnected, ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
+        return 'The server closed the connection. Check the app password, the port and the encryption, or try again later.'
+    if isinstance(problem, (imaplib.IMAP4.error, smtplib.SMTPResponseException)):
+        return 'The server turned the connection away before any sign-in. Check the port and encryption, or try again later.'
+    if isinstance(problem, smtplib.SMTPException):  # it is an OSError too
+        return 'The server does not offer this encryption or a sign-in with a password. Check the server, port and encryption.'
+    if isinstance(problem, (socket.timeout, TimeoutError)):  # one and the same since Python 3.10
+        return 'The server did not answer. Check the port, and whether it wants ssl or starttls.'
+    if isinstance(problem, ValueError):
+        return 'The server name or username has a character it cannot have, such as an accented letter.'
+    return 'Could not reach the server. Check its name and port, and your internet connection.'
+
+
+def smtp_sign_in(profile: Profile, password: str) -> None:
+    """Sign in to the sending server the way "send" does, with no letter to hand over."""
+    signed_in = []
+
+    def no_letters() -> Iterable[dict[str, Any]]:  # the sender asks for its first letter only once it is signed in
+        signed_in.append(True)
+        yield from ()
+
+    try:
+        outbound.smtp_send(profile, no_letters(), password=password)
+    except (OSError, smtplib.SMTPException) as problem:
+        if isinstance(problem.__context__, KeyboardInterrupt):  # Ctrl-C, hidden by the goodbye that failed after it
+            raise KeyboardInterrupt from None
+        if not signed_in:  # a server that only says goodbye badly did take the password
+            raise
+
+
+def imap_sign_in(options: dict[str, Any], password: str) -> None:
+    """Sign in to the reading server the way "inbox" does, and open no folder."""
+    password = mailsettings.sendable(password)
+    box = inbound.reach(None, options['host'], options)
+    try:
+        try:
+            box.login(options['user'], password)
+        except imaplib.IMAP4.abort:
+            raise
+        except imaplib.IMAP4.error as problem:  # RFC 5530 names the refusals that pass
+            raise errors.Oops(SIGN_IN_LATER if re.search(r'\[(UNAVAILABLE|LIMIT|INUSE)\]', str(problem)) else SIGN_IN_REFUSED) from None
+        with suppress(Exception):
+            box.logout()
+    finally:
+        inbound.hang_up(box)  # never a goodbye after a failure: it can fail too and hide the reason, or wait for a silent server
+
+
+def do_mailcheck(state: State) -> None:
+    """Authenticate without submitting messages, selecting folders or looking at drafts."""
+    profile = person.need_profile(state)
+    settings = mailsettings.load(profile)
+    if settings.get('transport') in cloudmail.PROVIDERS:
+        cloudmail.connect(settings, interactive=True)
+        print('Mailbox identity verified. Sending and reading permissions were not tested.')
+        return
+    sending, reading = mailsettings.endpoint(profile, 'SMTP'), mailsettings.endpoint(profile, 'IMAP')
+    if not sending['host']:
+        raise errors.Oops('No sending server. Run "setup --mail smtp" first.')
+    outbound.check_sign_in(profile)
+    # One app password opens both servers of one mailbox, so it is typed once. Another provider never gets it.
+    one_mailbox = sending['user'] == reading['user'] and mailsettings.reading_server(sending['host']).lower() == reading['host'].lower()
+    failed, typed = False, ''
+    for protocol, options in (('SMTP', sending), ('IMAP', reading)):
+        if not options['host']:
+            raise errors.Oops('No ' + protocol + ' server. Check your mail settings.')
+        print('Checking ' + protocol + ' sign-in...')
+        password = mailsettings.password(profile, protocol) or (typed if one_mailbox else '')
+        if not password:
+            password = typed = mail_password(profile, protocol)
+        if not password:
+            raise errors.Oops('Stopped. No password supplied.')
+        try:
+            if protocol == 'SMTP':
+                smtp_sign_in(profile, password)
+            else:
+                imap_sign_in(options, password)
+        except (errors.Oops, OSError, imaplib.IMAP4.error, smtplib.SMTPException, ValueError) as problem:
+            print(protocol + ' sign-in failed. ' + sign_in_problem(problem))
+            failed = True
+        else:
+            print(protocol + ' sign-in succeeded.')
+    if failed:
+        raise errors.Oops('Nothing was sent or read. Fix that, then run "mailcheck" again.')
 
 
 def do_inbox(state: State) -> None:

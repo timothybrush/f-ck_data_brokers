@@ -1,7 +1,7 @@
 // Builds the site into web/dist: the files in public/, with this repository's live numbers, the
 // contributors' avatars and the share image put in. Run: npm run build
 // GITHUB_TOKEN is optional and only raises GitHub's rate limit.
-import { appendFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { avatarIds, brokerCount, fetchOk, fetchSnapshot, nextHistory } from '../src/github.js';
 import { ogKey } from '../src/og-card.js';
 import { renderOg } from '../src/og.js';
@@ -67,13 +67,4 @@ async function build() {
   console.log(`Built: ${snapshot.sources.repo.data.stars} stars, ${snapshot.brokers.count} brokers, ${avatars.size} avatars, ${history.length} star counts.`);
 }
 
-// On GitHub, ready=true tells the workflow there is something to publish. The hourly run stays
-// green when GitHub or PyPI does not answer: the site keeps its last numbers and the next run
-// tries again. Any other run fails loudly.
-try {
-  await build();
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'ready=true\n');
-} catch (error) {
-  console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : ''}Nothing built: ${String(error.message).split('\n')[0]}`);
-  if (process.env.GITHUB_EVENT_NAME !== 'schedule') throw error;
-}
+await build();
