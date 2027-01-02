@@ -57,6 +57,7 @@ class SimpleLoginTests(FdbCase):
                               '/api/aliases/13', '/api/aliases/13/contacts'])
             self.assertEqual(json.loads(api.call_args_list[2].args[3]), {'contact': self.broker['email']})
         self.assertEqual(len(seen['messages']), 2)
+        self.assertEqual(storage.load()['requests'][self.letter['ref']]['relay'], {'alias': 'alias@example.net', 'reverse': 'reply+contact@example.net', 'to': self.broker['email'].lower()})
         for message in seen['messages']:
             self.assertEqual(message['To'], self.contact['reverse_alias_address'])
             self.assertEqual(message['From'], 'avery@example.com')

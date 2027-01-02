@@ -121,6 +121,8 @@ def route(state: State, item: dict[str, Any]) -> dict[str, Any]:
     if (not plain(reverse) or addresses.sender(contact.get('contact')) != item['to'].lower()
             or contact.get('block_forward') or reverse.lower() in (item['to'].lower(), mailbox.lower(), source.lower())):
         raise errors.Oops('SimpleLogin did not return a usable reverse alias for this broker. The letter is still queued.')
+    # A reply comes back from this address, and a refusal names this alias: that is how the inbox knows them again.
+    request['relay'] = {'alias': source.lower(), 'reverse': reverse.lower(), 'to': item['to'].lower()}
     body = item['body']
     if profile.get('reply_only'):
         for note, with_alias in zip(templates.reply_only_notes(profile), templates.reply_only_notes(dict(profile, email=source))):
